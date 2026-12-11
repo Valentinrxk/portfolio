@@ -391,8 +391,21 @@ export function createStage(canvas, { width, height, slot, sheet, small = false,
     tear() {
       if (paper.torn) return;
       const side = mouse.x > 0 ? -1 : 1;
+      // arrancada, cae respecto de la pantalla: aunque se siga scrolleando,
+      // sale siempre por abajo y no queda cortada en medio de la página
+      const r = canvas.getBoundingClientRect();
+      Object.assign(canvas.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px` });
+      // y el canvas llega hasta el borde de abajo, aunque la placa quede arriba
+      const reach = window.innerHeight - r.top;
+      if (reach > height) {
+        height = reach;
+        canvas.style.height = `${height}px`;
+        renderer.setSize(width, height, false);
+        floor.scale.y = height / floorGeometry.parameters.height * 2;
+        floor.position.y = slot.y - height / 2;
+      }
       // hasta el HUD de abajo, si la hoja entra
-      const edge = window.innerHeight - canvas.getBoundingClientRect().top - slot.y - 48;
+      const edge = reach - slot.y - 48;
       drop = Math.min(height - slot.y, Math.max(edge, l + 40));
       paper.tear({ side, drop });
       on.tear?.();

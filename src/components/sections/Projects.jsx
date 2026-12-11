@@ -14,7 +14,7 @@ const WORK_FRAMES = {
   riestra: () => import('../../assets/works/riestra-frames.json'),
   oclucrm: () => import('../../assets/works/oclucrm-frames.json'),
   grip: () => import('../../assets/works/grip-frames.json'),
-  taxes: () => import('../../assets/works/taxes-frames.json'),
+  julieta: () => import('../../assets/works/julieta-frames.json'),
   feedmakers: () => import('../../assets/works/feedmakers-frames.json'),
 };
 

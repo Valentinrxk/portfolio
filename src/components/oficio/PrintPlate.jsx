@@ -80,8 +80,9 @@ export default function PrintPlate({ id, when, org, monkey, work, works, sheet, 
     const job = jobRef.current;
     const plate = plateRef.current;
     const rect = plate.getBoundingClientRect();
-    const layout = lib.layoutSheet(plate.offsetWidth, { monkey, works, ...sheet });
-    setLink({ ...layout.link, left: (plate.offsetWidth - layout.w) / 2 + layout.link.x });
+    // sin pieza en obras no se imprime “verlo en obras”
+    const layout = lib.layoutSheet(plate.offsetWidth, { monkey, works: work ? works : null, ...sheet });
+    setLink(layout.link && { ...layout.link, left: (plate.offsetWidth - layout.w) / 2 + layout.link.x });
     const width = document.documentElement.clientWidth;
     const height = Math.max(window.innerHeight, SLOT_Y + layout.l + 140);
     const canvas = document.createElement('canvas');
@@ -150,7 +151,7 @@ export default function PrintPlate({ id, when, org, monkey, work, works, sheet, 
     const spare = now.top - hud - PEEK;
     const move = Math.min(over, spare);
     glide(plate, now.top - Math.max(0, move));
-  }, [drop, go, monkey, sheet, works]);
+  }, [drop, go, monkey, sheet, work, works]);
 
   const start = useCallback(async () => {
     const mine = ++turn.current;
@@ -304,7 +305,7 @@ export default function PrintPlate({ id, when, org, monkey, work, works, sheet, 
       <div ref={roomRef} id={id} className="xp__room" {...paperEvents}>
         {phase === 'flat' ? (
           <FlatSheet monkey={monkey} sheet={sheet}>
-            <button type="button" className="flat__works" onClick={toWorks}>{works}</button>
+            {work && <button type="button" className="flat__works" onClick={toWorks}>{works}</button>}
           </FlatSheet>
         ) : (
           <div className={open ? 'sr-only' : ''} hidden={!open}>

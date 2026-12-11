@@ -64,4 +64,5 @@ User override: no branches, commits or PRs. The user reviews the working tree.
   - Not checked: Safari, Firefox, a real phone.
 - 2026-12-11: job copy rewritten (es/en) at the user's request: no "front-line support"; AI assistant, Shopify, Tiendanube and Mercado Libre, voice quotes, lab module, migrations, WebGL. Checked against the code of each product. Build passes; the six sheets checked at 1440 and 390 px in both languages, no overflow, no console errors.
 - Open: the oclü plate note mentions MCP servers, which git shows as mostly the team's work. The user decides.
+- 2026-12-11: fix (user report): scrolling after the tear left the falling sheet cut off mid-page, because the canvas scrolled with the page. Now `stage.tear()` pins the canvas to the viewport (`position: fixed`; no ancestor has a transform) and grows it to the bottom edge when needed, so the sheet always exits through the bottom of the screen. Checked in headless Chrome at 1440 and 390 px: tear, then scroll 900 px; the sheet falls over obras and leaves through the bottom; afterwards 0 canvases, no console errors. Route: inline (one file).
 - Next: the user publishes.

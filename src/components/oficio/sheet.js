@@ -41,7 +41,8 @@ function wrap(ctx, text, max) {
 /**
  * layoutSheet(plateW, { monkey, title, lines, works }) → la hoja para una placa de
  * ese ancho: { w, l, folds, link, frames, loop, draw(canvas, scale, frame) },
- * en px de página; `link` es el lugar de “verlo en obras”.
+ * en px de página; `link` es el lugar de “verlo en obras”, o null si `works`
+ * viene vacío (la hoja sin pieza en obras: sin link ni su renglón).
  */
 export function layoutSheet(plateW, { monkey, title, lines, works }) {
   const ctx = bench();
@@ -75,11 +76,12 @@ export function layoutSheet(plateW, { monkey, title, lines, works }) {
   const textH = titleH + gap + bodyH;
   const linkSize = wide ? Math.max(14, 17 * k) : 16;
   setFont(ctx, 700, linkSize, SANS);
-  const linkW = ctx.measureText(works).width;
+  const linkW = works ? ctx.measureText(works).width : 0;
 
   const margin = wide ? 52 * k : 30;
   const above = top ? 0 : margin; // al que cuelga del borde no le va margen
-  const content = wide ? Math.max(artH - (margin - above), textH) : artH + 26 + textH + 44;
+  // en angosto el link va en su propio renglón, debajo del texto
+  const content = wide ? Math.max(artH - (margin - above), textH) : artH + 26 + textH + (works ? 44 : 0);
   // el largo, en renglones enteros: los agujeros caen parejos
   const l = Math.ceil((content + margin + (wide ? margin : above)) / LINE) * LINE;
   const folds = Math.max(wide ? 3 : 2, Math.round(l / 210));
@@ -88,7 +90,7 @@ export function layoutSheet(plateW, { monkey, title, lines, works }) {
 
   // al pie, en el margen
   const linkY = wide ? l - margin * 0.55 - linkSize : l - margin - linkSize - 6;
-  const link = { x: textX - 10, y: linkY - 12, w: linkW + 20, h: linkSize + 26 };
+  const link = works ? { x: textX - 10, y: linkY - 12, w: linkW + 20, h: linkSize + 26 } : null;
 
   const draw = (canvas, scale, frame = 0) => {
     canvas.width = Math.round(w * scale);
@@ -166,10 +168,12 @@ export function layoutSheet(plateW, { monkey, title, lines, works }) {
       y += gap;
     }
 
-    c.fillStyle = INK;
-    setFont(c, 700, linkSize, SANS);
-    c.fillText(works, textX, linkY);
-    c.fillRect(textX, linkY + linkSize * 1.18, linkW, 1.5);
+    if (works) {
+      c.fillStyle = INK;
+      setFont(c, 700, linkSize, SANS);
+      c.fillText(works, textX, linkY);
+      c.fillRect(textX, linkY + linkSize * 1.18, linkW, 1.5);
+    }
 
     // los agujeros de arrastre: agujeros de verdad
     c.globalCompositeOperation = 'destination-out';

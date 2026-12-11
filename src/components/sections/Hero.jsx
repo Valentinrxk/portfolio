@@ -41,19 +41,24 @@ export default function Hero({ play }) {
         </div>
 
         <motion.div ref={typeRef} className="hero__type" style={typeStyle}>
-          <p className="hero__kicker label">
-            <span className="hero__kicker-slash" aria-hidden="true">///</span>
-            {t.hero.kicker}
-          </p>
           {/* la declaración sale del ruido junto con el recorte de entrada */}
-          <h1 className="hero__statement" aria-label={t.hero.statement}>
+          <p className="hero__statement">
+            <span className="sr-only">{t.hero.statement}</span>
             <Scramble text={t.hero.statement} trigger="play" play={play} delay={0.3} labelled={false} />
             <span className="hero__caret" aria-hidden="true">_</span>
-          </h1>
-          <a className="hero__cta" href={`mailto:${EMAIL}`}>
-            {EMAIL}
-            <span className="hero__cta-arrow" aria-hidden="true">⟶</span>
-          </a>
+          </p>
+          {/* la firma: qué hace y dónde escribirle. El nombre ya está arriba a
+              la vista; en el título va igual, para quien lo lee sin verlo */}
+          <div className="hero__sign">
+            <h1 className="hero__role">
+              <span className="sr-only">{t.intro.sign}, </span>
+              {t.hero.role}
+            </h1>
+            <a className="hero__cta" href={`mailto:${EMAIL}`}>
+              {EMAIL}
+              <span className="hero__cta-arrow" aria-hidden="true">⟶</span>
+            </a>
+          </div>
         </motion.div>
       </div>
     </section>

@@ -4,6 +4,7 @@ import AsciiPlayer from '../ascii/AsciiPlayer';
 import Scramble from '../ui/Scramble';
 import { useLang, EMAIL } from '../../i18n';
 import { useTheme } from '../../theme';
+import { jumpTo } from '../../hooks/useSmoothScroll';
 import './Projects.css';
 import { WORKS as PROJECTS } from '../../data/works';
 
@@ -22,6 +23,13 @@ const WORK_FRAMES = {
 // alcanzan a la vez (escritorio ≈ 0.83, celular ≈ 0.63)
 const liveRatio = (width) => Math.min(0.9, window.innerWidth / (2 * width) + 0.05);
 const RATIO_STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
+
+let toWork = null;
+
+/** Lleva el scroll hasta una pieza, por su key (ver data/works). */
+export function jumpToWork(key) {
+  toWork?.(key);
+}
 
 function WorkAscii({ workKey, dark, paused }) {
   const [data, setData] = useState(null);
@@ -190,21 +198,35 @@ export default function Projects() {
   // de scroll antes de que la escena suelte — tiempo real de lectura
   const x = useTransform(scrollYProgress, [0.05, 0.82], [0, -maxShift]);
 
-  // Teclado: el transform no es scrolleable por el navegador, así que al
-  // enfocar una pieza llevamos el scroll vertical al punto que la encuadra
-  const bringIntoView = (e) => {
+  // El transform no es scrolleable por el navegador: para encuadrar una pieza
+  // llevamos el scroll vertical al punto en que la banda la trae al centro
+  const frameWork = (el) => {
     const section = sectionRef.current;
     const track = trackRef.current;
-    if (!section || !track || maxShift === 0) return;
+    if (!section || !track || !el) return;
+    if (maxShift === 0 || reduced) {
+      jumpTo(el.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.12);
+      return;
+    }
     const shift =
-      e.currentTarget.getBoundingClientRect().left -
+      el.getBoundingClientRect().left -
       track.getBoundingClientRect().left +
-      e.currentTarget.offsetWidth / 2 -
+      el.offsetWidth / 2 -
       window.innerWidth / 2;
     const progress = 0.05 + (Math.min(Math.max(shift, 0), maxShift) / maxShift) * 0.77;
     const top = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: top + progress * (section.offsetHeight - window.innerHeight), behavior: 'auto' });
+    jumpTo(top + progress * (section.offsetHeight - window.innerHeight));
   };
+  // con el teclado, al enfocarla
+  const bringIntoView = (e) => {
+    if (maxShift > 0 && !reduced) frameWork(e.currentTarget);
+  };
+  useEffect(() => {
+    toWork = (key) => frameWork(trackRef.current?.querySelector(`[data-work="${key}"] .frame__screen`));
+    return () => {
+      toWork = null;
+    };
+  });
 
   return (
     <section id="projects" ref={sectionRef} className="projects">
@@ -221,7 +243,7 @@ export default function Projects() {
           </header>
 
           {PROJECTS.map((project) => (
-            <article key={project.key} className="frame">
+            <article key={project.key} className="frame" data-work={project.key}>
               <div className="frame__head label">
                 <span className="frame__domain">{project.domain}</span>
                 <span className="frame__meta">{t.projects.kinds[project.key]}</span>

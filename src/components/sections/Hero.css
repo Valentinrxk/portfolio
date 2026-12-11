@@ -36,28 +36,9 @@
   will-change: transform, opacity;
 }
 
-.hero__kicker {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
-  color: var(--steel-700);
-  opacity: 0;
-}
-
-.hero__kicker-slash {
-  color: var(--red);
-  font-weight: 700;
-  letter-spacing: -0.12em;
-  font-size: 1rem;
-}
-
-.is-playing .hero__kicker {
-  animation: fade-in 0.7s var(--ease-smooth) 0.15s forwards;
-}
-
 .hero__statement {
   font-size: clamp(2.6rem, 6.6vw, 6.2rem);
+  font-weight: 700; /* es un párrafo: no hereda la negrita de los títulos */
   line-height: 0.98;
   letter-spacing: -0.035em;
   color: var(--graphite);
@@ -81,22 +62,38 @@
   margin-left: 0.06em;
 }
 
-/* ——— CTA: el mail crudo, sin verbo ni chamuyo ——— */
+/* ——— La firma: el rol y el mail crudo, en un renglón, sin verbo ni chamuyo ——— */
+.hero__sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 1.5em;
+  margin-top: clamp(0.4rem, 1.2vh, 0.8rem);
+  font-size: clamp(1rem, 1.7vw, 1.3rem);
+  letter-spacing: -0.02em;
+  opacity: 0;
+}
+
+.is-playing .hero__sign {
+  animation: fade-in 0.8s var(--ease-smooth) 0.85s forwards;
+}
+
+.hero__role {
+  position: relative;
+  font-size: inherit;
+  font-weight: 400;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: var(--steel-700);
+}
+
 .hero__cta {
   position: relative;
   display: inline-flex;
   align-items: baseline;
   gap: 0.5rem;
-  margin-top: clamp(0.4rem, 1.2vh, 0.8rem);
-  font-size: clamp(1rem, 1.7vw, 1.3rem);
   font-weight: 700;
-  letter-spacing: -0.02em;
   color: var(--graphite);
-  opacity: 0;
-}
-
-.is-playing .hero__cta {
-  animation: fade-in 0.8s var(--ease-smooth) 0.85s forwards;
 }
 
 .hero__cta::after {
@@ -135,6 +132,10 @@
   .hero__statement {
     font-size: clamp(2.4rem, 11.5vw, 4rem);
   }
+
+  .hero__sign {
+    flex-direction: column;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -148,10 +149,6 @@
 
   .hero__statement {
     clip-path: none;
-  }
-
-  .hero__kicker {
-    opacity: 1;
   }
 
   .is-playing .hero__statement {

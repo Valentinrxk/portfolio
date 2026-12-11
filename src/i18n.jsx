@@ -1,52 +1,58 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { LANGS, pathOf, syncHead } from './seo';
 
 export const EMAIL = 'hi@valentinromero.com';
 
-// Dominio de producción: canonical y og:url apuntan siempre acá, aunque el
-// sitio se esté viendo en un preview de Vercel
-const SITE = 'https://valentinromero.com';
-
-// Metadatos por idioma: lo que muestran Google y las previews al compartir
-const META = {
-  es: {
-    title: 'Valentín Romero — Desarrollador frontend en Buenos Aires',
-    description:
-      'Valentín Romero, desarrollador frontend y full stack en Buenos Aires. Sitios con animación, React, Vue, Laravel y SaaS en producción desde 2023.',
-    locale: 'es_AR',
-  },
-  en: {
-    title: 'Valentín Romero — Frontend Developer in Buenos Aires',
-    description:
-      'Valentín Romero, frontend and full stack developer in Buenos Aires. Animated websites, React, Vue, Laravel and production SaaS since 2023.',
-    locale: 'en_US',
-  },
-};
-
-const DICT = {
+export const DICT = {
   es: {
     nav:{ hero: 'inicio', experience: 'oficio', projects: 'obras', skills: 'adn', contact: 'contacto' },
     theme: { dark: 'noche' },
     intro: { sign: 'valentín romero' },
     hero: {
-      kicker: 'valentín romero, desarrollador en buenos aires',
+      role: 'desarrollador en buenos aires',
       statement: 'el criterio no se descarga',
     },
     experience: {
       title: 'oficio',
+      works: 'verlo en obras',
       lead: 'desde 2023 haciendo software que se usa todos los días: clínicas, estudios contables, una agencia de diseño y un club de primera.',
       roles: {
         oclu: {
           when: 'may 2025 — hoy',
           role: 'full stack developer',
           note: 'ia en producción: servidores mcp y presupuestos dictados por voz.',
+          sheet: {
+            title: 'crm para clínicas dentales',
+            lines: [
+              'presupuestos por voz: el odontólogo habla y se arman en pantalla.',
+              'el módulo de laboratorio: órdenes de trabajo, facturas y stock.',
+              'migraciones desde otros sistemas, con historias clínicas y estudios.',
+            ],
+          },
         },
         grip: {
           when: '2025 — hoy',
           role: 'frontend developer',
+          sheet: {
+            title: 'los sitios y landings de la agencia',
+            lines: [
+              'miles de partículas en webgl que arman la marca al scrollear.',
+              'shaders propios, animación y sonido.',
+              'de punta a punta: del diseño al deploy.',
+            ],
+          },
         },
         taxes: {
           when: '2023 — hoy',
           role: 'full stack developer',
+          sheet: {
+            title: 'software contable para estudios y pymes',
+            lines: [
+              'un asistente con ia que conoce los números y contesta por voz.',
+              'integraciones con shopify, tiendanube y mercado libre.',
+              'dos apps en react native: watax y taxes app.',
+            ],
+          },
         },
       },
     },
@@ -96,25 +102,50 @@ const DICT = {
     theme: { dark: 'night' },
     intro: { sign: 'valentín romero' },
     hero: {
-      kicker: 'valentín romero, developer in buenos aires',
+      role: 'developer in buenos aires',
       statement: "taste can't be downloaded",
     },
     experience: {
       title: 'career',
+      works: 'see it in works',
       lead: 'shipping software people use every day since 2023: clinics, accounting firms, a design agency and a top-flight football club.',
       roles: {
         oclu: {
           when: 'may 2025 — now',
           role: 'full stack developer',
           note: 'ai in production: mcp servers and voice-dictated quotes.',
+          sheet: {
+            title: 'a crm for dental clinics',
+            lines: [
+              'quotes by voice: the dentist talks and they build on screen.',
+              'the lab module: work orders, invoices and stock.',
+              'migrations from other systems, medical records and scans included.',
+            ],
+          },
         },
         grip: {
           when: '2025 — now',
           role: 'frontend developer',
+          sheet: {
+            title: 'the agency’s sites and landing pages',
+            lines: [
+              'thousands of webgl particles that form the brand as you scroll.',
+              'custom shaders, animation and sound.',
+              'end to end: from design to deploy.',
+            ],
+          },
         },
         taxes: {
           when: '2023 — now',
           role: 'full stack developer',
+          sheet: {
+            title: 'accounting software for firms and small businesses',
+            lines: [
+              'an ai assistant that knows the numbers and answers out loud.',
+              'shopify, tiendanube and mercado libre integrations.',
+              'two react native apps: watax and taxes app.',
+            ],
+          },
         },
       },
     },
@@ -163,58 +194,32 @@ const DICT = {
 
 const LangContext = createContext({ lang: 'es', setLang: () => {}, t: DICT.es });
 
-const isLang = (v) => v === 'es' || v === 'en';
-const langFromUrl = () => new URLSearchParams(window.location.search).get('lang');
-
-const setMeta = (selector, attr, value) => {
-  document.head.querySelector(selector)?.setAttribute(attr, value);
+/** La elección queda en una cookie: con ella, la raíz no manda a /en (vercel.json). */
+export const rememberLang = (lang) => {
+  document.cookie = `vr-lang=${lang}; path=/; max-age=31536000; samesite=lax`;
 };
 
-/** Título, descripción, canonical y Open Graph en el idioma visible. */
-function syncHead(lang) {
-  const m = META[lang];
-  // con ?lang= la URL es la versión de ese idioma; sin él, la raíz (x-default)
-  const url = isLang(langFromUrl()) ? `${SITE}/?lang=${lang}` : `${SITE}/`;
-  document.documentElement.lang = lang;
-  document.title = m.title;
-  setMeta('meta[name="description"]', 'content', m.description);
-  setMeta('link[rel="canonical"]', 'href', url);
-  setMeta('meta[property="og:url"]', 'content', url);
-  setMeta('meta[property="og:title"]', 'content', m.title);
-  setMeta('meta[property="og:description"]', 'content', m.description);
-  setMeta('meta[property="og:locale"]', 'content', m.locale);
-  setMeta('meta[property="og:locale:alternate"]', 'content', META[lang === 'es' ? 'en' : 'es'].locale);
-  setMeta('meta[name="twitter:title"]', 'content', m.title);
-  setMeta('meta[name="twitter:description"]', 'content', m.description);
-}
+/** `initial`: el idioma de la dirección (en el build, el de cada página). */
+export function LangProvider({ initial, children }) {
+  const [lang, setLangState] = useState(initial);
 
-export function LangProvider({ children }) {
-  // Orden: la URL manda (así Google indexa cada idioma en su dirección),
-  // después la elección guardada, después el idioma del navegador
-  const [lang, setLangState] = useState(() => {
-    const fromUrl = langFromUrl();
-    if (isLang(fromUrl)) return fromUrl;
-    try {
-      const saved = localStorage.getItem('vr.lang');
-      if (isLang(saved)) return saved;
-    } catch { /* modo privado */ }
-    return navigator.language?.toLowerCase().startsWith('es') ? 'es' : 'en';
-  });
-
-  // Elegir idioma a mano lo deja en la URL: el link compartido abre igual
+  // Elegir idioma cambia la dirección, sin recargar: el link compartido abre igual
   const setLang = (next) => {
-    if (!isLang(next)) return;
+    if (!LANGS.includes(next)) return;
+    rememberLang(next);
     const url = new URL(window.location.href);
-    url.searchParams.set('lang', next);
+    url.pathname = pathOf(next);
+    url.searchParams.delete('lang');
     window.history.replaceState(window.history.state, '', url);
     setLangState(next);
   };
 
+  // el primero ya vino en el HTML
+  const head = useRef(initial);
   useEffect(() => {
+    if (head.current === lang) return;
+    head.current = lang;
     syncHead(lang);
-    try {
-      localStorage.setItem('vr.lang', lang);
-    } catch { /* modo privado */ }
   }, [lang]);
 
   return (

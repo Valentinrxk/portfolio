@@ -17,16 +17,16 @@ import { ThemeProvider } from './theme'
 // El splash abre cada carga (es corto y se saltea con un clic);
 // solo se omite con reduced-motion
 const shouldSkipIntro = () =>
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-function App() {
+function App({ lang }) {
   const [introDone, setIntroDone] = useState(shouldSkipIntro)
 
   useSmoothScroll()
 
   return (
     <ThemeProvider>
-    <LangProvider>
+    <LangProvider initial={lang}>
       {!introDone && <Intro onDone={() => setIntroDone(true)} />}
       <CustomCursor />
       <Hud live={introDone} />

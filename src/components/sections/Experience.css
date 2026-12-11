@@ -75,6 +75,16 @@
   color: var(--steel-700);
 }
 
+/* cada placa va por encima de la siguiente: su papel la pisa un poco */
+.xp__job {
+  position: relative;
+  z-index: var(--z, 1);
+}
+
+.xp__job:has(.xp__print:not([data-phase='idle'])) {
+  z-index: 8;
+}
+
 /* ——— Responsive ——— */
 @media (max-width: 900px) {
   .xp__row {

@@ -54,6 +54,9 @@ export default function Intro({ onDone }) {
     };
   }, [onDone, turbulence]);
 
+  // en el HTML servido va solo el telón: el dibujo y la estática los pone la app
+  if (typeof window === 'undefined') return <div className="intro" aria-hidden="true" />;
+
   return (
     <div className="intro" role="presentation" aria-hidden="true">
       <div className="intro__field">

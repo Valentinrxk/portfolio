@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { jumpTo } from '../../hooks/useSmoothScroll';
 import { asciiCut } from './AsciiCut';
-import { useLang, EMAIL } from '../../i18n';
+import { useLang, rememberLang, EMAIL } from '../../i18n';
+import { LANGS, pathOf } from '../../seo';
 import { useTheme } from '../../theme';
 import MonkeyMark from '../ui/MonkeyMark';
 import './Hud.css';
@@ -71,6 +72,16 @@ export default function Hud({ live }) {
     asciiCut(() => jumpTo(top + inset + 2), originOf(e));
   };
 
+  // en la misma pestaña cambia sin recargar; en otra, que abra ese idioma
+  const pickLang = (next, e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      rememberLang(next);
+      return;
+    }
+    e.preventDefault();
+    setLang(next);
+  };
+
   return (
     <>
       <header className={`hud hud--top ${live ? 'is-live' : ''}`}>
@@ -81,22 +92,20 @@ export default function Hud({ live }) {
 
         <div className="hud__right">
           <div className="hud__lang" role="group" aria-label="idioma / language">
-            <button
-              type="button"
-              className={`hud__lang-opt ${lang === 'es' ? 'is-active' : ''}`}
-              onClick={() => setLang('es')}
-              aria-pressed={lang === 'es'}
-            >
-              es
-            </button>
-            <button
-              type="button"
-              className={`hud__lang-opt ${lang === 'en' ? 'is-active' : ''}`}
-              onClick={() => setLang('en')}
-              aria-pressed={lang === 'en'}
-            >
-              en
-            </button>
+            {/* enlaces de verdad, para que un buscador llegue al otro idioma */}
+            {LANGS.map((l) => (
+              <a
+                key={l}
+                className={`hud__lang-opt ${lang === l ? 'is-active' : ''}`}
+                style={{ textAlign: 'center' }}
+                href={pathOf(l)}
+                hrefLang={l}
+                aria-current={lang === l ? 'true' : undefined}
+                onClick={(e) => pickLang(l, e)}
+              >
+                {l}
+              </a>
+            ))}
           </div>
 
           <button

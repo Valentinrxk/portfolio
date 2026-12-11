@@ -5,15 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#141416" />
 
-    <!-- Lo esencial para buscadores (el idioma visible lo actualiza la app) -->
-    <title>Valentín Romero — Desarrollador frontend en Buenos Aires</title>
-    <meta name="description" content="Valentín Romero, desarrollador frontend y full stack en Buenos Aires. Sitios con animación, React, Vue, Laravel y SaaS en producción desde 2023." />
+    <!-- Título, descripción, idiomas, tarjeta para compartir y datos
+         estructurados: los escribe src/seo.js, en el build y en desarrollo -->
+    <!--seo--><!--/seo-->
     <meta name="author" content="Valentín Romero" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href="https://valentinromero.com/" />
-    <link rel="alternate" hreflang="es" href="https://valentinromero.com/?lang=es" />
-    <link rel="alternate" hreflang="en" href="https://valentinromero.com/?lang=en" />
-    <link rel="alternate" hreflang="x-default" href="https://valentinromero.com/" />
 
     <!-- Íconos -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -23,69 +19,24 @@
     <!-- Fuente del gorila ASCII: el peso 700 (contorno y núcleo) llega antes del primer dibujo -->
     <link rel="preload" href="/fonts/IBMPlexMono-Bold-Latin1.woff2" as="font" type="font/woff2" crossorigin />
 
-    <!-- Open Graph: la tarjeta que muestran WhatsApp, LinkedIn y compañía -->
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Valentín Romero" />
-    <meta property="og:url" content="https://valentinromero.com/" />
-    <meta property="og:title" content="Valentín Romero — Desarrollador frontend en Buenos Aires" />
-    <meta property="og:description" content="Valentín Romero, desarrollador frontend y full stack en Buenos Aires. Sitios con animación, React, Vue, Laravel y SaaS en producción desde 2023." />
-    <meta property="og:image" content="https://valentinromero.com/og.png" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Valentín Romero — desarrollador frontend en Buenos Aires" />
-    <meta property="og:locale" content="es_AR" />
-    <meta property="og:locale:alternate" content="en_US" />
+    <!-- El HTML llega con la intro puesta: sin movimiento, no va -->
+    <style>
+      @media (prefers-reduced-motion: reduce) { .intro { display: none !important; } }
+    </style>
 
-    <!-- X / Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Valentín Romero — Desarrollador frontend en Buenos Aires" />
-    <meta name="twitter:description" content="Valentín Romero, desarrollador frontend y full stack en Buenos Aires. Sitios con animación, React, Vue, Laravel y SaaS en producción desde 2023." />
-    <meta name="twitter:image" content="https://valentinromero.com/og.png" />
-
-    <!-- Datos estructurados: quién es y dónde más encontrarlo -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "Person",
-            "@id": "https://valentinromero.com/#person",
-            "name": "Valentín Romero",
-            "url": "https://valentinromero.com/",
-            "image": "https://valentinromero.com/og.png",
-            "email": "mailto:hi@valentinromero.com",
-            "jobTitle": "Frontend Developer",
-            "address": {
-              "@type": "PostalAddress",
-              "addressLocality": "Buenos Aires",
-              "addressCountry": "AR"
-            },
-            "sameAs": [
-              "https://www.linkedin.com/in/valentin-romero-61b089139/",
-              "https://github.com/valentinrxk"
-            ],
-            "worksFor": [
-              { "@type": "Organization", "name": "OCLÜ", "url": "https://www.oclucrm.com/" },
-              { "@type": "Organization", "name": "Taxes Software", "url": "https://www.taxes.com.ar/" },
-              { "@type": "Organization", "name": "grip studio", "url": "https://gripppp.com/" }
-            ],
-            "knowsAbout": [
-              "JavaScript", "TypeScript", "React", "Vue.js", "React Native", "Astro", "Three.js",
-              "PHP", "Laravel", "Node.js", "Java", "MySQL", "PostgreSQL", "Redis"
-            ],
-            "knowsLanguage": ["es", "en"]
-          },
-          {
-            "@type": "WebSite",
-            "@id": "https://valentinromero.com/#website",
-            "url": "https://valentinromero.com/",
-            "name": "Valentín Romero",
-            "inLanguage": ["es", "en"],
-            "author": { "@id": "https://valentinromero.com/#person" }
-          }
-        ]
-      }
-    </script>
+    <!-- Sin JavaScript: la página entera, quieta y sin la intro por encima -->
+    <noscript>
+      <style>
+        .intro, .hud, .xp__slot, .tv { display: none !important; }
+        main [style] { opacity: 1 !important; transform: none !important; }
+        .hero__statement { clip-path: none !important; }
+        .hero__sign { opacity: 1 !important; }
+        .xp__room { height: auto !important; }
+        .xp__room > [hidden] { display: block; padding: 1.2rem clamp(1.1rem, 2.4vw, 2.25rem) 2rem; }
+        .hero, .contact, .projects { height: auto !important; }
+        .projects__viewport { position: static !important; height: auto !important; overflow-x: auto !important; }
+      </style>
+    </noscript>
   </head>
   <body>
     <script>
@@ -99,30 +50,10 @@
         document.documentElement.style.background = '#141416';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#141416');
       }
+      // el HTML ya trae la página: mientras la intro la tapa, no scrollea
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.add('intro-lock');
     </script>
     <div id="root"></div>
-
-    <!-- Sin JavaScript: lo mínimo para entender quién es y cómo contactarlo -->
-    <noscript>
-      <main style="max-width: 40rem; margin: 0 auto; padding: 4rem 1.5rem; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #232327;">
-        <h1>Valentín Romero</h1>
-        <p>Desarrollador frontend y full stack en Buenos Aires. Sitios con animación, React, Vue, Laravel y SaaS en producción desde 2023.</p>
-        <h2>Obras</h2>
-        <ul>
-          <li><a href="https://deportivoriestra.com.ar/">Club Deportivo Riestra</a> — sitio del club y panel de prensa</li>
-          <li><a href="https://www.oclucrm.com/">OCLÜ</a> — CRM multi-tenant para clínicas dentales</li>
-          <li><a href="https://gripppp.com/">grip studio</a> — landing de la agencia</li>
-          <li><a href="https://www.taxes.com.ar/">Taxes Software</a> — SaaS contable y app móvil</li>
-          <li><a href="https://feedmakers.app/">Feedmakers</a> — landing del generador de posts con IA</li>
-        </ul>
-        <h2>Contacto</h2>
-        <p>
-          <a href="mailto:hi@valentinromero.com">hi@valentinromero.com</a> ·
-          <a href="https://www.linkedin.com/in/valentin-romero-61b089139/">LinkedIn</a> ·
-          <a href="https://github.com/valentinrxk">GitHub</a>
-        </p>
-      </main>
-    </noscript>
 
     <script type="module" src="/src/main.jsx"></script>
   </body>

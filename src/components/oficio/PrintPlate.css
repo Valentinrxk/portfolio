@@ -1,0 +1,265 @@
+/* La placa que imprime: un botón que ocupa toda la placa, la ranura en el
+   borde de abajo, la lengüeta de papel que asoma y la luz del cabezal. */
+/* cuánto se inclina la lengüeta hacia el mouse, de -1 a 1: registrada, se anima */
+@property --lean {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.xp__print {
+  --lip: 24px; /* igual que LIP en PrintPlate.jsx */
+  --sheet: min(84%, 1120px); /* el ancho de la hoja, como en sheet.js */
+  --paper: #cdced4;
+  position: relative;
+}
+
+:root:not([data-theme='dark']) .xp__print {
+  --paper: #f0f1f4;
+}
+
+/* el papel cuelga (y cae) por delante de las placas de abajo y de obras */
+.xp__print:not([data-phase='idle']) {
+  z-index: 2;
+}
+
+.xp__row--print {
+  --lean: 0;
+  position: relative;
+  transition: background-color 0.3s var(--ease-smooth), transform 0.45s var(--ease-out-expo), --lean 0.35s var(--ease-smooth);
+}
+
+.xp__button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+}
+
+.xp__button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.xp__button:focus-visible {
+  outline: 0;
+}
+
+.xp__button:focus-visible::after {
+  outline: 1.5px solid var(--red);
+  outline-offset: 3px;
+}
+
+/* el golpe: la placa se hunde */
+.xp__row--print:has(.xp__button:active) {
+  transform: translateY(3px) scale(0.998);
+  transition-duration: 0.08s;
+}
+
+/* y mientras imprime, tiembla con el cabezal */
+[data-phase='printing'] > .xp__row--print {
+  animation: xp-shake 0.17s steps(2, end) infinite;
+}
+
+@keyframes xp-shake {
+  0% { transform: translate(0, 0); }
+  50% { transform: translate(0.7px, 0.4px); }
+  100% { transform: translate(-0.7px, 0); }
+}
+
+/* ——— La ranura ——— */
+.xp__slot {
+  position: absolute;
+  left: 50%;
+  width: calc(var(--sheet) + 14px);
+  margin-left: calc((var(--sheet) + 14px) / -2);
+  bottom: 0;
+  height: 3px;
+  background: var(--depth-0);
+  pointer-events: none;
+}
+
+/* la lengüeta: el borde de abajo de la hoja que viene. Del mismo ancho y con
+   sus agujeros en el mismo lugar; se comba hacia adelante y ahí agarra luz */
+.xp__tongue {
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  top: 1px;
+  z-index: 1;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.3)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.22));
+}
+
+.xp__lip {
+  --hole-x: 17px;
+  --hole: 5px;
+  display: block;
+  height: var(--lip);
+  border-radius: 0 0 calc(50% + var(--lean) * 26%) calc(50% - var(--lean) * 26%) / 0 0 4px 4px;
+  background:
+    radial-gradient(38% 160% at calc(50% + var(--lean) * 46%) 100%, rgba(255, 255, 255, var(--shine, 0.14)), transparent),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0, rgba(0, 0, 0, 0.1) 5px, transparent 11px, transparent calc(100% - 3px), rgba(255, 255, 255, 0.75) 100%),
+    repeating-linear-gradient(0deg, rgba(35, 35, 39, 0.34) 0 2px, transparent 2px 5px) calc(var(--hole-x) * 2) 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(0deg, rgba(35, 35, 39, 0.34) 0 2px, transparent 2px 5px) calc(100% - var(--hole-x) * 2) 0 / 1px 100% no-repeat,
+    var(--paper);
+  mask:
+    radial-gradient(circle var(--hole) at var(--hole-x) calc(100% - 13px), transparent 92%, #000),
+    radial-gradient(circle var(--hole) at calc(100% - var(--hole-x)) calc(100% - 13px), transparent 92%, #000);
+  mask-composite: intersect;
+  transform-origin: 50% 0;
+  transform: perspective(900px) rotateX(8deg);
+  transition: transform 0.55s var(--ease-out-expo), height 0.55s var(--ease-out-expo), opacity 0.2s var(--ease-smooth);
+}
+
+.xp__row--print:hover .xp__lip,
+.xp__row--print:has(.xp__button:focus-visible) .xp__lip {
+  --shine: 0.42;
+  height: calc(var(--lip) + 13px);
+  transform: perspective(900px) rotateX(26deg) rotateY(calc(var(--lean) * 1.4deg)) rotateZ(calc(var(--lean) * -0.22deg));
+}
+
+/* con papel afuera, la lengüeta es el papel */
+.xp__print:is([data-phase='printing'], [data-phase='open'], [data-phase='falling'], [data-phase='flat']) .xp__lip {
+  height: 0;
+  opacity: 0;
+  transition: none;
+}
+
+/* ——— La luz del cabezal: barre la ranura apenas se toca ——— */
+.xp__lamp {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  top: 0;
+  width: 11%;
+  will-change: transform;
+  height: 3px;
+  background: var(--red);
+  box-shadow: 0 0 14px 1px rgba(225, 6, 0, 0.55);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease-smooth);
+}
+
+.xp__print:is([data-phase='loading'], [data-phase='printing']) .xp__lamp {
+  opacity: 1;
+  transition-duration: 0s;
+  animation: xp-lamp 0.17s linear infinite alternate;
+}
+
+@keyframes xp-lamp {
+  from { transform: none; }
+  to { transform: translateX(809%); }
+}
+
+/* ——— El lugar del papel ——— */
+.xp__room {
+  position: relative;
+  height: 0;
+}
+
+[data-phase='falling'] > .xp__room {
+  transition: height 0.7s var(--ease-out-expo);
+}
+
+.xp__paper {
+  position: absolute;
+  z-index: 3;
+  max-width: none; /* el reset topa los canvas al 100 % */
+  pointer-events: none;
+}
+
+/* “verlo en obras”: está impreso en el papel, esto es solo lo que se toca */
+.xp__works {
+  position: absolute;
+  z-index: 4;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: transparent;
+  font-size: 1px;
+}
+
+.xp__works:focus-visible {
+  outline: 1.5px solid var(--red);
+  outline-offset: 2px;
+}
+
+/* ——— La hoja plana: con movimiento reducido o sin WebGL ——— */
+.flat {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  width: 84%;
+  margin: 0 auto clamp(2rem, 5vh, 3.5rem);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  background: #e3e4e8;
+  color: #232327;
+  box-shadow: var(--plane-shadow);
+  container-type: inline-size;
+}
+
+.flat__monkey {
+  margin: 0;
+  overflow: hidden;
+  font: 700 1.08cqw / 0.96 var(--font-mono);
+  text-transform: none;
+}
+
+.flat__works {
+  margin-top: 1.2rem;
+  padding: 0 0 0.15em;
+  border: 0;
+  border-bottom: 1.5px solid currentcolor;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: #232327;
+}
+
+.flat__title {
+  font-size: clamp(1.7rem, 3vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: var(--track-display);
+  line-height: 1.02;
+}
+
+.flat ul {
+  list-style: none;
+  margin-top: 1.1rem;
+  padding: 0;
+}
+
+.flat li {
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(35, 35, 39, 0.2);
+  line-height: 1.42;
+  color: #4c4d55;
+}
+
+/* con la placa de menos de 760 px, la hoja va más ancha (WIDE, en sheet.js) */
+@media (max-width: 826px) {
+  .xp__print {
+    --sheet: 94%;
+  }
+
+  .xp__lip {
+    --hole-x: 10px;
+    --hole: 3.4px;
+  }
+}
+
+@media (max-width: 900px) {
+  .flat {
+    grid-template-columns: minmax(0, 1fr);
+    width: 94%;
+  }
+
+  .flat__monkey {
+    font-size: 1.95cqw;
+  }
+}

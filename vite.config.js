@@ -1,8 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { langOf, withHead } from './src/seo.js'
+
+// los metadatos del idioma de la dirección, también en desarrollo
+const seoHead = {
+  name: 'seo-head',
+  transformIndexHtml: (html, { originalUrl = '/' }) => withHead(html, langOf(originalUrl)),
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), seoHead],
   build: {
     rollupOptions: {
       output: {

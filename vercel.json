@@ -2,5 +2,52 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "installCommand": "npm install",
-  "framework": "vite"
+  "framework": "vite",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "en"
+        }
+      ],
+      "destination": "/en",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "accept-language"
+        }
+      ],
+      "missing": [
+        {
+          "type": "header",
+          "key": "accept-language",
+          "value": "^[eE][sS].*"
+        },
+        {
+          "type": "cookie",
+          "key": "vr-lang"
+        },
+        {
+          "type": "query",
+          "key": "lang"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*([bB]ot|[cC]rawl|[sS]pider|[sS]lurp|facebookexternalhit|meta-external|WhatsApp|Preview|Lighthouse|Headless|Google|GPT|Claude|Perplexity|curl).*"
+        }
+      ],
+      "destination": "/en",
+      "permanent": false
+    }
+  ]
 }

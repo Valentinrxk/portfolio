@@ -16,24 +16,25 @@ export const langOf = (url) => (/^\/en\/?$/.test(new URL(url, SITE).pathname) ? 
 
 // Título: la frase primero y el nombre al final, hasta 60 caracteres.
 // Descripción: hasta 155, con la frase en la primera oración.
+// Imagen: subir el ?v= al regenerarla, o WhatsApp y LinkedIn muestran la guardada.
 const META = {
   es: {
-    title: 'Desarrollador frontend en Buenos Aires · Valentín Romero',
+    title: 'Desarrollador full stack en Buenos Aires · Valentín Romero',
     description:
-      'Desarrollador frontend y full stack en Buenos Aires. React, Vue, Laravel y 3D en la web, con software en producción desde 2023. Mirá las obras y escribime.',
+      'Desarrollador full stack en Buenos Aires. React, Vue, Laravel y 3D en la web, con software en producción desde 2023. Mirá las obras y escribime.',
     locale: 'es_AR',
-    image: '/og-es.png',
-    alt: 'Valentín Romero, desarrollador frontend en Buenos Aires, junto a su retrato en ASCII',
-    job: 'Desarrollador frontend',
+    image: '/og-es.png?v=2',
+    alt: 'Valentín Romero, desarrollador full stack en Buenos Aires, con un mono en ASCII colgado del borde de la hoja',
+    job: 'Desarrollador full stack',
   },
   en: {
-    title: 'Frontend developer in Buenos Aires · Valentín Romero',
+    title: 'Full stack developer in Buenos Aires · Valentín Romero',
     description:
-      'Frontend and full stack developer in Buenos Aires. React, Vue, Laravel and 3D on the web, with software in production since 2023. See the work and say hi.',
+      'Full stack developer in Buenos Aires. React, Vue, Laravel and 3D on the web, with software in production since 2023. See the work and say hi.',
     locale: 'en_US',
-    image: '/og-en.png',
-    alt: 'Valentín Romero, frontend developer in Buenos Aires, next to his portrait in ASCII',
-    job: 'Frontend developer',
+    image: '/og-en.png?v=2',
+    alt: 'Valentín Romero, full stack developer in Buenos Aires, with an ASCII monkey hanging from the edge of the page',
+    job: 'Full stack developer',
   },
 };
 

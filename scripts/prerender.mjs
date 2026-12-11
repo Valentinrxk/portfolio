@@ -49,7 +49,7 @@ await writeFile(
   `${dist}/llms.txt`,
   `# Valentín Romero
 
-> Frontend and full stack developer in Buenos Aires, Argentina. Works in Spanish and English.
+> Full stack developer in Buenos Aires, Argentina. Works in Spanish and English.
 
 - Site in English: ${urlOf('en')}
 - Site in Spanish: ${urlOf('es')}

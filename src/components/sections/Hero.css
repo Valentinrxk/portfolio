@@ -1,13 +1,15 @@
 .hero {
   height: 190vh;
   position: relative;
+  /* el mismo fondo que su cuadro: es lo que se ve detrás de las barras de Safari */
+  background: var(--depth-1);
 }
 
 .hero__frame {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: calc(100svh + var(--bar)); /* en el teléfono, hasta detrás de la barra de Safari */
   overflow: hidden;
   background: var(--depth-1);
 }
@@ -126,7 +128,7 @@
 @media (max-width: 760px) {
   .hero__type {
     max-width: calc(100vw - 2 * var(--frame-x));
-    bottom: calc(var(--hud-h) + clamp(1.2rem, 4vh, 2.5rem));
+    bottom: calc(var(--bar) + var(--hud-h) + clamp(1.2rem, 4vh, 2.5rem));
   }
 
   .hero__statement {

@@ -1,13 +1,16 @@
 .projects {
   height: 560vh;
   position: relative;
+  /* el mismo fondo que su cuadro: es lo que se ve detrás de las barras de Safari */
+  background: var(--graphite);
 }
 
 .projects__viewport {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: calc(100svh + var(--bar)); /* en el teléfono, hasta detrás de la barra de Safari */
+  padding-bottom: var(--bar);
   overflow: hidden;
   background: var(--graphite);
   color: var(--silver-200);

@@ -1,13 +1,15 @@
 .contact {
   height: 280vh;
   position: relative;
+  /* el mismo fondo que su cuadro: es lo que se ve detrás de las barras de Safari */
+  background: var(--depth-1);
 }
 
 .contact__frame {
   position: sticky;
   top: 0;
   height: 100vh;
-  height: 100svh;
+  height: calc(100svh + var(--bar)); /* en el teléfono, hasta detrás de la barra de Safari */
   overflow: hidden;
   /* mismo plano que la sección de arriba: sin costura al entrar */
   background: var(--depth-1);
@@ -60,7 +62,7 @@
   align-items: center;
   justify-content: center;
   gap: clamp(1.4rem, 3.5vh, 2.2rem);
-  padding: calc(var(--hud-h) + 3rem) var(--frame-x);
+  padding: calc(var(--hud-h) + 3rem) var(--frame-x) calc(var(--bar) + var(--hud-h) + 3rem);
   text-align: center;
   will-change: transform, opacity;
 }
@@ -153,7 +155,7 @@
   position: absolute;
   left: var(--frame-x);
   right: var(--frame-x);
-  bottom: calc(var(--hud-h) + 1.25rem);
+  bottom: calc(var(--bar) + var(--hud-h) + 1.25rem);
   z-index: 2;
   display: flex;
   align-items: center;

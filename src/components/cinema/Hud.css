@@ -206,9 +206,43 @@
 
 /* ——— Responsive ——— */
 @media (max-width: 640px) {
-  .hud--top,
-  .hud--bottom {
+  /* Cápsulas sueltas, sin tocar los bordes: una barra fija pegada al borde y
+     a todo el ancho hace que Safari (iOS 26) rellene el resto con un color
+     liso; despegada, la página sigue de largo detrás de su barra. */
+  .hud {
+    left: calc(10px + env(safe-area-inset-left));
+    right: calc(10px + env(safe-area-inset-right));
+    height: 44px;
+    padding: 0 0.85rem;
+    border: 1px solid var(--hud-hairline);
+    border-radius: 999px;
+    box-shadow: var(--plane-shadow-sm);
+    visibility: hidden;
+    transition: transform 0.7s var(--ease-out-expo), visibility 0s 0.7s;
+  }
+
+  .hud.is-live {
+    visibility: visible;
+    transition: transform 0.7s var(--ease-out-expo);
+  }
+
+  .hud--top {
+    top: calc(8px + env(safe-area-inset-top));
     gap: 0.8rem;
+    padding-right: 0.4rem;
+  }
+
+  .hud--bottom {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    gap: 0.8rem;
+  }
+
+  .hud--top:not(.is-live) {
+    transform: translateY(calc(-100% - 8px - env(safe-area-inset-top)));
+  }
+
+  .hud--bottom:not(.is-live) {
+    transform: translateY(calc(100% + 8px + env(safe-area-inset-bottom)));
   }
 
   .hud__right {

@@ -12,14 +12,14 @@ function paint(theme) {
   const root = document.documentElement;
   if (theme === 'dark') {
     root.dataset.theme = 'dark';
-    root.style.background = '#141416';
+    root.style.background = '#1b1b1e';
   } else {
     delete root.dataset.theme;
-    root.style.background = '#bfc0c7';
+    root.style.background = '#cfd0d6';
   }
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     'content',
-    theme === 'dark' ? '#141416' : '#bfc0c7'
+    theme === 'dark' ? '#1b1b1e' : '#cfd0d6'
   );
 }
 

@@ -1,5 +1,7 @@
 html {
-  background-color: var(--color-bg);
+  /* el mismo plano que el hero: Safari pinta con este color lo que queda
+     detrás de la hora y de su barra (theme.jsx e index.html lo repiten) */
+  background-color: var(--depth-1);
   /* El scroll nativo desaparece: la posición la marca el timeline del HUD */
   scrollbar-width: none;
 }
@@ -9,7 +11,7 @@ html::-webkit-scrollbar {
 }
 
 body {
-  background-color: var(--color-bg);
+  background-color: var(--depth-1);
   color: var(--color-text);
   min-height: 100vh;
   overflow-x: hidden;
@@ -21,6 +23,7 @@ body.intro-lock {
 
 main {
   position: relative;
+  background-color: var(--color-bg); /* la base hundida: asoma en las costuras */
 }
 
 /* Cada sección es una placa sobre la base hundida: entre placa y placa
@@ -57,6 +60,15 @@ main > section + section {
 .film-layer__corner--tr { top: calc(var(--hud-h) + 10px); right: 12px; border-left: 0; border-bottom: 0; }
 .film-layer__corner--bl { bottom: calc(var(--hud-h) + 10px); left: 12px; border-right: 0; border-top: 0; }
 .film-layer__corner--br { bottom: calc(var(--hud-h) + 10px); right: 12px; border-left: 0; border-top: 0; }
+
+/* Teléfono: la capa fija termina donde empiezan las barras de Safari. El
+   grano se disuelve antes de llegar, para que ese final no se vea. */
+@media (max-width: 640px) {
+  .film-layer {
+    -webkit-mask-image: linear-gradient(transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+    mask-image: linear-gradient(transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+  }
+}
 
 /* En modo noche el grano negro desaparece: se invierte a blanco */
 [data-theme='dark'] .film-layer__grain {

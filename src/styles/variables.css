@@ -49,6 +49,7 @@
 
   /* HUD */
   --hud-h: 52px;
+  --bar: 0px;               /* lo que crece la pantalla cuando Safari achica su barra */
   --frame-x: clamp(1rem, 4vw, 3.5rem);
 
   /* Spacing */
@@ -124,5 +125,23 @@
 @media (max-width: 768px) {
   :root {
     --hud-h: 40px;
+  }
+}
+
+/* Teléfono: las barras son cápsulas sueltas, --hud-h es la cápsula y su aire */
+@media (max-width: 640px) {
+  :root {
+    --hud-h: 56px;
+    --hud-bg: rgba(232, 233, 237, 0.88);
+  }
+
+  [data-theme='dark'] {
+    --hud-bg: rgba(24, 24, 27, 0.86);
+  }
+
+  @supports (height: 1lvh) {
+    :root {
+      --bar: calc(100lvh - 100svh);
+    }
   }
 }

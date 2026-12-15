@@ -9,7 +9,7 @@
   --ink: #e6e7eb;
   --flash: #fffbf7;
   --dim: var(--steel-700);
-  --mute: var(--steel-600);
+  --mute: var(--color-text-dim);
   --bezel: var(--depth-3);
   --lip: rgba(35, 35, 39, 0.22);
   --drop: rgba(35, 35, 39, 0.16);

@@ -17,7 +17,7 @@
   background: var(--depth-1);
   color: var(--steel-800);
   /* el claro central: de día, luz plata; de noche, luz roja de cuarto oscuro */
-  --contact-glow: 230, 231, 235;
+  --contact-glow: 200, 203, 206;
 }
 
 [data-theme='dark'] .contact__frame {

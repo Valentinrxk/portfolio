@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" style="background: #cfd0d6">
+<html lang="es" style="background: #b5b8bc">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -45,7 +45,7 @@
       try {
         light = localStorage.getItem('vr.theme-choice') === 'light';
       } catch (e) { /* modo privado */ }
-      if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#cfd0d6');
+      if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#b5b8bc');
       else {
         document.documentElement.dataset.theme = 'dark';
         document.documentElement.style.background = '#1b1b1e';

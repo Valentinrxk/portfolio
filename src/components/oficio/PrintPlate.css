@@ -15,7 +15,7 @@
 }
 
 :root:not([data-theme='dark']) .xp__print {
-  --paper: #f0f1f4;
+  --paper: #e2e3e6;
 }
 
 /* el papel cuelga (y cae) por delante de las placas de abajo y de contacto */

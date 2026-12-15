@@ -12,11 +12,11 @@
   /* Palette — plateados/grises + rojos/bordó. El plateado manda. */
   --silver-100: #e6e7eb;
   --silver-200: #dadbe0;
-  --silver-300: #cfd0d6;   /* superficie principal */
+  --silver-300: #cfd0d6;
   --silver-400: #bfc0c7;
   --silver-500: #a6a7af;
   --steel-600: #75767f;
-  --steel-700: #4c4d55;
+  --steel-700: #42434b;    /* tenue sobre plata: AA (≥4.5) en los planos 1 a 3 */
   --steel-800: #35353c;
   --graphite: #232327;     /* gris oscuro industrial (nunca negro puro) */
   --red: #e10600;
@@ -25,19 +25,20 @@
 
   /* Planos: la profundidad sale del tono, nunca de un degradé.
      0 hundido (base y costuras) · 1 superficie · 2 elevado · 3 alto/hover.
-     De día lo elevado es un paso más claro; lo hundido, uno más oscuro. */
-  --depth-0: var(--silver-400);
-  --depth-1: var(--silver-300);
-  --depth-2: var(--silver-200);
-  --depth-3: var(--silver-100);
-  --plane-edge: rgba(255, 255, 255, 0.6);      /* filo de luz arriba */
-  --plane-shadow: 0 14px 32px rgba(35, 35, 39, 0.12);
-  --plane-shadow-sm: 0 6px 16px rgba(35, 35, 39, 0.1);
+     De día la superficie es plata media, no blanco: deja lugar arriba para lo
+     elevado y descansa la vista. Los --silver-* quedan como tinta de obras. */
+  --depth-0: #9fa2a7;
+  --depth-1: #b5b8bc;      /* superficie principal */
+  --depth-2: #c1c4c8;
+  --depth-3: #cdcfd2;
+  --plane-edge: rgba(255, 255, 255, 0.45);     /* filo de luz arriba */
+  --plane-shadow: 0 14px 32px rgba(35, 35, 39, 0.18);
+  --plane-shadow-sm: 0 6px 16px rgba(35, 35, 39, 0.15);
   --seam: clamp(8px, 0.9vw, 14px);
 
   --color-bg: var(--depth-0);
   --color-text: var(--graphite);
-  --color-text-dim: var(--steel-600);
+  --color-text-dim: var(--steel-700);
   --color-border: rgba(35, 35, 39, 0.18);
   --color-border-strong: rgba(35, 35, 39, 0.38);
 
@@ -66,11 +67,11 @@
   --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
 
   /* Superficies de sistema */
-  --hud-bg: rgba(232, 233, 237, 0.72);
+  --hud-bg: rgba(193, 196, 200, 0.78);
   --hud-hairline: rgba(35, 35, 39, 0.12);
   --hud-control: rgba(35, 35, 39, 0.08);
-  --hud-control-on: rgba(255, 255, 255, 0.85);
-  --cursor-halo: rgba(230, 231, 235, 0.85);
+  --hud-control-on: rgba(230, 231, 235, 0.85);
+  --cursor-halo: rgba(205, 207, 210, 0.85);
   --shadow-ink: 35, 35, 39;
 
   /* Gorila ASCII del hero: tinta del cuerpo y la cama; la red, más tenue.
@@ -109,6 +110,7 @@
   --plane-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
   --plane-shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.4);
 
+  --color-text-dim: var(--steel-600);
   --color-border: rgba(231, 231, 236, 0.16);
   --color-border-strong: rgba(231, 231, 236, 0.34);
 
@@ -133,7 +135,7 @@
 @media (max-width: 640px) {
   :root {
     --hud-h: 56px;
-    --hud-bg: rgba(232, 233, 237, 0.88);
+    --hud-bg: rgba(203, 205, 209, 0.88);
   }
 
   [data-theme='dark'] {

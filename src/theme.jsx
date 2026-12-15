@@ -15,11 +15,11 @@ function paint(theme) {
     root.style.background = '#1b1b1e';
   } else {
     delete root.dataset.theme;
-    root.style.background = '#cfd0d6';
+    root.style.background = '#b5b8bc';
   }
   document.querySelector('meta[name="theme-color"]')?.setAttribute(
     'content',
-    theme === 'dark' ? '#1b1b1e' : '#cfd0d6'
+    theme === 'dark' ? '#1b1b1e' : '#b5b8bc'
   );
 }
 

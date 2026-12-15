@@ -38,7 +38,7 @@ const PARALLAX = [110, 60];
 const TEAR_PULL = 110; // px de tirón hasta que se arranca
 const THEMES = {
   dark: { tint: 0.9, shadow: 0.5 },
-  light: { tint: 1.07, shadow: 0.22 },
+  light: { tint: 1, shadow: 0.22 },
 };
 const themeNow = () => THEMES[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
 

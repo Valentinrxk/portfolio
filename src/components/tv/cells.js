@@ -5,7 +5,7 @@ import { KAIRO_QUESTION, NO_SIGNAL, WHO, POSTS } from './texts.js';
 
 // ASCII imprimible; después, las letras anchas (japonés) en dos mitades
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
-// todas las anchas que usan los canales (primero las de CH1: índices estables)
+// todas las anchas que usan los canales (primero las de kairo: índices estables)
 const WIDE_TEXT = KAIRO_QUESTION + NO_SIGNAL + WHO + POSTS.join('');
 
 /** GLYPHS[i] = { ch, half }: half 0 angosta, 1 mitad izquierda, 2 derecha. */

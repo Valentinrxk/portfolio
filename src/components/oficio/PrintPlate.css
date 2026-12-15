@@ -18,7 +18,7 @@
   --paper: #f0f1f4;
 }
 
-/* el papel cuelga (y cae) por delante de las placas de abajo y de obras */
+/* el papel cuelga (y cae) por delante de las placas de abajo y de contacto */
 .xp__print:not([data-phase='idle']) {
   z-index: 2;
 }

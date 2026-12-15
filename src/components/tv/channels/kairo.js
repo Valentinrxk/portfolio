@@ -1,4 +1,4 @@
-// CH1 回路 (Kairo, 黒沢清, 2001): el programa de los puntos.
+// CH2 回路 (Kairo, 黒沢清, 2001): el programa de los puntos.
 // Si dos se acercan demasiado, mueren; si se alejan demasiado, se buscan.
 // Puro, sin DOM. Coordenadas isótropas: x en anchos de celda, y = fila × 2.
 import { G, TONE, put, putText, textWidth, hash2 } from '../cells.js';
@@ -679,6 +679,6 @@ function create(grid, rng) {
 
 export default {
   id: 'kairo',
-  meta: { number: 1, key: 'kairo' },
+  meta: { number: 2, key: 'kairo' },
   create,
 };

@@ -4,10 +4,10 @@
 export const KAIRO_QUESTION = '幽霊に会いたいですか？';
 export const NO_SIGNAL = '信号なし';
 
-// CH2: la pregunta de Mamiya, la única línea citada
+// CH3: la pregunta de Mamiya, la única línea citada
 export const WHO = 'あんた誰？';
 
-// CH3: mensajes de un foro de fans, escritos para acá (no son del film)
+// CH1: mensajes de un foro de fans, escritos para acá (no son del film)
 export const POSTS = [
   'lilyholic> エーテルの中で会おう',
   '青猫> 音だけが本当に聞こえる',

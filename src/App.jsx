@@ -6,9 +6,9 @@ import Hud from './components/cinema/Hud'
 import AsciiCut from './components/cinema/AsciiCut'
 import CustomCursor from './components/ui/CustomCursor'
 import Hero from './components/sections/Hero'
-import Experience from './components/sections/Experience'
-import Projects from './components/sections/Projects'
 import Skills from './components/sections/Skills'
+import Projects from './components/sections/Projects'
+import Experience from './components/sections/Experience'
 import Contact from './components/sections/Contact'
 import useSmoothScroll from './hooks/useSmoothScroll'
 import { LangProvider } from './i18n'
@@ -33,9 +33,9 @@ function App({ lang }) {
       <AsciiCut />
       <main>
         <Hero play={introDone} />
-        <Experience />
-        <Projects />
         <Skills />
+        <Projects />
+        <Experience />
         <Contact />
       </main>
       {/* visitas y Core Web Vitals; se activan en el panel de Vercel */}

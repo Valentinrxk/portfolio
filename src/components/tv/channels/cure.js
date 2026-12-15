@@ -1,4 +1,4 @@
-// CH2 キュア (Cure, 黒沢清, 1997): la llama del encendedor de Mamiya.
+// CH3 キュア (Cure, 黒沢清, 1997): la llama del encendedor de Mamiya.
 // El agua derramada abre anillos en el piso; quieto frente a la llama, el
 // trance. Una X roja aparece un solo cuadro, cada tanto. Puro, sin DOM.
 // Coordenadas isótropas: x en anchos de celda, y = fila × 2.
@@ -442,6 +442,6 @@ function create(grid, rng) {
 
 export default {
   id: 'cure',
-  meta: { number: 2, key: 'cure' },
+  meta: { number: 3, key: 'cure' },
   create,
 };

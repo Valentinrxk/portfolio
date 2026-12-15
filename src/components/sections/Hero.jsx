@@ -24,7 +24,7 @@ export default function Hero({ play }) {
   });
 
   // El desarme acompaña todo el recorrido pero nunca completa: quedan
-  // jirones en pantalla hasta que oficio entra en cuadro — sin vacío
+  // jirones en pantalla hasta que adn entra en cuadro — sin vacío
   const tear = useTransform(scrollYProgress, [0.08, 0.95], [0, 0.78]);
   const typeOpacity = useTransform(scrollYProgress, [0.3, 0.7], [1, 0]);
   const typeY = useTransform(scrollYProgress, [0.3, 0.75], [0, -80]);

@@ -1,4 +1,4 @@
-// CH3 リリイ・シュシュのすべて (All About Lily Chou-Chou, 岩井俊二, 2001):
+// CH1 リリイ・シュシュのすべて (All About Lily Chou-Chou, 岩井俊二, 2001):
 // el arrozal verde bajo un cielo nublado, el viento que lo peina en olas, una
 // figura lejana con auriculares, y arriba, el foro que se escribe solo.
 // Puro, sin DOM. Coordenadas isótropas: x en anchos de celda, y = fila × 2.
@@ -338,6 +338,6 @@ function create(grid, rng) {
 
 export default {
   id: 'lily',
-  meta: { number: 3, key: 'lily' },
+  meta: { number: 1, key: 'lily' },
   create,
 };

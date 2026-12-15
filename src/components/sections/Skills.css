@@ -109,6 +109,15 @@
   }
 }
 
+/* Teléfono: la frase arranca arriba, pegada al final del hero, y no centrada
+   en su caja. El alto deja la tele escondida al entrar desde la navegación */
+@media not all and (min-width: 640px) {
+  .dna__statement {
+    justify-content: flex-start;
+    min-height: 108vh;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dna__word-inner {
     animation: none;

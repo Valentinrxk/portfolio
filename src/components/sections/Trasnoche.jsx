@@ -6,7 +6,7 @@ import './Trasnoche.css';
 const FLICK_MS = 250;
 const FLICK_PX = 32;
 const FLICK_V = 0.3; // px/ms
-const REST_MS = 1500; // el cursor quieto deja de ser un dedo (CH1)
+const REST_MS = 1500; // el cursor quieto deja de ser un dedo (kairo)
 
 const desktopLike = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
@@ -25,8 +25,8 @@ const phoneLike = () =>
  * siempre va de textura al vidrio, y su tecla de encendido funciona (apagado,
  * cualquier tecla de canal lo vuelve a encender). Si three no arranca, el
  * televisor plano.
- * En el teléfono la pantalla va a sangre, arranca en el arrozal y el aparato
- * se enciende cada vez que vuelve a la vista; ahí three no se descarga nunca.
+ * En el teléfono la pantalla va a sangre y el aparato se enciende cada vez que
+ * vuelve a la vista; ahí three no se descarga nunca.
  */
 export default function Trasnoche() {
   const sectionRef = useRef(null);
@@ -150,9 +150,8 @@ export default function Trasnoche() {
             grid = S.gridFor(pic.w, pic.h, pic.dpr, false, true);
           } else grid = S.gridFor(r.width, r.height, dpr, phone);
           if (!shell) {
-            // en el teléfono arranca el canal más lleno, el arrozal; sin WebGL2, el cuadro de CH1
-            const lily = Math.max(0, channels.findIndex((c) => c.id === 'lily'));
-            const first = !renderer ? 0 : (carried ?? (phone ? lily : 0));
+            // arranca en CH1, el arrozal; sin WebGL2, queda en su cuadro
+            const first = !renderer ? 0 : (carried ?? 0);
             shell = S.createShell({ channels, grid, seed, start: first, onChannel: (i) => !disposed && setChannel(i) });
             tiltWait = channels[first]?.id === 'lily';
             setChannel(first);
@@ -208,7 +207,7 @@ export default function Trasnoche() {
           if (!p) return null;
           return { x: p.x, y: p.y, down: ptr.down, mouse: ptr.mouse, idle: Math.max(0, now - ptr.moved) / 1000 };
         };
-        // CH1: el cursor quieto no atrae; el dedo apoyado, siempre
+        // kairo: el cursor quieto no atrae; el dedo apoyado, siempre
         const finger = (p) => (p && (!p.mouse || p.down || p.idle * 1000 < REST_MS) ? { x: p.x, y: p.y } : null);
 
         // el 3D: prende o apaga el tubo; al prender, la nieve de siempre antes del canal
@@ -262,7 +261,7 @@ export default function Trasnoche() {
             ptr = { x: p.x, y: p.y, id: e.pointerId, mouse: e.pointerType === 'mouse', down: pressed, moved: performance.now() };
           }
         };
-        // iOS pide permiso para la inclinación: se pregunta una vez, al tocar CH3.
+        // iOS pide permiso para la inclinación: se pregunta una vez, al tocar el arrozal.
         // Si el arrozal fue el canal de arranque, el primer toque (casi siempre un
         // deslizón) no se corta con el diálogo: se pregunta al volver cambiando de canal
         const askTilt = () => {

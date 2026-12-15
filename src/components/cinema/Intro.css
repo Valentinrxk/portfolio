@@ -52,10 +52,6 @@
 .intro__lockup {
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: clamp(0.9rem, 2.5vh, 1.4rem);
 }
 
 .intro__logo {
@@ -73,25 +69,3 @@
     font-size: min(1.8vw, 8.5px) !important;
   }
 }
-
-.intro__rule {
-  width: clamp(120px, 18vw, 220px);
-  height: 2px;
-  background: var(--red);
-  transform: scaleX(0);
-  animation: rule-grow 0.6s var(--ease-out-expo) 1.05s forwards;
-}
-
-/* La firma va sobre el ruido ASCII: tinta plena y una placa del color del
-   fondo para que la estática no le pase por debajo */
-.intro__name {
-  padding: 0.3rem 0.75rem;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--graphite);
-  background: var(--depth-1);
-  box-shadow: 0 0 18px 10px var(--depth-1);
-  opacity: 0;
-  animation: fade-in 0.5s var(--ease-smooth) 1.2s forwards;
-}
-

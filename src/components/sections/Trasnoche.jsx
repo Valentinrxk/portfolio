@@ -17,14 +17,15 @@ const phoneLike = () =>
 
 /**
  * 深夜テレビ, trasnoche: un televisor viejo que pasa ASCII; cierra adn. Un
- * deslizón rápido (o ◁ ▷, o las flechas) cambia de canal: estática, el cuadro
- * rueda, un destello y el canal nuevo.
+ * deslizón rápido (o las flechas, o los controles) cambia de canal: estática, el
+ * cuadro rueda, un destello y el canal nuevo.
  * Arrastrar despacio es tocar el canal. La pantalla es siempre de noche; el
  * aparato sigue el tema del sitio.
  * En el escritorio el aparato es un CRT en 3D (three, lazy): el cuadro de
- * siempre va de textura al vidrio, y su tecla de encendido funciona (apagado,
- * cualquier tecla de canal lo vuelve a encender). Si three no arranca, el
- * televisor plano.
+ * siempre va de textura al vidrio, y sus teclas funcionan (apagado, cualquier
+ * tecla de canal lo vuelve a encender). Se maneja con el control remoto que
+ * está parado adelante: cada tecla tiene encima un botón de verdad. Si three no
+ * arranca, el televisor plano, con la pista y las perillas abajo.
  * En el teléfono la pantalla va a sangre y el aparato se enciende cada vez que
  * vuelve a la vista; ahí three no se descarga nunca.
  */
@@ -89,12 +90,9 @@ export default function Trasnoche() {
           const { createStage } = await import('../tv/crt/stage.js');
           if (disposed) throw new Error('disposed');
           canvas = freshCanvas();
-          const keys = {
-            prev: screen.querySelector('[data-key="prev"]'),
-            next: screen.querySelector('[data-key="next"]'),
-            power: section.querySelector('[data-key="power"]'),
-          };
-          const stage = createStage(canvas, { picture, keys });
+          // los botones que van encima de las teclas, por nombre
+          const els = (attr) => Object.fromEntries([...section.querySelectorAll(`[data-${attr}]`)].map((el) => [el.dataset[attr], el]));
+          const stage = createStage(canvas, { picture, keys: els('key'), remoteKeys: els('remote') });
           return { renderer, stage, canvas };
         } catch (err) {
           if (!disposed) console.warn('tv: 3d unavailable', err);
@@ -136,6 +134,12 @@ export default function Trasnoche() {
         if (stage && !lit) stage.setPower(false, true);
         setPowered(lit);
 
+        const onChannel = (i) => {
+          if (disposed) return;
+          setChannel(i);
+          stage?.setChannel(i);
+        };
+
         // ——— la grilla (se rehace al cambiar el tamaño) ———
         const build = () => {
           const r = screen.getBoundingClientRect();
@@ -152,9 +156,9 @@ export default function Trasnoche() {
           if (!shell) {
             // arranca en CH1, el arrozal; sin WebGL2, queda en su cuadro
             const first = !renderer ? 0 : (carried ?? 0);
-            shell = S.createShell({ channels, grid, seed, start: first, onChannel: (i) => !disposed && setChannel(i) });
+            shell = S.createShell({ channels, grid, seed, start: first, onChannel });
             tiltWait = channels[first]?.id === 'lily';
-            setChannel(first);
+            onChannel(first);
           } else shell.resize(grid);
           if (renderer) {
             renderer.layout(grid);
@@ -211,33 +215,41 @@ export default function Trasnoche() {
         const finger = (p) => (p && (!p.mouse || p.down || p.idle * 1000 < REST_MS) ? { x: p.x, y: p.y } : null);
 
         // el 3D: prende o apaga el tubo; al prender, la nieve de siempre antes del canal
-        const setLit = (next) => {
+        const setLit = (next, to) => {
           if (!stage || next === lit) return;
           lit = next;
           const still = !!reducedRef.current;
           stage.setPower(lit, still);
           taps = [];
-          if (lit && !still) shell?.powerOn();
+          if (lit && !still) shell?.powerOn(to);
           if (!disposed) setPowered(lit);
           wake();
         };
-        const togglePower = () => {
-          stage?.press('power', !!reducedRef.current);
+        // se hunde la tecla que se apretó: la del control (`remote`) o la del aparato
+        const press = (which, remote) => {
+          stage?.press(which, { remote, still: !!reducedRef.current });
+          wake();
+        };
+        const togglePower = (remote = false) => {
+          press('power', remote);
           setLit(!lit);
         };
 
-        const change = (dir) => {
+        const change = (dir, remote = false) => {
           if (!shell) return;
+          press(dir > 0 ? 'next' : 'prev', remote);
           // apagado, cualquier tecla de canal lo enciende en el mismo canal
-          if (!lit) {
-            stage?.press(dir, !!reducedRef.current);
-            setLit(true);
-            return;
-          }
-          shell.change(dir, { reduced: !!reducedRef.current });
-          // la tecla del aparato se hunde, la aprieten como la aprieten
-          stage?.press(dir, !!reducedRef.current);
-          wake();
+          if (!lit) setLit(true);
+          else shell.change(dir, { reduced: !!reducedRef.current });
+        };
+
+        // los números del control: directo a ese canal, encendiendo si hace falta
+        const go = (i) => {
+          if (!shell) return;
+          const still = !!reducedRef.current;
+          press(`ch${i}`, true);
+          if (lit || still) shell.go(i, { reduced: still });
+          if (!lit) setLit(true, i);
         };
 
         const onDown = (e) => {
@@ -251,11 +263,6 @@ export default function Trasnoche() {
         };
         const onMove = (e) => {
           const p = local(e);
-          // el aparato 3D se vuelve hacia el mouse (apagado, se dibuja solo si se mueve)
-          if (e.pointerType === 'mouse' && stage) {
-            stage.aim(e.clientX, e.clientY);
-            wake();
-          }
           if (e.pointerType === 'mouse' || (ptr && ptr.id === e.pointerId)) {
             const pressed = e.pointerType === 'mouse' ? e.buttons > 0 : true;
             ptr = { x: p.x, y: p.y, id: e.pointerId, mouse: e.pointerType === 'mouse', down: pressed, moved: performance.now() };
@@ -301,11 +308,17 @@ export default function Trasnoche() {
           ptr = null;
         };
         const onLeave = (e) => {
-          if (e.pointerType === 'mouse') {
-            ptr = null;
-            stage?.aim(null);
-            wake();
-          }
+          if (e.pointerType === 'mouse') ptr = null;
+        };
+        // el aparato 3D y el control se vuelven hacia el mouse (apagado, se dibuja
+        // solo si algo se mueve). Se escucha en el marco: los botones del control
+        // están fuera de la pantalla, y al pasar por ellos no tiene que volver al centro
+        const frame = screen.parentElement;
+        const onAim = (e) => {
+          if (e.pointerType !== 'mouse') return;
+          if (e.type === 'pointerleave') stage.aim(null);
+          else stage.aim(e.clientX, e.clientY);
+          wake();
         };
 
         // flechas: con la sección enfocada o a la vista
@@ -319,7 +332,7 @@ export default function Trasnoche() {
           const inside = section.contains(document.activeElement);
           if (!inside && (mid < 0 || mid > window.innerHeight)) return;
           e.preventDefault();
-          change(e.key === 'ArrowRight' ? 1 : -1);
+          change(e.key === 'ArrowRight' ? 1 : -1, true);
         };
 
         // ——— cuadro ———
@@ -402,7 +415,10 @@ export default function Trasnoche() {
         if (canPower()) switchOff();
 
         const io = new IntersectionObserver(
-          ([entry]) => {
+          (entries) => {
+            // el último: si la sección sale y vuelve de golpe (Tab y Shift+Tab),
+            // los dos avisos llegan juntos y el primero ya es viejo
+            const entry = entries.at(-1);
             const was = onScreen;
             onScreen = entry.isIntersecting;
             if (!onScreen) {
@@ -423,11 +439,15 @@ export default function Trasnoche() {
           screen.addEventListener('pointerup', onUp);
           screen.addEventListener('pointercancel', onCancel);
           screen.addEventListener('pointerleave', onLeave);
+          if (stage) {
+            frame.addEventListener('pointermove', onAim);
+            frame.addEventListener('pointerleave', onAim);
+          }
           window.addEventListener('keydown', onKey);
           window.addEventListener('deviceorientation', onTilt);
         }
 
-        engineRef.current = { change, power: togglePower };
+        engineRef.current = { change, go, power: togglePower, press };
 
         if (import.meta.env.DEV) {
           // gancho para las pruebas de desarrollo: nada de esto llega a producción
@@ -467,6 +487,8 @@ export default function Trasnoche() {
             screen.removeEventListener('pointerup', onUp);
             screen.removeEventListener('pointercancel', onCancel);
             screen.removeEventListener('pointerleave', onLeave);
+            frame.removeEventListener('pointermove', onAim);
+            frame.removeEventListener('pointerleave', onAim);
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('deviceorientation', onTilt);
             delete screen.dataset.power;
@@ -556,23 +578,52 @@ export default function Trasnoche() {
               ))}
             </pre>
           )}
-          {/* las teclas CH del aparato 3D, para el mouse; el teclado y los
-              lectores de pantalla usan las de abajo */}
+          {/* las teclas del aparato 3D, para el mouse; el teclado y los
+              lectores de pantalla usan las del control */}
           <button type="button" className="tv__key" data-key="prev" tabIndex={-1} aria-hidden="true" onClick={() => engineRef.current?.change(-1)} />
           <button type="button" className="tv__key" data-key="next" tabIndex={-1} aria-hidden="true" onClick={() => engineRef.current?.change(1)} />
+          <button type="button" className="tv__key" data-key="power" tabIndex={-1} aria-hidden="true" onClick={() => engineRef.current?.power()} />
         </div>
-        {/* la tecla de encendido del aparato 3D: un botón de verdad, fuera de
-            la imagen (role img esconde a sus hijos), que el motor pone encima */}
-        <button
-          type="button"
-          className="tv__key tv__key--power"
-          data-key="power"
-          aria-label={copy.power}
-          aria-pressed={powered}
-          onClick={() => engineRef.current?.power?.()}
-        />
 
-        {live && (
+        {/* el control remoto 3D: botones de verdad, fuera de la imagen (role img
+            esconde a sus hijos), que el motor pone encima de cada tecla */}
+        {mode === '3d' && (
+          <>
+            <button
+              type="button"
+              className="tv__key tv__key--round"
+              data-remote="power"
+              aria-label={copy.power}
+              aria-pressed={powered}
+              onClick={() => engineRef.current?.power(true)}
+            />
+            <button type="button" className="tv__key" data-remote="next" aria-label={copy.next} onClick={() => engineRef.current?.change(1, true)} />
+            <button type="button" className="tv__key" data-remote="prev" aria-label={copy.prev} onClick={() => engineRef.current?.change(-1, true)} />
+            {copy.channels.map((c, i) => (
+              <button
+                key={c.url}
+                type="button"
+                className="tv__key"
+                data-remote={`ch${i}`}
+                aria-label={`${copy.channel} ${i + 1}: ${c.name}`}
+                aria-pressed={i === channel}
+                onClick={() => engineRef.current?.go(i)}
+              />
+            ))}
+            {/* la película del canal, para el que quiera saber cuál es */}
+            <a
+              className="tv__key tv__key--round"
+              data-remote="film"
+              href={film.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${copy.film}: ${film.name}`}
+              onClick={() => engineRef.current?.press('film', true)}
+            />
+          </>
+        )}
+
+        {live && mode !== '3d' && (
           <footer className="tv__foot">
             <p className="tv__hint" aria-hidden="true">{desktop ? copy.hintDesktop : copy.hint}</p>
             <div className="tv__dial">

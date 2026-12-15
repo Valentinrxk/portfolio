@@ -26,12 +26,6 @@
   100% { opacity: 1; transform: translate(0, 0); clip-path: inset(0 0 0 0); }
 }
 
-/* Regla roja que se extiende */
-@keyframes rule-grow {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
-
 @keyframes fade-in {
   from { opacity: 0; }
   to   { opacity: 1; }

@@ -127,6 +127,22 @@ export function grilleTexture(w, h, pitch) {
   return tex;
 }
 
+/** Un número impreso: blanco sobre negro, para usar de alphaMap. */
+export function glyphTexture(text) {
+  const tex = canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#000';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fff';
+    g.font = '700 104px "Helvetica Neue", Helvetica, Arial, sans-serif';
+    g.textAlign = 'center';
+    // centrado por lo que mide el dibujo, no por la línea de base
+    const m = g.measureText(text);
+    g.fillText(text, w / 2, h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+  });
+  tex.anisotropy = 8;
+  return tex;
+}
+
 /** Un óvalo que se desvanece, en gris opaco (el alphaMap lee el verde). */
 export const radialTexture = (stops) =>
   canvasTexture(128, 128, (g, w, h) => {

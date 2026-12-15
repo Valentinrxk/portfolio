@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useMotionValue, animate } from 'motion/react';
 import AsciiField from '../ascii/AsciiField';
 import MonkeyMark from '../ui/MonkeyMark';
-import { useLang } from '../../i18n';
 import { useTheme } from '../../theme';
 import './Intro.css';
 
@@ -19,13 +18,12 @@ const EXPRESSIONS = [
 
 /**
  * Apertura: estática ASCII pura que "sintoniza" — el ruido decae hasta
- * volverse señal, el monograma [V/R] entra con glitch y el nombre firma
- * abajo. Corte seco al hero. No se saltea: dura lo que dura.
+ * volverse señal y el monito entra con glitch. Corte seco al hero. No se
+ * saltea: dura lo que dura.
  */
 export default function Intro({ onDone }) {
   const turbulence = useMotionValue(1);
   const doneRef = useRef(false);
-  const { t } = useLang();
   const { theme } = useTheme();
   const [face, setFace] = useState(EXPRESSIONS[0]);
 
@@ -76,8 +74,6 @@ export default function Intro({ onDone }) {
         <div className="intro__logo">
           <MonkeyMark size={280} eyes={face.eyes} mouth={face.mouth} className="intro__monkey" />
         </div>
-        <span className="intro__rule" />
-        <p className="intro__name label">{t.intro.sign}</p>
       </div>
     </div>
   );

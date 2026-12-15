@@ -56,7 +56,7 @@ const AT = { prev: 0.19, next: 0.262, ir: 0.368, led: 0.435, power: 0.505 };
 // que se angosta y baja (el piso sigue plano)
 const REAR = { z0: -FRONT.d, w0: 1.22, top0: 0.528, bottom: -0.554, r0: 0.07, zs: -0.36, ws: 1.212, tops: 0.522, z1: -1.12, w1: 0.8, top1: 0.2, r1: 0.065, back: 0.035 };
 const FEET = 0.018;
-const FLOOR_Y = -FRONT.h / 2 - 0.012;
+export const FLOOR_Y = -FRONT.h / 2 - 0.012;
 const ANTENNA = { z: -0.3, segs: [[0.16, 0.0056], [0.13, 0.0043], [0.1, 0.0032]], spread: 0.56, lean: -0.32 };
 /** El fondo total, del frente a la tapa de atrás. */
 export const DEPTH = -(REAR.z1 - REAR.back);
@@ -143,7 +143,7 @@ function tubeGeometry() {
 // luz que se suma sobre el lienzo transparente: el color se suma y el alfa
 // queda como estaba (con AdditiveBlending el alfa también suma y oscurece la
 // página debajo del plano entero)
-const GLOW = { blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, transparent: true, depthWrite: false, toneMapped: false };
+export const GLOW = { blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, transparent: true, depthWrite: false, toneMapped: false };
 
 const mix = (a, b, k) => a + (b - a) * k;
 const ease = (t) => t * t * (1.4 - 0.4 * t); // la campana: arranca recta y se cierra hacia atrás
@@ -163,7 +163,7 @@ const rearRing = (z) => {
 };
 
 // un hueco en el frente: el canto que baja y la pared hasta `depth`
-const recess = (hole, depth, round) =>
+export const recess = (hole, depth, round) =>
   loft([grow(hole, round, 0, { n: [0, 0, 1] }), ...bend(grow(hole, round, 0), { ...hole, z: -round }, 4, true), { ...hole, z: -depth }], { flip: true });
 
 // una tecla: pared, chanfle vivo y tapa
@@ -175,11 +175,11 @@ const keyGeometry = (w, h, r) =>
 const KEY_TOP = 0.0125;
 
 // los íconos de las teclas: triángulos de canal y el de encendido
-function triangle(s, up) {
+export function triangle(s, up) {
   const k = up ? 1 : -1;
   return new ShapeGeometry(new Shape([new Vector2(-s, -k * s * 0.55), new Vector2(s, -k * s * 0.55), new Vector2(0, k * s * 0.65)]));
 }
-function powerIcon(ro, ri) {
+export function powerIcon(ro, ri) {
   const gap = 0.62;
   const arc = new Shape();
   arc.absarc(0, 0, ro, Math.PI / 2 + gap, Math.PI * 2.5 - gap, false);
@@ -417,7 +417,7 @@ export function createTv(picture) {
     }
     bodyPoints.push(new Vector3(sx * 0.53, FLOOR_Y, -0.09));
   }
-  const points = [...bodyPoints, ...tips.map((t) => t.localToWorld(new Vector3())), new Vector3(0, FLOOR_Y, 0.44)];
+  const points = [...bodyPoints, ...tips.map((t) => t.localToWorld(new Vector3())), new Vector3(0, FLOOR_Y, 0.44), new Vector3(0.45, FLOOR_Y, 0.34)];
   const hw = TUBE.w / 2 - TUBE.margin;
   const hh = TUBE.h / 2 - TUBE.margin;
   const edgeZ = PICTURE_Z + TUBE.bulge * (1 - (hw / (TUBE.w / 2)) ** 2) * (1 - (hh / (TUBE.h / 2)) ** 2);

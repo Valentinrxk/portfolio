@@ -81,9 +81,9 @@
   display: none;
 }
 
-/* las teclas del aparato 3D: botones invisibles que el motor pone encima de
-   las de verdad (solo en el escritorio 3D, ver abajo). La de encendido es la
-   única que se enfoca con el teclado */
+/* las teclas del aparato 3D y del control: botones invisibles que el motor
+   pone encima de las de verdad (solo en el escritorio 3D, ver abajo). Con el
+   teclado se enfocan las del control */
 .tv__key {
   display: none;
 }
@@ -297,8 +297,9 @@
      three sobre el fondo de la sección, sin tubo ni bisel de CSS. El alto se
      reserva desde el principio: three llega después sin mover nada ——— */
   .tv[data-mode='3d'] {
-    --screen-h: min(86vh, calc(100vh - 2 * var(--hud-h) - 7.5rem));
+    --screen-h: calc(100vh - 2 * var(--hud-h));
     --screen-w: 100%;
+    padding-block: var(--hud-h);
   }
 
   .tv[data-mode='3d'] .tv__screen {
@@ -307,18 +308,13 @@
     box-shadow: none;
   }
 
-  /* la pista y las perillas, al ancho del aparato */
-  .tv[data-mode='3d'] .tv__foot {
-    width: min(100%, calc(var(--screen-h) * 0.92));
-    margin-inline: auto;
-  }
-
   .tv[data-mode='3d'] .tv__key {
     position: absolute;
     top: 0;
     left: 0;
     display: block;
-    border-radius: 4px;
+    visibility: hidden; /* hasta que el motor los pone en su lugar */
+    border-radius: 8px;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -326,17 +322,17 @@
     outline: none;
   }
 
-  /* la tecla de encendido va fuera de la pantalla, sobre el mismo origen */
+  /* los del control van fuera de la pantalla, sobre el mismo origen */
   .tv[data-mode='3d'] .tv__frame {
     position: relative;
   }
 
-  .tv[data-mode='3d'] .tv__key--power {
+  .tv[data-mode='3d'] .tv__key--round {
     border-radius: 50%;
   }
 
-  .tv[data-mode='3d'] .tv__key--power:focus-visible {
+  .tv[data-mode='3d'] .tv__key:focus-visible {
     outline: 2px solid var(--red);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 }

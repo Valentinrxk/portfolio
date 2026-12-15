@@ -93,6 +93,17 @@ export function createShell({ channels, grid, seed, start = 0, onChannel = () =>
     onChannel(to);
   };
 
+  // al canal `to` (o, en medio de un cambio, el cambio termina en él)
+  const turn = (to, reduced) => {
+    taps = [];
+    if (tr) tr.to = to;
+    else if (reduced) return land(to);
+    else tr = { t: 0, to };
+    // como en el aparato: el número nuevo aparece al apretar
+    osd = 0;
+    osdNum = channels[to].meta.number;
+  };
+
   // 2 s y se apaga; con movimiento reducido, sin fundido
   const fade = (t, reduced) => (t < OSD_S ? 1 : reduced ? 0 : clamp(1 - (t - OSD_S) / OSD_FADE, 0, 1));
 
@@ -108,17 +119,14 @@ export function createShell({ channels, grid, seed, start = 0, onChannel = () =>
     /** dir ±1. Con movimiento reducido, corte seco. */
     change(dir, { reduced = false } = {}) {
       const n = channels.length;
-      taps = [];
-      if (tr) {
-        tr.to = (tr.to + dir + n) % n;
-      } else {
-        const to = (current + dir + n) % n;
-        if (reduced) return land(to);
-        tr = { t: 0, to };
-      }
-      // como en el aparato: el número nuevo aparece al apretar
-      osd = 0;
-      osdNum = channels[tr.to].meta.number;
+      turn(((tr ? tr.to : current) + dir + n) % n, reduced);
+    },
+
+    /** Directo al canal i; si ya es ese, solo muestra su número otra vez. */
+    go(i, { reduced = false } = {}) {
+      if (!channels[i]) return;
+      if (!tr && i === current) osd = 0;
+      else turn(i, reduced);
     },
 
     /** Muestra el número de canal otra vez (al entrar en pantalla). */
@@ -126,10 +134,10 @@ export function createShell({ channels, grid, seed, start = 0, onChannel = () =>
       osd = 0;
     },
 
-    /** Enciende el aparato en el mismo canal: nieve, destello y, después, el número. */
-    powerOn() {
+    /** Enciende el aparato, en el mismo canal o en `to`: nieve, destello y, después, el número. */
+    powerOn(to = tr ? tr.to : current) {
       taps = [];
-      tr = { t: -POWER_S, to: tr ? tr.to : current, on: true };
+      tr = { t: -POWER_S, to, on: true };
     },
 
     /** Un cuadro: avanza la simulación, escribe la grilla y devuelve el tubo. */

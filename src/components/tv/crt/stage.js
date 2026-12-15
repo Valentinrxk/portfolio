@@ -1,7 +1,7 @@
 // El escenario del televisor 3D (solo escritorio): la escena, las luces y la
 // sombra, la cámara que encuadra el aparato de tres cuartos, el cuadro del
 // renderer como textura del vidrio, el encendido, el puntero que vuelve del
-// vidrio a la grilla, y la limpieza.
+// vidrio a la grilla, el control remoto parado adelante, y la limpieza.
 // Este módulo trae three: se pide recién con import(), nunca en el teléfono.
 import {
   ACESFilmicToneMapping,
@@ -26,7 +26,8 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { DEPTH, createTv } from './model.js';
+import { DEPTH, FLOOR_Y, createTv } from './model.js';
+import { createRemote } from './remote.js';
 import { POWER_OFF_S, POWER_ON_S, pictureLight, powerCurve } from './signal.js';
 import { pictureAspect, pictureUv } from './tube.js';
 
@@ -40,7 +41,19 @@ const AIM_PITCH = 0.05;
 const DAMP = 4; // por segundo
 const PRESS_S = 0.22;
 const PICTURE_MAX = 1400; // px de dispositivo, de ancho
-const KEY_PAD = [3, 8]; // las teclas invisibles, un poco más grandes que las del aparato
+const TV_PAD = [3, 8]; // los botones invisibles, un poco más grandes que las teclas del aparato
+const REMOTE_PAD = [0, 0]; // los del control, justos: las teclas están juntas
+const TARGET_MIN = 24; // px: ningún botón del control, más chico que esto
+// el control, en el piso (x, z del mundo): adelante a la derecha, sin tapar el
+// frente del televisor; en un escenario angosto se arrima y tapa el costado
+const REMOTE_FAR = [0.86, 0.76];
+const REMOTE_NEAR = [0.66, 0.88];
+const REMOTE_ASPECT = [0.85, 1.35]; // de qué proporción a cuál se aleja
+const REMOTE_SIZE = 1.1; // más grande que el de verdad: está para usarse
+const REMOTE_YAW = -0.2; // casi de frente: los números se leen
+const REMOTE_AIM = 0.1; // y sigue al puntero un poco por su cuenta
+const REMOTE_DAMP = 6;
+const IR_S = 0.36; // la ventanita titila al apretar
 const PICTURE_S = 0.45; // al apagar, la imagen se ve hasta que la raya se vuelve punto
 const SPILL_EVERY = 4; // cuadros entre una medición de la luz del cuadro y la otra
 const FLASH = [1, 0.984, 0.969];
@@ -88,17 +101,19 @@ function studio() {
 }
 
 /**
- * createStage(canvas, { picture, keys }) → lanza si three no arranca.
- * `picture`: el canvas del renderer; `keys`: { prev, next, power }, los
- * botones que se ponen encima de las teclas del aparato (el clic y el cursor
- * del sitio, que se abre sobre a y button). El plástico sigue el tema solo.
+ * createStage(canvas, { picture, keys, remoteKeys }) → lanza si three no arranca.
+ * `picture`: el canvas del renderer; `keys`: { prev, next, power } y
+ * `remoteKeys`: { power, next, prev, ch0, ch1, ch2, film }, los elementos que
+ * se ponen encima de las teclas del aparato y del control (el clic, el foco y
+ * el cursor del sitio, que se abre sobre a y button); hasta que se ponen en
+ * su lugar, el CSS los esconde. El plástico sigue el tema solo.
  * resize(w, h, dpr) → { w, h, dpr } del cuadro · render(dt, { still, fresh,
  * cells, flash }) → true si algo se sigue moviendo · pick(x, y) → { u, v }
- * del cuadro | null · aim(x, y) | aim(null) · press(dir | 'power', still) ·
- * setPower(on, still) · power · showsPicture() · setTheme(name) · onDirty
+ * del cuadro | null · aim(x, y) | aim(null) · press(which, { remote, still }) ·
+ * setChannel(i) · setPower(on, still) · power · showsPicture() · setTheme(name) · onDirty
  * (lo llama cuando hay que volver a dibujar) · dispose().
  */
-export function createStage(canvas, { picture, keys: keyEls = {} }) {
+export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {} }) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -144,9 +159,14 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
 
   const tv = createTv(texture);
   tv.setEnvironment(env.texture);
+  // va en el grupo del aparato: comparten el piso, que se mueve con él
+  const remote = createRemote();
+  remote.group.scale.setScalar(REMOTE_SIZE);
+  tv.group.add(remote.group);
   let dirty = true;
   const paint = () => {
     const p = tv.setPalette(themeNow());
+    remote.setPalette(themeNow());
     scene.environmentIntensity = p.env;
     dirty = true;
   };
@@ -163,7 +183,14 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
   let H = 1;
   const aimAt = { x: 0, y: 0 };
   const aimNow = { x: 0, y: 0 };
-  const presses = { prev: -1, next: -1, power: -1 }; // segundos desde que se apretó; -1, quieta
+  // las teclas de los dos, con el elemento que va encima de cada una; `t`:
+  // segundos desde que se apretó, -1 si está quieta
+  const keys = [
+    ...Object.entries(tv.keys).map(([name, mesh]) => ({ name, mesh, of: tv, el: keyEls[name], pad: TV_PAD, min: 0, t: -1 })),
+    ...Object.entries(remote.keys).map(([name, mesh]) => ({ name, mesh, of: remote, el: remoteKeys[name], pad: REMOTE_PAD, min: TARGET_MIN, t: -1 })),
+  ];
+  let irT = Infinity; // segundos desde que el control emitió
+  let remoteAim = 0;
   let powerOn = true;
   let powerT = Infinity; // segundos desde el último encendido o apagado
   tv.setLed(true);
@@ -176,24 +203,31 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
   const ray = new Raycaster();
   let keyAt = ''; // dónde quedaron las teclas invisibles
 
-  const pose = (yaw, pitch) => {
+  const pose = (yaw, pitch, own = 0) => {
     pivot.rotation.set(pitch, YAW + yaw, 0);
+    remote.group.rotation.y = REMOTE_YAW - YAW + own;
     pivot.updateMatrixWorld(true);
   };
 
   // la caja en NDC de unos puntos del modelo
-  const extent = (points) => {
+  const extent = (points, of = tv.group) => {
     let x0 = Infinity;
     let x1 = -Infinity;
     let y0 = Infinity;
     let y1 = -Infinity;
     for (const p of points) {
-      tv.group.localToWorld(v.copy(p)).project(camera);
+      of.localToWorld(v.copy(p)).project(camera);
       x0 = Math.min(x0, v.x);
       x1 = Math.max(x1, v.x);
       y0 = Math.min(y0, v.y);
       y1 = Math.max(y1, v.y);
     }
+    return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
+  };
+
+  const join = (a, b) => {
+    const [x0, x1] = [Math.min(a.x0, b.x0), Math.max(a.x1, b.x1)];
+    const [y0, y1] = [Math.min(a.y0, b.y0), Math.max(a.y1, b.y1)];
     return { x0, x1, y0, y1, w: x1 - x0, h: y1 - y0 };
   };
 
@@ -203,11 +237,23 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
     camera.updateMatrixWorld(true);
   };
 
+  // el control en su lugar del piso, según la proporción del escenario
+  const standRemote = () => {
+    const k = Math.max(0, Math.min(1, (W / H - REMOTE_ASPECT[0]) / (REMOTE_ASPECT[1] - REMOTE_ASPECT[0])));
+    const x = REMOTE_NEAR[0] + (REMOTE_FAR[0] - REMOTE_NEAR[0]) * k;
+    const z = REMOTE_NEAR[1] + (REMOTE_FAR[1] - REMOTE_NEAR[1]) * k;
+    // del mundo al grupo del aparato, que está girado
+    const c = Math.cos(YAW);
+    const s = Math.sin(YAW);
+    remote.group.position.set(x * c - z * s, FLOOR_Y, x * s + z * c - DEPTH / 2);
+  };
+
   // encuadre: el aparato a BODY_FILL del alto y, si no entra todo, más lejos;
-  // centrado entero (de tres cuartos no es simétrico), en la pose quieta
+  // centrado con el control (de tres cuartos no es simétrico), en la pose quieta
   const fit = () => {
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
+    standRemote();
     pose(0, 0);
     const half = Math.tan((FOV * Math.PI) / 360);
     let d = 6;
@@ -216,7 +262,14 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
     for (let i = 0; i < 6; i++) {
       place(d, tx, ty);
       const body = extent(tv.bodyPoints);
-      const all = extent(tv.points);
+      let all = extent(tv.points);
+      // el control está más adelante y se corre más al seguir al puntero: entra
+      // también en las dos puntas de ese giro
+      for (const side of [-1, 1]) {
+        pose(side * AIM_YAW, 0, side * REMOTE_AIM);
+        all = join(all, extent(remote.points, remote.group));
+      }
+      pose(0, 0);
       tx += ((all.x0 + all.x1) / 2) * d * half * camera.aspect;
       ty += ((all.y0 + all.y1) / 2) * d * half;
       d *= Math.max(body.h / (2 * BODY_FILL), all.h / (2 * SAFE), all.w / (2 * SAFE));
@@ -238,7 +291,7 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
   };
 
   // la caja en px css de una tecla, con la pose de este cuadro
-  const keyBox = (mesh) => {
+  const keyBox = ({ mesh, pad, min }) => {
     const box = mesh.geometry.boundingBox || (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox);
     let x0 = Infinity;
     let x1 = -Infinity;
@@ -252,23 +305,24 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
       y0 = Math.min(y0, ((1 - v.y) / 2) * H);
       y1 = Math.max(y1, ((1 - v.y) / 2) * H);
     }
-    return [x0 - KEY_PAD[0], y0 - KEY_PAD[1], x1 - x0 + KEY_PAD[0] * 2, y1 - y0 + KEY_PAD[1] * 2].map(Math.round);
+    const w = Math.max(min, x1 - x0 + pad[0] * 2);
+    const h = Math.max(min, y1 - y0 + pad[1] * 2);
+    return [(x0 + x1 - w) / 2, (y0 + y1 - h) / 2, w, h].map(Math.round);
   };
 
   // los botones siguen a las teclas (solo se tocan si se movieron)
-  const KEYS = ['prev', 'next', 'power'];
   const placeKeys = () => {
-    const boxes = KEYS.map((w) => keyBox(tv.keys[w]));
+    const boxes = keys.map(keyBox);
     const at = boxes.join(';');
     if (at === keyAt) return;
     keyAt = at;
-    KEYS.forEach((w, i) => {
-      const el = keyEls[w];
+    keys.forEach(({ el }, i) => {
       if (!el) return;
       const [x, y, bw, bh] = boxes[i];
       el.style.transform = `translate(${x}px, ${y}px)`;
       el.style.width = `${bw}px`;
       el.style.height = `${bh}px`;
+      el.style.visibility = 'visible';
     });
   };
 
@@ -295,6 +349,7 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
       ? {
           scene,
           tv,
+          remote,
           renderer,
           camera,
           // congela el encendido o el apagado en t segundos (para las capturas)
@@ -330,16 +385,29 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
       aimNow.y += (gy - aimNow.y) * k;
       let moved = Math.abs(aimNow.x + aimNow.y * 7 - was) > 1e-6;
       let busy = Math.abs(gx - aimNow.x) + Math.abs(gy - aimNow.y) > 1e-4;
-      pose(aimNow.x * AIM_YAW, aimNow.y * AIM_PITCH);
-      for (const which of KEYS) {
-        const t = presses[which];
-        if (t < 0) continue;
-        const nt = t + dt;
+      // el control llega antes que el aparato: es más liviano
+      const own = gx - remoteAim;
+      remoteAim += own * (still ? 1 : 1 - Math.exp(-REMOTE_DAMP * dt));
+      if (Math.abs(own) > 1e-4) {
+        moved = true;
+        busy = true;
+      }
+      pose(aimNow.x * AIM_YAW, aimNow.y * AIM_PITCH, remoteAim * REMOTE_AIM);
+      for (const key of keys) {
+        if (key.t < 0) continue;
+        const nt = key.t + dt;
         // baja rápido y vuelve más despacio
         const p = nt < 0.06 ? nt / 0.06 : Math.max(0, 1 - (nt - 0.06) / (PRESS_S - 0.06));
-        tv.press(which, p);
-        presses[which] = nt >= PRESS_S ? -1 : nt;
+        key.of.press(key.name, p);
+        if (key.of === remote) remote.nudge(p);
+        key.t = nt >= PRESS_S ? -1 : nt;
         moved = true;
+        busy = true;
+      }
+      // la ventanita: tres destellos cortos, como se ve el infrarrojo en una cámara
+      if (irT < IR_S) {
+        irT += dt;
+        remote.setIr(irT < IR_S && (irT / IR_S) * 3 % 1 < 0.6 ? 1 : 0);
         busy = true;
       }
       // el tubo: la imagen que se cierra o se abre
@@ -382,7 +450,7 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
       return hit?.uv ? pictureUv(hit.uv.x, hit.uv.y) : null;
     },
 
-    /** El mouse (px de la ventana): el aparato se vuelve hacia él. null: vuelve al centro. */
+    /** El mouse (px de la ventana): el aparato y el control se vuelven hacia él. null: vuelven al centro. */
     aim(x, y) {
       const r = canvas.getBoundingClientRect();
       if (x == null || !r.width || !r.height) {
@@ -394,10 +462,19 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
       aimAt.y = Math.max(-1, Math.min(1, ((y - r.top) / r.height) * 2 - 1));
     },
 
-    /** Una tecla se hunde un momento: la CH del lado de dir, o 'power' (nada con movimiento reducido). */
-    press(dir, still = false) {
+    /** Una tecla se hunde un momento, la del aparato o la del control, que además emite (nada con movimiento reducido). */
+    press(which, { remote: far = false, still = false } = {}) {
       if (still) return;
-      presses[dir === 'power' ? 'power' : dir > 0 ? 'next' : 'prev'] = 0;
+      const key = keys.find((k) => k.name === which && k.of === (far ? remote : tv));
+      if (!key) return;
+      key.t = 0;
+      if (far) irT = 0;
+    },
+
+    /** El canal que se ve: su número se enciende en el control. */
+    setChannel(i) {
+      remote.setChannel(i);
+      dirty = true;
     },
 
     /** Prende o apaga el tubo: la imagen se cierra en una raya y un punto, o se abre (corte seco con `still`). */
@@ -421,6 +498,7 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
 
     setTheme(name) {
       const p = tv.setPalette(name);
+      remote.setPalette(name);
       scene.environmentIntensity = p.env;
       dirty = true;
     },
@@ -428,8 +506,9 @@ export function createStage(canvas, { picture, keys: keyEls = {} }) {
     dispose() {
       canvas.removeEventListener('webglcontextrestored', onRestored);
       themes.disconnect();
-      Object.values(keyEls).forEach((el) => el?.removeAttribute('style'));
+      keys.forEach(({ el }) => el?.removeAttribute('style'));
       tv.dispose();
+      remote.dispose();
       texture.dispose();
       env.dispose();
       room.dispose();

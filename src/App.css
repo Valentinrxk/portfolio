@@ -65,9 +65,17 @@ main > section + section {
    grano se disuelve antes de llegar, para que ese final no se vea. */
 @media (max-width: 640px) {
   .film-layer {
-    -webkit-mask-image: linear-gradient(transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
-    mask-image: linear-gradient(transparent, #000 5rem, #000 calc(100% - 5rem), transparent);
+    --off: 8vh; /* más alta que la pantalla: ver --over en variables.css */
+    --fade: linear-gradient(transparent var(--off), #000 calc(var(--off) + 5rem), #000 calc(100% - var(--off) - 5rem), transparent calc(100% - var(--off)));
+    inset: calc(-1 * var(--off)) 0;
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
   }
+
+  .film-layer__corner--tl,
+  .film-layer__corner--tr { top: calc(var(--off) + var(--hud-h) + 10px); }
+  .film-layer__corner--bl,
+  .film-layer__corner--br { bottom: calc(var(--off) + var(--hud-h) + 10px + env(safe-area-inset-bottom)); }
 }
 
 /* En modo noche el grano negro desaparece: se invierte a blanco */

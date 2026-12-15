@@ -34,7 +34,7 @@ import { pictureAspect, pictureUv } from './tube.js';
 const FOV = 24; // un lente largo, de foto de producto
 const YAW = -0.55; // de tres cuartos: se ve el costado derecho y la campana
 const ELEVATION = 0.26; // la cámara, un poco desde arriba
-const BODY_FILL = 0.74; // el aparato (sin la antena) ocupa esto del alto del escenario
+const BODY_FILL = 0.8; // el aparato (sin la antena) ocupa esto del alto del escenario
 const SAFE = 0.96; // y entero, con la antena, entra en esto
 const AIM_YAW = 0.1;
 const AIM_PITCH = 0.05;
@@ -43,13 +43,13 @@ const PRESS_S = 0.22;
 const PICTURE_MAX = 1400; // px de dispositivo, de ancho
 const TV_PAD = [3, 8]; // los botones invisibles, un poco más grandes que las teclas del aparato
 const REMOTE_PAD = [0, 0]; // los del control, justos: las teclas están juntas
-const TARGET_MIN = 24; // px: ningún botón del control, más chico que esto
+const TARGET_MIN = 24; // px: lo mínimo de un botón del control, si no pisa al de al lado
 // el control, en el piso (x, z del mundo): adelante a la derecha, sin tapar el
 // frente del televisor; en un escenario angosto se arrima y tapa el costado
-const REMOTE_FAR = [0.86, 0.76];
-const REMOTE_NEAR = [0.66, 0.88];
+const REMOTE_FAR = [0.84, 0.6];
+const REMOTE_NEAR = [0.64, 0.74];
 const REMOTE_ASPECT = [0.85, 1.35]; // de qué proporción a cuál se aleja
-const REMOTE_SIZE = 1.1; // más grande que el de verdad: está para usarse
+const REMOTE_SIZE = [0.76, 0.9]; // chico al lado del aparato; en una ventana baja crece, para que las teclas se puedan tocar
 const REMOTE_YAW = -0.2; // casi de frente: los números se leen
 const REMOTE_AIM = 0.1; // y sigue al puntero un poco por su cuenta
 const REMOTE_DAMP = 6;
@@ -161,7 +161,7 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
   tv.setEnvironment(env.texture);
   // va en el grupo del aparato: comparten el piso, que se mueve con él
   const remote = createRemote();
-  remote.group.scale.setScalar(REMOTE_SIZE);
+  remote.group.scale.setScalar(REMOTE_SIZE[0]);
   tv.group.add(remote.group);
   let dirty = true;
   const paint = () => {
@@ -248,11 +248,21 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
     remote.group.position.set(x * c - z * s, FLOOR_Y, x * s + z * c - DEPTH / 2);
   };
 
+  // px css entre un número del control y el de al lado: lo más junto que hay
+  const digitPitch = () => {
+    const [a, b] = [remote.keys.ch0, remote.keys.ch1].map((k) => {
+      k.getWorldPosition(v).project(camera);
+      return [(v.x * W) / 2, (v.y * H) / 2];
+    });
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+
   // encuadre: el aparato a BODY_FILL del alto y, si no entra todo, más lejos;
   // centrado con el control (de tres cuartos no es simétrico), en la pose quieta
   const fit = () => {
     camera.aspect = W / H;
     camera.updateProjectionMatrix();
+    remote.group.scale.setScalar(REMOTE_SIZE[0]);
     standRemote();
     pose(0, 0);
     const half = Math.tan((FOV * Math.PI) / 360);
@@ -273,8 +283,11 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
       tx += ((all.x0 + all.x1) / 2) * d * half * camera.aspect;
       ty += ((all.y0 + all.y1) / 2) * d * half;
       d *= Math.max(body.h / (2 * BODY_FILL), all.h / (2 * SAFE), all.w / (2 * SAFE));
+      place(d, tx, ty);
+      const size = remote.group.scale.x;
+      remote.group.scale.setScalar(Math.max(REMOTE_SIZE[0], Math.min(REMOTE_SIZE[1], (size * (TARGET_MIN + 1)) / digitPitch())));
+      pose(0, 0);
     }
-    place(d, tx, ty);
     dirty = true;
   };
 
@@ -312,7 +325,8 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
 
   // los botones siguen a las teclas (solo se tocan si se movieron)
   const placeKeys = () => {
-    const boxes = keys.map(keyBox);
+    const most = Math.floor(digitPitch()) - 1;
+    const boxes = keys.map((k) => keyBox({ ...k, min: Math.min(k.min, most) }));
     const at = boxes.join(';');
     if (at === keyAt) return;
     keyAt = at;

@@ -35,3 +35,4 @@ Replace the TV footer (the "← → cambiar de canal" hint and the ◁ ▷ ↗ b
 - Known and unchanged: without WebGL2 the section shows a still frame and no footer, as before.
 - 2026-12-15: T3 done by the parent. Build passes; every key and both arrows clicked in headless Chrome with the expected channel; captures at 1440x900 in both themes and 768x900; phone keeps its three controls. Not tried on a real device. The Engram mirror is pending (the server rejects writes: session already ended).
 - Next: user review.
+- 2026-12-15: the user found the TV small next to the remote. The remote went from 1.1 to 0.76 (up to 0.9 in short windows, so the keys stay clickable) and the TV fills more of the stage. Hit areas never overlap; in a 1280x640 window they go down to 21px.

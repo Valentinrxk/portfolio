@@ -45,7 +45,8 @@
       try {
         light = localStorage.getItem('vr.theme-choice') === 'light';
       } catch (e) { /* modo privado */ }
-      if (!light) {
+      if (light) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#cfd0d6');
+      else {
         document.documentElement.dataset.theme = 'dark';
         document.documentElement.style.background = '#1b1b1e';
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1b1b1e');

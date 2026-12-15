@@ -57,7 +57,7 @@ const AT = { prev: 0.19, next: 0.262, ir: 0.368, led: 0.435, power: 0.505 };
 const REAR = { z0: -FRONT.d, w0: 1.22, top0: 0.528, bottom: -0.554, r0: 0.07, zs: -0.36, ws: 1.212, tops: 0.522, z1: -1.12, w1: 0.8, top1: 0.2, r1: 0.065, back: 0.035 };
 const FEET = 0.018;
 export const FLOOR_Y = -FRONT.h / 2 - 0.012;
-const ANTENNA = { z: -0.3, segs: [[0.16, 0.0056], [0.13, 0.0043], [0.1, 0.0032]], spread: 0.56, lean: -0.32 };
+const ANTENNA = { z: -0.3, segs: [[0.16, 0.0056], [0.13, 0.0043], [0.1, 0.0032]], spread: 0.88, lean: -0.32 };
 /** El fondo total, del frente a la tapa de atrás. */
 export const DEPTH = -(REAR.z1 - REAR.back);
 

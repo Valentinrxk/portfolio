@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#b5b8bc" />
+    <title>Panel</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Editing either inline script changes its hash in vercel.json (the tests check it) -->
+    <script>
+      // Theme before the first paint: what was chosen on the site, or the system's
+      (function () {
+        var system = matchMedia('(prefers-color-scheme: dark)');
+        function paint() {
+          var choice = null;
+          try {
+            choice = localStorage.getItem('vr.theme-choice');
+          } catch (e) { /* private mode */ }
+          var dark = choice ? choice === 'dark' : system.matches;
+          document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', dark ? '#1b1b1e' : '#b5b8bc');
+        }
+        paint();
+        system.addEventListener('change', paint);
+        addEventListener('storage', paint);
+      })();
+    </script>
+
+    <style>
+      /* Tokens copied from src/styles/variables.css */
+      :root {
+        color-scheme: light;
+        --ink: #232327;
+        --ink-strong: #35353c;
+        --ink-dim: #42434b;
+        --red: #e10600;
+        --depth-0: #9fa2a7;
+        --depth-1: #b5b8bc;
+        --depth-2: #c1c4c8;
+        --depth-3: #cdcfd2;
+        --edge: rgba(255, 255, 255, 0.45);
+        --shadow: 0 14px 32px rgba(35, 35, 39, 0.18);
+        --shadow-sm: 0 6px 16px rgba(35, 35, 39, 0.1), 0 1px 2px rgba(35, 35, 39, 0.1);
+        --border: rgba(35, 35, 39, 0.14);
+        --border-strong: rgba(35, 35, 39, 0.38);
+        --track: #a6a9ae;
+        --track-shadow: inset 0 1px 3px rgba(35, 35, 39, 0.2);
+        --solid: #232327;
+        --solid-hover: #35353c;
+        --solid-ink: #e6e7eb;
+        --solid-edge: rgba(255, 255, 255, 0.14);
+        --ease: cubic-bezier(0.19, 1, 0.22, 1);
+      }
+
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --ink: #e7e7ec;
+        --ink-strong: #b0b2bb;
+        --ink-dim: #a0a1aa;
+        --depth-0: #141416;
+        --depth-1: #1b1b1e;
+        --depth-2: #232327;
+        --depth-3: #2c2c31;
+        --edge: rgba(255, 255, 255, 0.06);
+        --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+        --shadow-sm: 0 8px 20px rgba(0, 0, 0, 0.24), 0 1px 2px rgba(0, 0, 0, 0.3);
+        --border: rgba(231, 231, 236, 0.1);
+        --border-strong: rgba(231, 231, 236, 0.34);
+        --track: #141416;
+        --track-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+        --solid: #e7e7ec;
+        --solid-hover: #ffffff;
+        --solid-ink: #1b1b1e;
+        --solid-edge: rgba(255, 255, 255, 0.5);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+      [hidden] { display: none !important; }
+
+      html {
+        background: var(--depth-1);
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+      }
+
+      body {
+        min-height: 100vh;
+        min-height: 100svh;
+        background: var(--depth-1);
+        color: var(--ink);
+        font: 400 16px/1.4 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button, input { font: inherit; color: inherit; border: 0; background: none; }
+      button { cursor: pointer; }
+      a { color: inherit; }
+      ul { list-style: none; }
+
+      :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+
+      .page {
+        --side: calc((100% - 680px) / 2);
+        overflow-x: clip;             /* rows leave sideways; the page must not grow with them */
+        padding:
+          max(clamp(28px, 7vw, 72px), env(safe-area-inset-top))
+          max(16px, env(safe-area-inset-right), var(--side))
+          calc(112px + env(safe-area-inset-bottom))
+          max(16px, env(safe-area-inset-left), var(--side));
+      }
+
+      /* ——— Locked ——— */
+      .lock {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        min-height: 100svh;
+        padding: 24px 24px 14vh;
+      }
+      .lock form { width: min(100%, 320px); text-align: center; }
+      .lock p { min-height: 1.4em; margin-bottom: 16px; font-size: 17px; letter-spacing: -0.01em; }
+      .lock input {
+        display: block;
+        width: 100%;
+        height: 50px;
+        padding: 0 16px;
+        border-radius: 14px;
+        background: var(--depth-2);
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border), var(--shadow-sm);
+        text-align: center;
+        transition: background 0.4s var(--ease), box-shadow 0.4s var(--ease), opacity 0.3s;
+      }
+      .lock input::placeholder { color: var(--ink-dim); opacity: 1; }
+      .lock input:focus {
+        outline: none;
+        background: var(--depth-3);
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 2px var(--ink), var(--shadow-sm);
+      }
+      .lock [aria-busy='true'] input { animation: wait 1.2s ease-in-out infinite alternate; }
+
+      @keyframes wait { to { opacity: 0.45; } }
+
+      /* ——— Head ——— */
+      h1 {
+        font-size: clamp(34px, 6vw, 44px);
+        font-weight: 700;
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+      }
+      .updated { margin-top: 6px; font-size: 15px; color: var(--ink-dim); }
+
+      .tabs {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        margin: 24px 0 20px;
+        padding: 3px;
+        border-radius: 14px;
+        background: var(--track);
+        box-shadow: var(--track-shadow), 0 1px 0 var(--edge);
+      }
+      .tabs::before {
+        content: '';
+        position: absolute;
+        inset: 3px auto 3px 3px;
+        width: calc((100% - 6px) / 3);
+        border-radius: 11px;
+        background: var(--depth-3);
+        box-shadow: inset 0 1px 0 var(--edge), 0 2px 8px rgba(0, 0, 0, 0.14), 0 0 0 0.5px var(--border);
+        transform: translateX(calc(var(--at, 0) * 100%));
+        transition: transform 0.6s var(--ease);
+      }
+      .tab {
+        position: relative;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 5px;
+        min-width: 0;
+        height: 44px;
+        border-radius: 11px;
+        font-size: 14px;
+        line-height: 44px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        color: var(--ink-strong);
+        transition: color 0.3s;
+      }
+      .tab[aria-selected='true'] { color: var(--ink); }
+      .count { display: inline-block; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--ink-strong); }
+
+      /* ——— Lists ——— */
+      .view { position: relative; }
+      .view:focus-visible { outline-offset: 8px; border-radius: 14px; }
+
+      .plane {
+        border-radius: 18px;
+        background: var(--depth-2);
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border), var(--shadow-sm);
+      }
+
+      .cell, .row { position: relative; z-index: 1; }
+      .cell { padding-bottom: 12px; }
+      .card { padding: 18px; }
+      .card.is-asking {
+        background: var(--depth-3);
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border-strong), var(--shadow);
+        animation: lift 0.9s var(--ease);
+      }
+      .is-asking .actions { animation: appear 0.4s; }
+      @keyframes lift { from { background: var(--depth-2); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border), var(--shadow-sm); transform: scale(0.985); } }
+
+      .top { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+      .company { font-size: 17px; font-weight: 700; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+      .when { flex: none; font-size: 14px; color: var(--ink-dim); }
+      .title { margin-top: 2px; overflow-wrap: anywhere; }
+      .place { margin-top: 2px; font-size: 14px; color: var(--ink-dim); overflow-wrap: anywhere; }
+      .todo {
+        margin-top: 14px;
+        padding-top: 13px;
+        border-top: 1px solid var(--border);
+        font-size: 15px;
+        overflow-wrap: anywhere;
+      }
+
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+      .actions:focus { outline: none; }
+      .question { display: flex; align-items: center; gap: 9px; margin-right: auto; font-weight: 500; }
+      .question::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 56px;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 500;
+        letter-spacing: -0.01em;
+        text-decoration: none;
+        white-space: nowrap;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+        transition: transform 0.5s var(--ease), background 0.25s, color 0.25s, box-shadow 0.4s var(--ease);
+      }
+      .btn:active { transform: scale(0.965); transition-duration: 0.1s, 0.25s, 0.25s, 0.1s; }
+      .btn svg { flex: none; width: 11px; height: 11px; }
+      .solid {
+        background: var(--solid);
+        color: var(--solid-ink);
+        box-shadow: inset 0 1px 0 var(--solid-edge), 0 2px 6px rgba(0, 0, 0, 0.16);
+      }
+      .soft {
+        background: var(--depth-3);
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border), 0 1px 3px rgba(0, 0, 0, 0.08);
+      }
+      .quiet { color: var(--ink-dim); }
+      .card .quiet { margin-left: auto; }
+      @media (hover: hover) {
+        .solid:hover { background: var(--solid-hover); }
+        .soft:hover { box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border-strong), 0 2px 6px rgba(0, 0, 0, 0.1); }
+        .quiet:hover { color: var(--ink); background: var(--border); }
+        .tab:hover { color: var(--ink); }
+      }
+
+      .group { padding-bottom: 22px; }
+      .group h2 { margin: 0 4px 9px; font-size: 15px; font-weight: 500; color: var(--ink-dim); }
+      .group .plane { overflow: hidden; overflow: clip; }
+      .row + .row > .line { border-top: 1px solid var(--border); }
+      .line { display: flex; align-items: center; gap: 10px; min-height: 68px; padding: 10px 8px 10px 18px; }
+      .line > div { flex: 1; min-width: 0; }
+      .line .company { font-size: 16px; }
+      .line .title { margin-top: 1px; font-size: 15px; color: var(--ink-dim); }
+      .line .btn { flex: none; padding: 0 12px; }
+      .acts { flex: none; display: flex; }
+      @media (max-width: 479px) { .acts { flex-direction: column-reverse; align-items: flex-end; } }
+      .tag {
+        display: inline-block;
+        margin-left: 8px;
+        padding: 1px 8px;
+        border-radius: 99px;
+        box-shadow: 0 0 0 1px var(--border-strong);
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0;
+        white-space: nowrap;
+        color: var(--ink-dim);
+      }
+
+      /* ——— Empty, done, error ——— */
+      .note { padding: 64px 16px 40px; text-align: center; }
+      .note strong { display: block; font-size: 20px; letter-spacing: -0.02em; }
+      .note p { margin-top: 6px; color: var(--ink-dim); text-wrap: balance; }
+      .note .btn { margin-top: 20px; }
+      .note.plain { font-size: 16px; color: var(--ink-dim); }
+
+      /* the last card joins the pile, the pile settles and gets its check */
+      .pile { position: relative; width: 148px; height: 108px; margin: 0 auto 26px; }
+      .pile i {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 88px;
+        border-radius: 16px;
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border), var(--shadow-sm);
+        animation: settle 0.9s var(--ease) both;
+      }
+      .pile i:nth-child(1) { background: var(--depth-1); --rest: translateY(20px) scale(0.86); --from: translate(-46px, 34px) rotate(-11deg) scale(0.86); }
+      .pile i:nth-child(2) { background: var(--depth-2); --rest: translateY(10px) scale(0.93); --from: translate(40px, 8px) rotate(8deg) scale(0.93); animation-delay: 0.09s; }
+      .pile i:nth-child(3) { background: var(--depth-3); --rest: none; --from: translateY(-54px) rotate(-3deg) scale(1.05); animation-delay: 0.18s; }
+      .pile svg { position: absolute; left: 50%; top: 44px; width: 38px; height: 38px; transform: translate(-50%, -50%); }
+      .pile path { stroke: var(--red); stroke-dasharray: 1; animation: draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) 0.72s both; }
+      .done strong, .done p { animation: rise 0.7s var(--ease) 0.5s both; }
+      .done p { animation-delay: 0.58s; }
+
+      @keyframes settle { from { opacity: 0; transform: var(--from); } to { transform: var(--rest); } }
+      @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+      @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+      /* ——— Loading: only shows up when the answer takes a while ——— */
+      .skeleton { animation: appear 0.4s 0.25s both; }
+      .skeleton div { border-radius: 10px; background: var(--depth-2); animation: wait 0.9s ease-in-out infinite alternate; }
+      .skeleton div:nth-child(1) { width: 130px; height: 40px; }
+      .skeleton div:nth-child(2) { width: 190px; height: 16px; margin-top: 12px; }
+      .skeleton div:nth-child(3) { height: 50px; margin: 24px 0 20px; border-radius: 14px; }
+      .skeleton div:nth-child(n + 4) { height: 190px; margin-bottom: 12px; border-radius: 18px; box-shadow: inset 0 1px 0 var(--edge); }
+      .skeleton div:nth-child(5) { animation-delay: 0.15s; }
+      .skeleton div:nth-child(6) { animation-delay: 0.3s; }
+      @keyframes appear { from { opacity: 0; } }
+
+      /* ——— Toast ——— */
+      .toast {
+        position: fixed;
+        z-index: 10;
+        left: 50%;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        width: max-content;
+        max-width: min(calc(100% - 32px), 480px);
+        min-height: 54px;
+        padding: 5px 5px 5px 18px;
+        border-radius: 16px;
+        background: var(--depth-3);
+        box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--border-strong), var(--shadow);
+        font-size: 15px;
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, 28px) scale(0.97);
+        transition: transform 0.6s var(--ease), opacity 0.25s, visibility 0s 0.3s;
+      }
+      .toast.is-on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition-delay: 0s; }
+      .toast p { padding: 8px 5px 8px 0; overflow-wrap: anywhere; }
+      .toast .btn { flex: none; padding: 0 12px; }
+
+      @media (min-width: 560px) {
+        .card { padding: 22px 24px; }
+        .card .quiet { margin-right: -8px; }
+        .tab { font-size: 15px; gap: 7px; }
+        .line { padding-left: 24px; padding-right: 12px; }
+      }
+
+      @media (max-width: 400px) {
+        .card { padding: 16px; }
+        .card .btn { padding: 0 12px; }
+        .card .quiet { padding: 0 8px; }
+        .actions { gap: 7px; }
+      }
+
+      /* the three actions stay on one line */
+      @media (max-width: 374px) {
+        .card .btn { padding: 0 10px; }
+        .card .solid svg { display: none; }
+        .actions { gap: 6px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>Este panel necesita JavaScript.</noscript>
+
+    <div id="loading" class="page skeleton" role="status" aria-label="Cargando">
+      <div></div><div></div><div></div><div></div><div></div><div></div>
+    </div>
+
+    <main id="lock" class="lock" hidden>
+      <form novalidate>
+        <p id="lock-line" role="status">Este panel es privado.</p>
+        <input id="lock-key" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off"
+          spellcheck="false" enterkeyhint="go" aria-label="Clave" aria-describedby="lock-line" placeholder="Clave" />
+      </form>
+    </main>
+
+    <main id="panel" class="page" hidden>
+      <h1>Panel</h1>
+      <p id="updated" class="updated"></p>
+      <div id="tabs" class="tabs" role="tablist" aria-label="Listas">
+        <button class="tab" role="tab" id="tab-pending" aria-controls="view" data-tab="pending">Pendientes <span class="count"></span></button>
+        <button class="tab" role="tab" id="tab-sent" aria-controls="view" data-tab="sent">Mandadas <span class="count"></span></button>
+        <button class="tab" role="tab" id="tab-dismissed" aria-controls="view" data-tab="dismissed">Descartadas <span class="count"></span></button>
+      </div>
+      <div id="view" class="view" role="tabpanel"></div>
+    </main>
+
+    <main id="error" class="page" hidden>
+      <div class="note" role="alert">
+        <strong>No se pudo cargar el panel</strong>
+        <p>Fijate si tenés conexión y probá de nuevo.</p>
+        <button id="retry" class="btn solid" type="button">Reintentar</button>
+      </div>
+    </main>
+
+    <div id="toast" class="toast">
+      <p role="status" aria-live="polite"></p>
+      <button class="btn soft" type="button" hidden></button>
+    </div>
+
+    <template id="icon-out">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5l7-7M4 2.5h5.5V8" /></svg>
+    </template>
+    <template id="pile">
+      <div class="pile" aria-hidden="true"><i></i><i></i><i></i><svg viewBox="0 0 38 38" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M8 20.5l7.5 7.5L30 11" /></svg></div>
+    </template>
+
+    <script>
+      (() => {
+        'use strict';
+
+        const $ = (id) => document.getElementById(id);
+        const EASE = 'cubic-bezier(0.19, 1, 0.22, 1)';
+        const still = matchMedia('(prefers-reduced-motion: reduce)');
+        const TABS = ['pending', 'sent', 'dismissed'];
+        const NAMES = { pending: 'Pendientes', sent: 'Mandadas', dismissed: 'Descartadas' };
+
+        /** Builds an element. Text always goes in as text, never as markup. */
+        function h(tag, props = {}, ...children) {
+          const el = document.createElement(tag);
+          for (const [name, value] of Object.entries(props)) {
+            if (name === 'onclick') el.addEventListener('click', value);
+            else if (name === 'class') el.className = value;
+            else el.setAttribute(name, value);
+          }
+          el.append(...children.filter((child) => child != null && child !== ''));
+          return el;
+        }
+        const clone = (id) => $(id).content.firstElementChild.cloneNode(true);
+
+        /* ——— API ——— */
+
+        async function call(method, body) {
+          const response = await fetch('/api/panel', {
+            method,
+            cache: 'no-store',
+            signal: AbortSignal.timeout(25000),
+            ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+          });
+          if (!response.ok) throw Object.assign(new Error('Request failed'), { status: response.status });
+          return response.json();
+        }
+
+        /* ——— State ——— */
+
+        let items = [];
+        let updatedAt = null;
+        let saved = {};               // marks as the server has them
+        const local = new Map();      // marks on their way there, shown as done
+        let tab = 'pending';
+        let screen = 'loading';
+        let offline = false;
+
+        const markOf = (id) => (local.has(id) ? local.get(id) : Object.hasOwn(saved, id) ? saved[id] : null);
+        const stateOf = (item) => markOf(item.id)?.state ?? item.state;
+
+        /* ——— Dates ——— */
+
+        const relative = new Intl.RelativeTimeFormat('es-AR');
+        // a date without time is that day here, not midnight in London
+        function parseDate(text) {
+          const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text ?? '');
+          const date = day ? new Date(day[1], day[2] - 1, day[3]) : new Date(text || NaN);
+          return Number.isNaN(date.getTime()) ? null : date;
+        }
+        const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const daysAgo = (date) => Math.round((startOfDay(new Date()) - startOfDay(date)) / 864e5);
+
+        function longDate(date, options) {
+          const sameYear = date.getFullYear() === new Date().getFullYear();
+          return date.toLocaleDateString('es-AR', { ...options, ...(!sameYear && { year: 'numeric' }) });
+        }
+        function ago(date) {
+          const minutes = Math.floor((Date.now() - date) / 6e4);
+          if (minutes < 1) return 'recién';
+          if (minutes < 60) return relative.format(-minutes, 'minute');
+          if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), 'hour');
+          return relative.format(-Math.floor(minutes / 1440), 'day');
+        }
+        function shortDay(date) {
+          const days = daysAgo(date);
+          if (days === 0) return 'hoy';
+          if (days === 1) return 'ayer';
+          if (days > 1 && days < 14) return relative.format(-days, 'day');
+          if (days >= 14 && days < 31) return relative.format(-Math.floor(days / 7), 'week');
+          return longDate(date, { day: 'numeric', month: 'short' });
+        }
+        function dayHeading(date) {
+          if (!date) return 'Sin fecha';
+          const days = daysAgo(date);
+          if (days === 0) return 'Hoy';
+          if (days === 1) return 'Ayer';
+          const text = longDate(date, { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+          return text[0].toUpperCase() + text.slice(1);
+        }
+
+        /* ——— Keyed lists: what stays is kept, what goes collapses, what comes opens ——— */
+
+        let exitSide = 0;
+
+        function leave(el) {
+          el.leaving = true;
+          el.inert = true;
+          el.style.zIndex = 0;
+          if (still.matches) return el.remove();
+          const { height, paddingBottom } = getComputedStyle(el);
+          el.firstElementChild.animate(
+            [{}, { opacity: 0, transform: `translateX(${exitSide}px) scale(0.985)` }],
+            { duration: 260, easing: 'ease-out', fill: 'forwards' },
+          );
+          el.animate([{ height, paddingBottom }, { height: 0, paddingBottom: 0 }], {
+            duration: 560, delay: 90, easing: EASE, fill: 'both',
+          }).finished.then(() => el.remove(), () => {});
+        }
+
+        function enter(el, from = 0) {
+          if (still.matches) return;
+          const { height, paddingBottom } = getComputedStyle(el);
+          el.animate([{ height: `${from}px`, paddingBottom: 0 }, { height, paddingBottom }], { duration: 560, easing: EASE });
+          el.firstElementChild.animate(
+            [{ opacity: 0, transform: `translateX(${exitSide}px) scale(0.985)` }, {}],
+            { duration: 560, delay: 60, easing: EASE, fill: 'backwards' },
+          );
+        }
+
+        function sync(list, entries, animate) {
+          const live = (node) => {
+            while (node?.leaving) node = node.nextElementSibling;
+            return node ?? null;
+          };
+          const before = new Map([...list.children].map((el) => [el.key, el]));
+          const wanted = new Set(entries.map((entry) => entry.key));
+          for (const [key, el] of before) {
+            if (wanted.has(key) || el.leaving) continue;
+            if (animate) leave(el);
+            else el.remove();
+          }
+          let cursor = live(list.firstElementChild);
+          for (const entry of entries) {
+            let el = before.get(entry.key);
+            let from = 0;
+            if (el?.leaving) {
+              // called back halfway out: open again from the height it had
+              from = el.offsetHeight;
+              el.remove();
+              el = null;
+            }
+            const isNew = !el;
+            if (isNew) {
+              el = entry.create();
+              el.key = entry.key;
+              el.sign = entry.sign;
+            } else if (el.sign !== entry.sign) {
+              const focused = el.contains(document.activeElement);
+              el.replaceChildren(...entry.create().childNodes);
+              el.sign = entry.sign;
+              if (focused) el.querySelector('[tabindex="-1"], a, button')?.focus({ preventScroll: true });
+            }
+            if (el === cursor) cursor = live(el.nextElementSibling);
+            else list.insertBefore(el, cursor);
+            if (entry.rows) sync(el.querySelector('ul'), entry.rows, animate && !isNew);
+            if (isNew && animate) enter(el, from);
+          }
+        }
+
+        /* ——— Rows ——— */
+
+        const isHttps = (url) => {
+          try {
+            return new URL(url).protocol === 'https:';
+          } catch {
+            return false;
+          }
+        };
+        const button = (look, text, onclick) => h('button', { class: `btn ${look}`, type: 'button', onclick }, text);
+
+        function outLink(look, text, item, onclick) {
+          if (!isHttps(item.url)) return null;
+          const link = h('a', { class: `btn ${look}`, href: item.url, target: '_blank', rel: 'noopener noreferrer' }, text);
+          if (look === 'solid') link.append(clone('icon-out'));
+          if (onclick) {
+            link.addEventListener('click', onclick);
+            link.addEventListener('auxclick', (event) => event.button === 1 && onclick());
+          }
+          link.append(h('span', { class: 'sr' }, ` ${item.company}, se abre en otra pestaña`));
+          return link;
+        }
+
+        function pendingActions(item) {
+          if (asking.has(item.id)) {
+            const question = `question-${item.id}`;
+            return h('div', { class: 'actions', role: 'group', tabindex: '-1', 'aria-labelledby': question },
+              h('span', { class: 'question', id: question }, '¿La mandaste?'),
+              button('solid', 'Sí', () => mark(item, 'sent')),
+              button('soft', 'Todavía no', () => {
+                forget(item.id);
+                render(true);
+              }));
+          }
+          return h('div', { class: 'actions' },
+            outLink('solid', 'Completar', item, () => {
+              opened.add(item.id);
+              remember();
+            }),
+            button('soft', 'Ya la mandé', () => mark(item, 'sent')),
+            button('quiet', 'Descartar', () => mark(item, 'dismissed')));
+        }
+
+        function pendingEntry(item) {
+          const date = parseDate(item.date);
+          const when = date ? shortDay(date) : '';
+          return {
+            key: item.id,
+            sign: JSON.stringify([item, when, asking.has(item.id)]),
+            create: () => h('li', { class: 'cell' },
+              h('article', { class: `card plane${asking.has(item.id) ? ' is-asking' : ''}` },
+                h('div', { class: 'top' },
+                  h('h2', { class: 'company' }, item.company),
+                  when && h('span', { class: 'when' }, when)),
+                h('p', { class: 'title' }, item.title),
+                item.location && h('p', { class: 'place' }, item.location),
+                item.todo && h('p', { class: 'todo' }, item.todo),
+                pendingActions(item))),
+          };
+        }
+
+        function lineEntry(item, action, tag) {
+          return {
+            key: item.id,
+            sign: JSON.stringify([item, tag]),
+            create: () => h('li', { class: 'row' },
+              h('div', { class: 'line' },
+                h('div', {},
+                  h('h3', { class: 'company' }, item.company, tag && h('span', { class: 'tag' }, tag)),
+                  h('p', { class: 'title' }, item.title)),
+                action())),
+          };
+        }
+
+        const groupEntry = (key, heading, rows) => ({
+          key,
+          sign: heading,
+          rows,
+          create: () => h('li', { class: 'group' },
+            h('section', {},
+              h(heading ? 'h2' : 'span', heading ? {} : { hidden: '' }, heading),
+              h('ul', { class: 'plane' }))),
+        });
+
+        /* ——— Views ——— */
+
+        const byDate = (a, b) => (parseDate(b.date) ?? 0) - (parseDate(a.date) ?? 0);
+        const inState = (state) => items.filter((item) => stateOf(item) === state);
+        const sentDate = (item) => parseDate(markOf(item.id)?.state === 'sent' ? markOf(item.id).at : item.date);
+
+        const note = (key, text) => ({ key, sign: text, create: () => h('li', {}, h('p', { class: 'note plain' }, text)) });
+
+        function doneEntry() {
+          const today = inState('sent').filter((item) => {
+            const date = sentDate(item);
+            return date && daysAgo(date) === 0;
+          }).length;
+          const text = today ? `Hoy mandaste ${today}.` : 'Cuando haya algo nuevo, aparece acá.';
+          return {
+            key: 'done',
+            sign: text,
+            create: () => h('li', {}, h('div', { class: 'note done' }, clone('pile'), h('strong', {}, 'No queda nada pendiente'), h('p', {}, text))),
+          };
+        }
+
+        const views = {
+          pending() {
+            const list = inState('pending').sort(
+              (a, b) => (b.track === 'creative') - (a.track === 'creative') || byDate(a, b));
+            if (list.length) return list.map(pendingEntry);
+            return [items.length ? doneEntry() : note('none', 'Todavía no hay nada por acá.')];
+          },
+          sent() {
+            const groups = new Map();
+            for (const item of inState('sent').sort((a, b) => (sentDate(b) ?? 0) - (sentDate(a) ?? 0))) {
+              const heading = dayHeading(sentDate(item));
+              if (!groups.has(heading)) groups.set(heading, []);
+              groups.get(heading).push(
+                markOf(item.id)?.state === 'sent'
+                  // marked by hand, so it can also be taken back by hand
+                  ? lineEntry(item, () => h('span', { class: 'acts' },
+                    button('quiet', 'Deshacer', () => mark(item, null)), outLink('quiet', 'Ver aviso', item)), 'a mano')
+                  : lineEntry(item, () => outLink('quiet', 'Ver aviso', item)));
+            }
+            if (!groups.size) return [note('none', 'Todavía no mandaste ninguna.')];
+            return [...groups].map(([heading, rows]) => groupEntry(`day ${heading}`, heading, rows));
+          },
+          dismissed() {
+            const list = inState('dismissed').sort((a, b) => (markOf(b.id).at > markOf(a.id).at ? 1 : -1));
+            if (!list.length) return [note('none', 'No descartaste ninguna.')];
+            return [groupEntry('all', '', list.map((item) => lineEntry(item, () => button('soft', 'Recuperar', () => mark(item, null)))))];
+          },
+        };
+
+        const list = h('ul');
+        $('view').append(list);
+
+        function render(animate) {
+          for (const el of $('tabs').children) {
+            const name = el.dataset.tab;
+            el.setAttribute('aria-selected', name === tab);
+            el.tabIndex = name === tab ? 0 : -1;
+            const count = el.querySelector('.count');
+            const total = String(inState(name).length);
+            if (count.textContent === total) continue;
+            if (count.textContent && !still.matches) {
+              count.animate([{ opacity: 0, transform: `translateY(${+total > +count.textContent ? 8 : -8}px)` }, {}], { duration: 500, easing: EASE });
+            }
+            count.textContent = total;
+          }
+          $('tabs').style.setProperty('--at', TABS.indexOf(tab));
+          $('view').setAttribute('aria-labelledby', `tab-${tab}`);
+          sync(list, views[tab](), animate);
+          renderUpdated();
+        }
+
+        function renderUpdated() {
+          const date = parseDate(updatedAt);
+          const text = date ? `Actualizado ${ago(date)}` : 'Todavía sin datos';
+          $('updated').textContent = offline ? `Sin conexión. ${text}` : text;
+        }
+
+        /** Short staggered entry, only for what is on screen. */
+        function stagger() {
+          if (still.matches) return;
+          [...list.children].slice(0, 7).forEach((el, index) => {
+            el.animate([{ opacity: 0, transform: 'translateY(12px)' }, {}], {
+              duration: 620, delay: index * 40, easing: EASE, fill: 'backwards',
+            });
+          });
+        }
+
+        function openTab(name) {
+          if (name === tab) return;
+          tab = name;
+          list.replaceChildren();
+          render(false);
+          stagger();
+        }
+
+        $('tabs').addEventListener('click', (event) => {
+          const target = event.target.closest('.tab');
+          if (target) openTab(target.dataset.tab);
+        });
+        $('tabs').addEventListener('keydown', (event) => {
+          const at = TABS.indexOf(tab);
+          const next = { ArrowRight: (at + 1) % 3, ArrowLeft: (at + 2) % 3, Home: 0, End: 2 }[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          openTab(TABS[next]);
+          $(`tab-${tab}`).focus();
+        });
+
+        /* ——— Marks: shown at once, saved in order, taken back if it fails ——— */
+
+        const latest = new Map();
+        let queue = Promise.resolve();
+        let waiting = 0;
+        let changes = 0;
+        let outdated = false;
+
+        function setMark(item, state) {
+          const { id } = item;
+          const turn = Symbol();
+          latest.set(id, turn);
+          local.set(id, state && { state, at: new Date().toISOString() });
+          waiting++;
+          changes++;
+
+          const hadFocus = list.contains(document.activeElement);
+          const at = [...list.children].findIndex((el) => el.contains(document.activeElement));
+          exitSide = { sent: 28, dismissed: -28 }[state] ?? 0;
+          forget(id);
+          render(true);
+          if (hadFocus) {
+            const rest = [...list.children].slice(at).find((el) => !el.leaving) ?? [...list.children].find((el) => !el.leaving);
+            (rest?.querySelector('a, button') ?? $(`tab-${tab}`)).focus({ preventScroll: true });
+          }
+
+          queue = queue.then(async () => {
+            try {
+              const answer = await call('POST', { type: 'mark', id, state });
+              if (answer.mark) saved[id] = answer.mark;
+              else delete saved[id];
+              if (latest.get(id) === turn) local.delete(id);
+            } catch (error) {
+              if (latest.get(id) !== turn) return;
+              local.delete(id);
+              if (error.status === 401) return showLock('La sesión venció. Pegá la clave de nuevo.');
+              render(true);
+              toast(`No se pudo guardar. ${item.company} volvió a ${NAMES[stateOf(item)]}.`, 'Reintentar', () => mark(item, state));
+              outdated = true;
+            } finally {
+              changes++;
+              if (--waiting === 0 && outdated && screen === 'panel') refresh();
+            }
+          });
+        }
+
+        function mark(item, state) {
+          const before = markOf(item.id)?.state ?? null;
+          setMark(item, state);
+          const now = stateOf(item);
+          toast(`${item.company} ${now === 'pending' ? 'volvió' : 'pasó'} a ${NAMES[now]}.`, 'Deshacer', () => {
+            setMark(item, before);
+            hideToast();
+          });
+        }
+
+        /* ——— Coming back after "Completar" ——— */
+
+        const STORE = 'panel.opened';
+        const asking = new Set();
+        const opened = new Set();
+        try {
+          // the phone may drop the page while the other tab is open
+          for (const id of JSON.parse(sessionStorage.getItem(STORE)) ?? []) opened.add(id);
+        } catch { /* nothing stored */ }
+
+        function remember() {
+          try {
+            sessionStorage.setItem(STORE, JSON.stringify([...opened]));
+          } catch { /* private mode */ }
+        }
+        function forget(id) {
+          asking.delete(id);
+          opened.delete(id);
+          remember();
+        }
+        function askOpened() {
+          let first = null;
+          for (const item of items) {
+            if (!opened.has(item.id) || asking.has(item.id) || stateOf(item) !== 'pending') continue;
+            asking.add(item.id);
+            first ??= item.id;
+          }
+          if (!first) return;
+          render(true);
+          [...list.children].find((el) => el.key === first)
+            ?.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
+        }
+
+        let away = false;
+        const goAway = () => { away = true; };
+        function comeBack() {
+          if (!away || document.visibilityState === 'hidden') return;
+          away = false;
+          if (screen !== 'panel') return;
+          askOpened();
+          refresh();
+        }
+        addEventListener('blur', goAway);
+        addEventListener('focus', comeBack);
+        document.addEventListener('visibilitychange', () => (document.hidden ? goAway() : comeBack()));
+        addEventListener('pageshow', (event) => {
+          if (!event.persisted) return;
+          goAway();
+          comeBack();
+        });
+        addEventListener('online', () => screen === 'panel' && refresh());
+        setInterval(() => screen === 'panel' && !document.hidden && renderUpdated(), 30000);
+
+        /* ——— Toast ——— */
+
+        let toastTimer;
+        let toastAction = null;
+        const [toastText, toastButton] = $('toast').children;
+
+        function holdToast() {
+          clearTimeout(toastTimer);
+        }
+        function startToast() {
+          holdToast();
+          toastTimer = setTimeout(hideToast, 7000);
+        }
+        function hideToast() {
+          holdToast();
+          if ($('toast').contains(document.activeElement)) $(`tab-${tab}`).focus({ preventScroll: true });
+          $('toast').classList.remove('is-on');
+        }
+        function toast(text, label, action) {
+          toastText.textContent = text;
+          toastButton.textContent = label;
+          toastButton.hidden = false;
+          toastAction = action;
+          $('toast').classList.add('is-on');
+          startToast();
+        }
+        toastButton.addEventListener('click', () => toastAction?.());
+        $('toast').addEventListener('pointerenter', holdToast);
+        $('toast').addEventListener('pointerleave', startToast);
+        $('toast').addEventListener('focusin', holdToast);
+        $('toast').addEventListener('focusout', startToast);
+
+        /* ——— Screens ——— */
+
+        function show(name) {
+          screen = name;
+          for (const id of ['loading', 'lock', 'panel', 'error']) $(id).hidden = id !== name;
+        }
+
+        const LOCKED = 'Este panel es privado.';
+        function showLock(line = LOCKED) {
+          items = [];
+          saved = {};
+          local.clear();
+          list.replaceChildren();
+          hideToast();
+          $('lock-line').textContent = line;
+          show('lock');
+        }
+
+        function apply(data) {
+          ({ items, updatedAt } = data);
+          saved = data.marks;
+          offline = false;
+        }
+
+        async function load(afterSignIn) {
+          show('loading');
+          try {
+            apply(await call('GET'));
+          } catch (error) {
+            if (error.status !== 401) return show('error');
+            return showLock(afterSignIn ? 'Este navegador no guardó la sesión.' : LOCKED);
+          }
+          show('panel');
+          for (const id of opened) asking.add(id);
+          render(false);
+          stagger();
+        }
+
+        let refreshing = false;
+        async function refresh() {
+          if (refreshing) return;
+          refreshing = true;
+          const at = changes;
+          // a quick answer needs no notice; a slow one does
+          const slow = setTimeout(() => { $('updated').textContent = 'Actualizando'; }, 500);
+          try {
+            const data = await call('GET');
+            // something was marked meanwhile: this answer may be older than that
+            outdated = waiting > 0 || at !== changes;
+            if (!outdated) {
+              exitSide = 0;
+              apply(data);
+            }
+          } catch (error) {
+            outdated = false;
+            if (error.status === 401) return showLock();
+            offline = true;
+          } finally {
+            clearTimeout(slow);
+            refreshing = false;
+          }
+          if (screen !== 'panel') return;
+          render(true);
+          if (outdated && !waiting) refresh();
+        }
+
+        async function signIn(key) {
+          const form = $('lock').querySelector('form');
+          const input = $('lock-key');
+          if (form.getAttribute('aria-busy') === 'true') return;
+          form.setAttribute('aria-busy', 'true');
+          try {
+            await call('POST', { type: 'session', key });
+            input.value = '';
+            input.blur();
+            await load(true);
+          } catch (error) {
+            showLock(error.status === 401 ? 'Esa clave no es.' : 'No se pudo entrar. Probá de nuevo.');
+            input.select();
+            if (!still.matches) {
+              input.animate([0, -7, 6, -4, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, easing: 'ease-out' });
+            }
+          } finally {
+            form.removeAttribute('aria-busy');
+          }
+        }
+
+        $('lock').addEventListener('submit', (event) => {
+          event.preventDefault();
+          const key = $('lock-key').value.trim();
+          if (key) signIn(key);
+        });
+        // pasting is the whole job: no button to press afterwards
+        $('lock-key').addEventListener('paste', () => setTimeout(() => $('lock-key').form.requestSubmit()));
+        $('retry').addEventListener('click', () => load());
+
+        /** Takes the key out of the address before anything else happens. */
+        function takeKey() {
+          const found = /^#k=(.+)$/.exec(location.hash);
+          if (!found) return '';
+          history.replaceState(null, '', location.pathname);
+          try {
+            return decodeURIComponent(found[1]).trim();
+          } catch {
+            return found[1];
+          }
+        }
+        addEventListener('hashchange', () => {
+          const key = takeKey();
+          if (key) signIn(key);
+        });
+
+        const key = takeKey();
+        if (key) signIn(key);
+        else load();
+      })();
+    </script>
+  </body>
+</html>

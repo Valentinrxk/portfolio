@@ -49,5 +49,32 @@
       "destination": "/en",
       "permanent": false
     }
+  ],
+  "headers": [
+    {
+      "source": "/panel",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'sha256-iy6v2ATMu/PBagwnDa4jNZ4ykWQ4VgR92bEP5ITGgWI=' 'sha256-XCkwIaopu51XWYGV6yR884lPnk6WJJoWA/gfl9D/TEM='; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+        }
+      ]
+    }
   ]
 }

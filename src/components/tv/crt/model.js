@@ -6,10 +6,15 @@
 // de la cara del frente.
 import {
   AdditiveBlending,
+  Color,
   CustomBlending,
   CylinderGeometry,
+  DataTexture,
+  DataUtils,
   Group,
+  HalfFloatType,
   InstancedMesh,
+  LinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -17,8 +22,10 @@ import {
   OneFactor,
   PlaneGeometry,
   PointLight,
+  RGBAFormat,
   ShaderMaterial,
   Shape,
+  ShaderChunk,
   ShapeGeometry,
   ShadowMaterial,
   SphereGeometry,
@@ -30,6 +37,7 @@ import {
   ZeroFactor,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EMIT, FLOOR, floorWeights, shine, zone } from './light.js';
 import { TUBE } from './tube.js';
 import { bend, grow, loft, plate, ring, rrect } from './loft.js';
 import { grilleTexture, plasticNormal, radialTexture, smudges } from './textures.js';
@@ -69,7 +77,7 @@ export const PALETTES = {
     bezel: '#18181b', bezelRough: 0.4,
     panel: '#111113', key: '#29292d', icon: '#808088',
     grille: '#18181a', grilleMetal: 0, grilleRough: 0.6,
-    env: 0.75, shadow: 0.4, contact: 0.62,
+    env: 0.75, shadow: 0.4, contact: 0.62, floor: '#1b1b1e', floorLight: 96, spill: 0.5,
   },
   // plata de los 2000: pintura metalizada, con el bisel y el panel carbón
   light: {
@@ -77,7 +85,7 @@ export const PALETTES = {
     bezel: '#28292d', bezelRough: 0.46,
     panel: '#1d1e21', key: '#3b3c41', icon: '#a9abb1',
     grille: '#b9bcc1', grilleMetal: 0.55, grilleRough: 0.42,
-    env: 0.9, shadow: 0.26, contact: 0.36,
+    env: 0.9, shadow: 0.26, contact: 0.36, floor: '#b5b8bc', floorLight: 5, spill: 0.5,
   },
 };
 
@@ -127,6 +135,57 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+// la luz del cuadro en el piso, en el espacio del aparato: el mapa mide esto a
+// cada lado y hacia adelante
+const POOL = { x: 1.8, z: 1.5 };
+// las luces que iluminan el bisel y el control: una por zona del cuadro
+const SPILLS = { cols: 3, rows: 2 };
+const SPILL_TINT = 0.2; // al plástico le llega casi blanca: teñido entero parece pintado
+
+// El piso es la página, así que el shader calcula cuánto se aclararía ese color
+// con la luz encima y suma solo la diferencia: en el piso oscuro se nota mucho
+// y en el plateado apenas lo tiñe. Se apaga antes del borde del mapa y del
+// lienzo, para que nunca se vea un corte.
+const POOL_VS = `
+varying vec2 vUv;
+varying vec4 vClip;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vClip = gl_Position;
+}`;
+
+const POOL_FS = `
+uniform sampler2D uLight;
+uniform vec3 uFloor;
+uniform float uGain;
+varying vec2 vUv;
+varying vec4 vClip;
+vec3 encode(vec3 c) {
+  return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
+}
+float noise(vec2 p) {
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+void main() {
+  // las filas del mapa se juntan cerca del aparato (floorDepth, light.js)
+  float depth = 1.0 - vUv.y;
+  vec3 light = texture2D(uLight, vec2(vUv.x, sqrt(depth))).rgb * uGain;
+  vec2 ndc = vClip.xy / vClip.w;
+  float edge = smoothstep(1.0, 0.1, length(vec2(vUv.x * 2.0 - 1.0, depth)));
+  edge *= smoothstep(-1.0, -0.6, ndc.y) * smoothstep(1.0, 0.65, abs(ndc.x));
+  vec3 c = encode(min(uFloor * (1.0 + light * edge), 1.0)) - encode(uFloor);
+  // sin escalones en el degradé
+  c = max(c + (noise(gl_FragCoord.xy) - 0.5) / 255.0 * step(1e-4, edge), 0.0);
+  // Tiene que llevar alfa: en una pantalla P3, Chrome pierde el color de los
+  // píxeles con alfa 0 y la luz quedaría recortada. Con este alfa, que es el
+  // mínimo válido, el resultado sobre la página es igual a sumarle c.
+  vec3 floor_ = encode(uFloor);
+  vec3 need = c / (1.0 - floor_);
+  float a = min(max(need.r, max(need.g, need.b)), 1.0);
+  gl_FragColor = vec4(floor_ * a + c, a);
+}`;
+
 // el vidrio, combado: cero en los bordes, `bulge` en el centro
 function tubeGeometry() {
   const geo = new PlaneGeometry(TUBE.w, TUBE.h, 40, 30);
@@ -142,8 +201,17 @@ function tubeGeometry() {
 
 // luz que se suma sobre el lienzo transparente: el color se suma y el alfa
 // queda como estaba (con AdditiveBlending el alfa también suma y oscurece la
-// página debajo del plano entero)
+// página debajo del plano entero). Solo para lo que cae sobre el aparato o el
+// control: sobre la página, sin alfa, una pantalla P3 no la muestra
 export const GLOW = { blending: CustomBlending, blendSrc: SrcAlphaFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor, transparent: true, depthWrite: false, toneMapped: false };
+
+// Lo que queda atrás del labio del bisel no ve la pantalla, pero las luces del
+// cuadro no hacen sombra y le pegarían igual: estos materiales no las cuentan.
+// (three reemplaza NUM_POINT_LIGHTS después de onBeforeCompile)
+const unlit = (shader) => {
+  const lights = ShaderChunk.lights_fragment_begin.replace('( NUM_POINT_LIGHTS > 0 )', '( 0 > 1 )');
+  shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lights);
+};
 
 const mix = (a, b, k) => a + (b - a) * k;
 const ease = (t) => t * t * (1.4 - 0.4 * t); // la campana: arranca recta y se cierra hacia atrás
@@ -192,8 +260,8 @@ export function powerIcon(ro, ri) {
 /**
  * createTv(picture) → el aparato armado. `picture`: la textura del cuadro.
  * { group, screen, keys: { prev, next, power }, points, bodyPoints,
- *   imageCorners, setPalette(name) → paleta, press(key, p), setPower(curva),
- *   setEnvironment(textura), setLed(on), setSpill([r, g, b], cuánto), dispose() }
+ *   imageCorners, setPalette(name, piso) → paleta, press(key, p), setPower(curva),
+ *   setEnvironment(textura), setLed(on), setLight(emisores), dispose() }
  */
 export function createTv(picture) {
   const group = new Group();
@@ -231,10 +299,24 @@ export function createTv(picture) {
   const chrome = keep(new MeshStandardMaterial({ color: 0xdcdde1, metalness: 1, roughness: 0.18 }));
   // la luz de encendido: el rojo del sitio, sin tono (si no, ACES la vuelve naranja)
   const led = keep(new MeshStandardMaterial({ color: 0x2a0503, roughness: 0.16, emissive: 0xe10600, emissiveIntensity: 1, toneMapped: false }));
-  const ledGlow = keep(new SpriteMaterial({ map: glowMap, color: 0xe10600, ...GLOW, opacity: 0.55 }));
+  for (const m of [body, panel, key, icon, seam, grille, rubber, chrome, led]) m.onBeforeCompile = unlit;
+  const ledGlow = keep(new SpriteMaterial({ map: glowMap, color: 0xe10600, ...GLOW, opacity: 0.55, depthTest: false })); // sin profundidad: mira a la cámara y el panel inclinado lo cortaría
   const floorShadow = keep(new ShadowMaterial({ opacity: 0.4, depthWrite: false }));
   const contact = keep(new MeshBasicMaterial({ color: 0x000000, alphaMap: contactMap, transparent: true, depthWrite: false }));
-  const spillFloor = keep(new MeshBasicMaterial({ map: glowMap, ...GLOW, opacity: 0 }));
+  // la luz del cuadro sobre el piso: el mapa de light.js, en media precisión
+  const poolData = new Uint16Array(FLOOR.cols * FLOOR.rows * 4);
+  const poolMap = keep(new DataTexture(poolData, FLOOR.cols, FLOOR.rows, RGBAFormat, HalfFloatType));
+  poolMap.minFilter = LinearFilter;
+  poolMap.magFilter = LinearFilter;
+  const poolMat = keep(new ShaderMaterial({
+    vertexShader: POOL_VS,
+    fragmentShader: POOL_FS,
+    premultipliedAlpha: true,
+    transparent: true,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: { uLight: { value: poolMap }, uFloor: { value: new Color() }, uGain: { value: 0 } },
+  }));
   // el vidrio de adelante: solo refleja (negro sumado no cambia el cuadro de abajo)
   const glass = keep(new MeshStandardMaterial({ color: 0x000000, roughness: 0.1, metalness: 0, envMapIntensity: 0.2, transparent: true, blending: AdditiveBlending, depthWrite: false }));
   const screenMat = keep(new ShaderMaterial({
@@ -398,14 +480,37 @@ export function createTv(picture) {
   const blob = add(floorPlane, contact, 0, FLOOR_Y + 0.001, -DEPTH / 2, group, { cast: false, receive: false });
   blob.scale.set(1.85, 1, DEPTH + 0.5);
   blob.renderOrder = -1;
-  const spillGlow = add(floorPlane, spillFloor, 0, FLOOR_Y + 0.002, 0.14, group, { cast: false, receive: false });
-  spillGlow.scale.set(1.5, 1, 0.56);
+  const pool = add(floorPlane, poolMat, 0, FLOOR_Y + 0.002, POOL.z / 2, group, { cast: false, receive: false });
+  pool.scale.set(2 * POOL.x, 1, POOL.z);
 
   // la luz que la imagen echa: entre el fósforo y el vidrio, así ilumina la
-  // pendiente del bisel sin dejar un punto brillante en el vidrio
-  const spill = new PointLight(0xffffff, 0, 2, 2);
-  spill.position.set(0, TUBE_Y, GLASS_Z - 0.006);
-  group.add(spill);
+  // pendiente del bisel sin dejar un punto brillante en el vidrio. Una por zona
+  // del cuadro, con su color
+  const hw = TUBE.w / 2 - TUBE.margin;
+  const hh = TUBE.h / 2 - TUBE.margin;
+  const spills = Array.from({ length: SPILLS.cols * SPILLS.rows }, (_, i) => {
+    const light = new PointLight(0xffffff, 0, 2.4, 2);
+    const c = i % SPILLS.cols;
+    const r = Math.floor(i / SPILLS.cols);
+    light.position.set((((c + 0.5) / SPILLS.cols) * 2 - 1) * hw, TUBE_Y + (1 - ((r + 0.5) / SPILLS.rows) * 2) * hh, GLASS_Z - 0.006);
+    group.add(light);
+    return light;
+  });
+  const weights = floorWeights({
+    halfW: hw,
+    halfH: hh,
+    y: TUBE_Y,
+    z: PICTURE_Z,
+    floorY: FLOOR_Y,
+    lipX: TUBE.w / 2 + BEZEL.pad,
+    lipY: TUBE.h / 2 + BEZEL.pad,
+    lipZ: BEZEL.proud,
+    spanX: POOL.x,
+    spanZ: POOL.z,
+  });
+  const poolLight = new Float32Array(FLOOR.cols * FLOOR.rows * 3);
+  const spillAt = [0, 0, 0];
+  let spillGain = 0;
 
   // ——— puntos para encuadrar ———
   group.updateMatrixWorld(true);
@@ -418,8 +523,6 @@ export function createTv(picture) {
     bodyPoints.push(new Vector3(sx * 0.53, FLOOR_Y, -0.09));
   }
   const points = [...bodyPoints, ...tips.map((t) => t.localToWorld(new Vector3())), new Vector3(0, FLOOR_Y, 0.44), new Vector3(0.45, FLOOR_Y, 0.34)];
-  const hw = TUBE.w / 2 - TUBE.margin;
-  const hh = TUBE.h / 2 - TUBE.margin;
   const edgeZ = PICTURE_Z + TUBE.bulge * (1 - (hw / (TUBE.w / 2)) ** 2) * (1 - (hh / (TUBE.h / 2)) ** 2);
   // arriba a la izquierda, arriba a la derecha, abajo a la derecha, abajo a la izquierda
   const imageCorners = [[-hw, hh], [hw, hh], [hw, -hh], [-hw, -hh]].map(([x, y]) => new Vector3(x, TUBE_Y + y, edgeZ));
@@ -435,7 +538,8 @@ export function createTv(picture) {
     bodyPoints,
     imageCorners,
 
-    setPalette(name) {
+    /** El plástico del tema; `floor`: el color de la página, que es el piso. */
+    setPalette(name, floor = '') {
       const p = PALETTES[name] || PALETTES.dark;
       body.color.set(p.body);
       body.metalness = p.metal;
@@ -451,6 +555,9 @@ export function createTv(picture) {
       grille.roughness = p.grilleRough;
       floorShadow.opacity = p.shadow;
       contact.opacity = p.contact;
+      poolMat.uniforms.uFloor.value.set(floor || p.floor);
+      poolMat.uniforms.uGain.value = p.floorLight;
+      spillGain = p.spill;
       return p;
     },
 
@@ -481,13 +588,23 @@ export function createTv(picture) {
       glow.visible = on;
     },
 
-    /** La luz del cuadro hacia adelante: [r, g, b] en 0..1 y cuánto llega (0 apagado). */
-    setSpill(rgb, k) {
-      const l = Math.max(rgb[0], rgb[1], rgb[2], 1e-4);
-      spill.color.setRGB(rgb[0] / l, rgb[1] / l, rgb[2] / l);
-      spill.intensity = 2.5 * l * k;
-      spillFloor.color.setRGB(rgb[0] / l, rgb[1] / l, rgb[2] / l);
-      spillFloor.opacity = Math.min(0.16, 0.7 * l * k);
+    /** La luz del cuadro hacia adelante: sus emisores (light.js), ya con la exposición. */
+    setLight(e) {
+      shine(weights, e, poolLight);
+      for (let i = 0, o = 0; i < poolLight.length; i += 3, o += 4) {
+        for (let j = 0; j < 3; j++) poolData[o + j] = DataUtils.toHalfFloat(poolLight[i + j]);
+      }
+      poolMap.needsUpdate = true;
+      const w = EMIT.cols / SPILLS.cols;
+      const h = EMIT.rows / SPILLS.rows;
+      spills.forEach((light, i) => {
+        const c = (i % SPILLS.cols) * w;
+        const r = Math.floor(i / SPILLS.cols) * h;
+        const [x, y, z] = zone(e, c, c + w, r, r + h, spillAt);
+        const l = Math.max(x, y, z, 1e-6);
+        light.color.setRGB(...[x, y, z].map((v) => 1 + (v / l - 1) * SPILL_TINT));
+        light.intensity = spillGain * l;
+      });
     },
 
     dispose() {

@@ -27,8 +27,9 @@ import {
   WebGLRenderer,
 } from 'three';
 import { DEPTH, FLOOR_Y, createTv } from './model.js';
+import { EMIT, collapse, emitters, expose } from './light.js';
 import { createRemote } from './remote.js';
-import { POWER_OFF_S, POWER_ON_S, pictureLight, powerCurve } from './signal.js';
+import { POWER_OFF_S, POWER_ON_S, powerCurve } from './signal.js';
 import { pictureAspect, pictureUv } from './tube.js';
 
 const FOV = 24; // un lente largo, de foto de producto
@@ -55,11 +56,15 @@ const REMOTE_AIM = 0.1; // y sigue al puntero un poco por su cuenta
 const REMOTE_DAMP = 6;
 const IR_S = 0.36; // la ventanita titila al apretar
 const PICTURE_S = 0.45; // al apagar, la imagen se ve hasta que la raya se vuelve punto
-const SPILL_EVERY = 4; // cuadros entre una medición de la luz del cuadro y la otra
+const LIGHT_EVERY = 2; // cuadros entre una medición de la luz del cuadro y la otra
+const LIGHT_DAMP = 14; // por segundo: sigue al cuadro enseguida, sin temblar
 const FLASH = [1, 0.984, 0.969];
+const FLASH_LIGHT = 0.3; // el destello blanco, como si el cuadro entero emitiera esto
 
 // el tema del sitio, como lo lee el CSS: oscuro con data-theme, claro sin él
 const themeNow = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+// el color de la página: el piso que la luz del cuadro aclara
+const floorNow = () => getComputedStyle(document.documentElement).getPropertyValue('--depth-1').trim();
 
 // El estudio que se refleja (solo para el entorno, PMREM): un cuarto oscuro,
 // una caja de luz grande arriba a la izquierda (la principal), una tira fría
@@ -165,7 +170,7 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
   tv.group.add(remote.group);
   let dirty = true;
   const paint = () => {
-    const p = tv.setPalette(themeNow());
+    const p = tv.setPalette(themeNow(), floorNow());
     remote.setPalette(themeNow());
     scene.environmentIntensity = p.env;
     dirty = true;
@@ -194,9 +199,12 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
   let powerOn = true;
   let powerT = Infinity; // segundos desde el último encendido o apagado
   tv.setLed(true);
-  let spillTick = 0;
-  const lightAt = [0, 0, 0]; // la luz medida del cuadro
-  const lightNow = [0, 0, 0]; // la que se ve, amortiguada
+  let lightTick = 0;
+  const emitted = () => new Float32Array(EMIT.cols * EMIT.rows * 3);
+  const lightAt = emitted(); // la luz medida del cuadro, por zonas
+  const lightNow = emitted(); // la que se ve, amortiguada
+  const lit = emitted(); // con el destello y la exposición
+  const cast = emitted(); // y con el tubo a medio apagar
 
   const v = new Vector3();
   const ndc = new Vector2();
@@ -432,14 +440,13 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
       const c = powerCurve(powerT, powerOn);
       tv.setPower(c);
       // la luz del cuadro: medida cada tantos cuadros en la grilla, más el destello
-      if (fresh && cells && spillTick++ % SPILL_EVERY === 0) {
-        const l = pictureLight(cells.data, cells.cols, cells.rows, 2);
-        for (let i = 0; i < 3; i++) lightAt[i] = l[i];
+      if (fresh && cells && (still || lightTick++ % LIGHT_EVERY === 0)) emitters(cells.data, cells.cols, cells.rows, lightAt);
+      const kl = still ? 1 : 1 - Math.exp(-LIGHT_DAMP * dt);
+      for (let i = 0; i < lit.length; i++) {
+        lightNow[i] += (lightAt[i] - lightNow[i]) * kl;
+        lit[i] = lightNow[i] + (FLASH[i % 3] * FLASH_LIGHT - lightNow[i]) * flash;
       }
-      const kl = still ? 1 : 1 - Math.exp(-10 * dt);
-      for (let i = 0; i < 3; i++) lightNow[i] += (lightAt[i] - lightNow[i]) * kl;
-      const shown = lightNow.map((l, i) => l + (FLASH[i] * 0.6 - l) * flash);
-      tv.setSpill(shown, c.beam * c.sx * c.sy + 0.04 * c.halo);
+      tv.setLight(collapse(expose(lit), c, cast));
       // el cuadro recién dibujado
       if (picture.width !== texW || picture.height !== texH) {
         texture.dispose();
@@ -511,7 +518,7 @@ export function createStage(canvas, { picture, keys: keyEls = {}, remoteKeys = {
     },
 
     setTheme(name) {
-      const p = tv.setPalette(name);
+      const p = tv.setPalette(name, floorNow());
       remote.setPalette(name);
       scene.environmentIntensity = p.env;
       dirty = true;

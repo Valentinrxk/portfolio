@@ -28,11 +28,12 @@ A private page at `/panel` where the owner sees two lists (pending, done), opens
 - [x] P2 Page. Same writer.
   - Evidence: `npm run build` exits 0 and writes `dist/panel.html`; nothing about it in the sitemap or robots.txt. Driven in headless Chrome at 360, 390 and 1280 px, light and dark, with in-memory storage: sign in, mark, undo, failed write, offline, return from the link, all done, keyboard, reduced motion.
   - Pending: not seen on a real iPhone.
-- [ ] P3 Store, env var and deploy. Authorized 2026-12-16. Route: inline.
+- [x] P3 Store, env var and deploy. Authorized 2026-12-16. Route: inline.
   - Done: private Blob store `panel` (iad1) connected to the project and `PANEL_KEY` added, both for Production only. Preview deployments answer 503.
-  - Pending: deploy (the owner pushes), then check the real store: load the list, two marks in a row, undo.
+  - Evidence: deployed in d24472d. On the live API: 401 without a key or with a wrong one, 41 items loaded, two marks in a row stored, both undone.
+  - Pending: not seen on a real iPhone.
 
 ## Parent follow-up (2026-12-16)
 - Removed the "Falta:" prefix; rows marked by hand can be undone from "Mandadas".
 - Full flow checked locally with the real lists through the sync script (40 items, marks read back): 16/16 tests and 19/19 browser checks pass.
-- Next: the owner's push, then the pending P3 checks.
+- Next: nothing pending except a look on a real iPhone.

@@ -1,0 +1,190 @@
+/* The onsen. Same light everywhere: from the upper left. */
+:root {
+  --cielo: var(--depth-1);
+  --monte: #a9acb1;
+  --monte-nieve: #c6c9cd;
+  --lomas: #bdc0c4;
+  --suelo: #cdcfd2;
+  --suelo-hondo: #c1c4c8;
+  --suelo-filo: rgba(255, 255, 255, 0.75);
+  --pozo: #5d5f66;
+  --roca: #7b7d85;
+  --roca-luz: #9a9ca4;
+  --roca-sombra: #54565e;
+  --nieve: #e2e4e8;
+  --agua: 548px;
+  --agua-color: rgba(203, 214, 222, 0.5);
+  --agua-atras: rgba(203, 214, 222, 0.22);
+  --agua-linea: rgba(246, 248, 250, 0.9);
+  --poste: #8c8e96;
+  --tabla: #dcdee1;
+  --vapor: rgba(255, 255, 255, 0.34);
+  --f0: #4b4c54;
+  --f1: #6c6d76;
+  --f2: #8b8c95;
+  --f3: #abacb4;
+  --f4: #cacbd1;
+  --f5: #e9eaee;
+}
+
+[data-theme='dark'] {
+  --monte: #232327;
+  --monte-nieve: #34343a;
+  --lomas: #202023;
+  --suelo: #2c2c31;
+  --suelo-hondo: #232327;
+  --suelo-filo: rgba(255, 255, 255, 0.16);
+  --pozo: #111113;
+  --roca: #4a4b52;
+  --roca-luz: #63646c;
+  --roca-sombra: #2f3036;
+  --nieve: #8f9098;
+  --agua-color: rgba(142, 162, 178, 0.36);
+  --agua-atras: rgba(142, 162, 178, 0.16);
+  --agua-linea: rgba(214, 226, 236, 0.72);
+  --poste: #55565d;
+  --tabla: #3a3a41;
+  --vapor: rgba(255, 255, 255, 0.13);
+  --f0: #3b3c43;
+  --f1: #585961;
+  --f2: #787982;
+  --f3: #9b9ca5;
+  --f4: #bebfc7;
+  --f5: #e0e1e6;
+}
+
+.escena { display: block; overflow: hidden; }
+
+.fuji { fill: var(--monte); }
+.fuji-nieve { fill: var(--monte-nieve); }
+.lomas { fill: var(--lomas); }
+.suelo { fill: var(--suelo); }
+.suelo-hondo { fill: var(--suelo-hondo); }
+.suelo-filo { fill: none; stroke: var(--suelo-filo); stroke-width: 2; }
+.borde-atras { fill: var(--suelo-hondo); }
+.pozo { fill: var(--pozo); }
+.roca { fill: var(--roca); }
+.roca-luz { fill: var(--roca-luz); }
+.roca-sombra { fill: var(--roca-sombra); }
+.nieve-roca { fill: var(--nieve); }
+.poste { fill: var(--poste); }
+.poste-luz { fill: var(--roca-luz); }
+.poste-nudo { stroke: var(--roca-sombra); stroke-width: 2.5; }
+
+.tabla-cara { fill: var(--tabla); }
+.tabla-sombra { fill: #17171a; opacity: 0.3; }
+.tabla-filo { fill: none; stroke: var(--suelo-filo); stroke-width: 1.5; }
+.tabla text { font: 700 24px var(--font-sans); letter-spacing: -0.03em; text-anchor: middle; fill: var(--graphite); }
+.con-pasajes #tabla-pasajes text, .con-viaje #tabla-viaje text,
+.hito-pasajes #tabla-pasajes text, .hito-viaje #tabla-viaje text { fill: var(--rojo-texto); }
+
+/* ——— Fur, skin, what they wear ——— */
+.f0 { fill: var(--f0); }
+.f1 { fill: var(--f1); }
+.f2 { fill: var(--f2); }
+.f3 { fill: var(--f3); }
+.f4 { fill: var(--f4); }
+.f5 { fill: var(--f5); }
+.piel { fill: #d8594a; }
+.piel-sombra { fill: #b03727; opacity: 0.5; }
+.piel-luz { fill: #ee8a7a; opacity: 0.6; }
+.hocico { fill: #e67767; }
+.tinta { fill: #26161a; }
+.trazo { fill: none; stroke: #26161a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.trazo.fino { stroke-width: 2.2; }
+.trazo.tenue { stroke: #8f2d22; stroke-width: 2.2; opacity: 0.6; }
+.mano-piel { fill: #b05c50; }
+.dedo { fill: none; stroke: #b05c50; stroke-width: 7.5; stroke-linecap: round; }
+.dedo-borde { fill: none; stroke: #5c2b27; stroke-width: 10.5; stroke-linecap: round; }
+.palma-borde { fill: #5c2b27; stroke: #5c2b27; stroke-width: 3; }
+.bajo-cabeza { fill: #26161a; opacity: 0.26; }
+.mojado { fill: #1c1d24; opacity: 0.42; transform: translateY(var(--mojado, 0)); }
+.rojo { fill: #e10600; }
+.rojo-sombra { fill: #a30a08; }
+.trazo-rojo { fill: none; stroke: #8a0705; stroke-width: 2; stroke-linecap: round; }
+.azul { fill: #3f6fe0; }
+.azul-sombra { fill: #2a4fb4; }
+.trazo-azul { stroke: #1f3c92; stroke-width: 1.6; stroke-linecap: round; }
+.hoja { fill: #5a5b63; }
+.hoja-sombra { fill: #42434b; }
+.polen { fill: #e9eaee; }
+.trazo-polen { stroke: #6c6d76; stroke-width: 2; stroke-linecap: round; }
+
+/* faces: open, blink, happy */
+.ojo-feliz, .boca-feliz { display: none; }
+.pestanea .ojo { transform: scaleY(0.12); }
+.ojo { transform-box: fill-box; transform-origin: center; }
+.feliz .ojo, .feliz .boca { display: none; }
+.feliz .ojo-feliz, .feliz .boca-feliz { display: inline; }
+
+/* ——— Water ——— */
+.agua { fill: var(--agua-color); }
+.agua-fondo { fill: var(--agua-atras); }
+.agua-filo { fill: none; stroke: var(--agua-linea); stroke-width: 2.5; }
+.agua-brillo path { fill: none; stroke: var(--agua-linea); stroke-width: 2.5; stroke-linecap: round; opacity: 0.35; }
+.anillos path { fill: none; stroke: var(--agua-linea); stroke-width: 2; stroke-linecap: round; opacity: 0.6; }
+.nivel, .ola-atras { transform: translateY(var(--agua)); }
+.nivel, .ola-atras, .mojado { transition: transform 1.8s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.gota { fill: var(--agua-linea); opacity: 0; }
+.vapor { fill: var(--vapor); opacity: 0; }
+
+.sol { fill: var(--red); transform: translateY(210px); transition: transform 2.6s var(--ease); }
+.con-viaje .sol, .hito-viaje .sol { transform: translateY(-38px); }
+.copo { fill: var(--nieve); opacity: 0.75; }
+.petalo { fill: #e67767; opacity: 0; }
+.avion { opacity: 0; transform: translate(-200px, 96px) rotate(-5deg); }
+.avion-cuerpo { fill: var(--f5); }
+.avion-ala { fill: var(--f2); }
+.avion-luz { fill: none; stroke: var(--f0); stroke-width: 3; stroke-linecap: round; }
+.estela { fill: none; stroke: var(--f5); stroke-width: 2.5; stroke-linecap: round; opacity: 0.6; }
+/* once the tickets are paid the plane stays, parked in the sky, for those who want no motion */
+.con-pasajes .avion, .hito-pasajes .avion { opacity: 1; transform: translate(420px, 92px) rotate(-5deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ola-frente { animation: ola 7s linear infinite; }
+  .ola-atras path { animation: ola 11s linear infinite reverse; }
+  @keyframes ola { to { transform: translateX(120px); } }
+
+  .anillos path { animation: anillo 4.6s ease-in-out infinite alternate; transform-origin: 0 10px; }
+  .anillos path:nth-child(n + 2) { animation-delay: -2s; }
+  @keyframes anillo { from { transform: scaleX(0.95); opacity: 0.7; } to { transform: scaleX(1.07); opacity: 0.25; } }
+
+  .cuerpo { transform-box: fill-box; transform-origin: 50% 100%; animation: respira 4.4s ease-in-out infinite alternate; }
+  #mono-b .cuerpo { animation-duration: 3.7s; }
+  @keyframes respira { to { transform: scale(1.012, 1.02); } }
+  .cabeza-mueve { animation: cabecea 4.4s ease-in-out infinite alternate; }
+  #mono-b .cabeza-mueve { animation-name: ladea; animation-duration: 3.7s; }
+  @keyframes cabecea { from { transform: rotate(-0.6deg); } to { transform: translateY(-4px) rotate(1.2deg); } }
+  @keyframes ladea { from { transform: rotate(1deg); } to { transform: translateY(-3.5px) rotate(-1.8deg); } }
+  .cola { transform-origin: -76px -33px; animation: cola 3.4s ease-in-out infinite alternate; }
+  .cola-2 { animation-duration: 2.7s; }
+  @keyframes cola { from { transform: rotate(-3deg); } to { transform: rotate(5deg); } }
+
+  .feliz .salto { animation: salto 0.62s cubic-bezier(0.3, 0, 0.3, 1) 3; }
+  @keyframes salto { 0%, 100% { transform: none; } 14% { transform: scale(1.03, 0.965); } 50% { transform: translateY(-20px) scale(0.985, 1.02); } 86% { transform: scale(1.02, 0.98); } }
+
+  .salpica .gota { animation: gota 0.95s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
+  .g0 { --dx: -40px; --dy: -58px; }
+  .g1 { --dx: -24px; --dy: -96px; }
+  .g2 { --dx: -60px; --dy: -34px; }
+  .g3 { --dx: 42px; --dy: -62px; }
+  .g4 { --dx: 26px; --dy: -90px; }
+  .g5 { --dx: 62px; --dy: -30px; }
+  @keyframes gota { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 55% { opacity: 1; transform: translate(calc(var(--dx) * 0.7), var(--dy)); } 100% { opacity: 0; transform: translate(var(--dx), 12px); } }
+
+  .vapor { animation: vapor 7s ease-in-out infinite; }
+  .v1 { animation-delay: -2.6s; }
+  .v2 { animation-delay: -4.8s; }
+  @keyframes vapor { 0% { opacity: 0; transform: translateY(26px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-56px); } }
+
+  .copo { animation: copo 16s linear infinite; }
+  @keyframes copo { from { transform: translate(0, -120px); opacity: 0; } 12%, 80% { opacity: 0.75; } to { transform: translate(-40px, 260px); opacity: 0; } }
+  .c1 { animation-delay: -3s; } .c2 { animation-delay: -6s; } .c3 { animation-delay: -9s; } .c4 { animation-delay: -11s; } .c5 { animation-delay: -14s; }
+
+  .con-pasajes .avion { animation: vuelo 26s linear 3s infinite both; }
+  .hito-pasajes .avion { animation: vuelo-hito 6.5s cubic-bezier(0.35, 0.1, 0.6, 0.95) both; }
+  @keyframes vuelo { 0% { transform: translate(-200px, 150px) rotate(-5deg); } 55%, 100% { transform: translate(1700px, 40px) rotate(-5deg); } }
+  @keyframes vuelo-hito { from { transform: translate(-160px, 210px) rotate(-7deg) scale(1.5); } to { transform: translate(1750px, 20px) rotate(-7deg) scale(1.5); } }
+  .hito-viaje .petalo, .con-viaje .petalo:nth-child(3n) { animation: petalo 5.4s linear infinite; }
+  @keyframes petalo { from { opacity: 0; transform: none; } 8%, 85% { opacity: 0.95; } to { opacity: 0; transform: translate(-90px, 720px); } }
+}

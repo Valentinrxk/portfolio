@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="theme-color" content="#b5b8bc" />
+    <title>japón</title>
+    <link rel="icon" type="image/svg+xml" href="/icono.svg" />
+    <script src="/js/tema.js"></script>
+    <link rel="stylesheet" href="/css/estilo.css" />
+    <link rel="stylesheet" href="/css/escena.css" />
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body data-estado="cargando">
+    <noscript>Esta página necesita JavaScript.</noscript>
+
+    <header class="barra">
+      <a class="marca" href="#arriba"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="17" class="rojo" /><path d="M2 56C16 53 22 42 26 33Q27 31 29 32L32 30L35 32Q37 31 38 33C42 42 48 53 62 56Z" /></svg>japón</a>
+      <button id="tema" class="redondo" type="button" aria-label="cambiar entre día y noche"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 3a7 7 0 0 0 0 14Z" fill="currentColor" /></svg></button>
+      <button id="anotar" class="pildora con-datos" type="button">anotar</button>
+    </header>
+
+    <main id="arriba">
+      <section class="portada">
+        <div class="portada-texto">
+          <h1>nuestro ahorro para japón</h1>
+          <form id="entrar" class="entrar" novalidate>
+            <label for="clave" id="entrar-linea" role="status">es solo para nosotros dos. poné la clave y este dispositivo queda adentro.</label>
+            <div>
+              <input id="clave" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="clave" />
+              <button class="boton fuerte">entrar</button>
+            </div>
+          </form>
+          <p class="grande" id="grande" aria-live="off">usd …</p>
+          <p class="bajada" id="bajada" role="status">buscando lo que llevan juntado.</p>
+          <button id="reintentar" class="boton" type="button" hidden>probar de nuevo</button>
+        </div>
+        <svg id="escena" class="escena" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMax slice" role="img" aria-label="un mono con una vincha roja y una mona con una flor azul, en una pileta termal que se llena con el ahorro"></svg>
+      </section>
+
+      <section class="con-datos">
+        <h2>lo que se viene</h2>
+        <div class="dos" id="hitos"></div>
+      </section>
+
+      <section class="con-datos">
+        <div class="cabecera">
+          <h2>cada uno</h2>
+          <div class="segmentos" id="modo" role="group" aria-label="cómo ahorran">
+            <button type="button" data-v="sep">cada uno lo suyo</button><button type="button" data-v="com">fondo común</button>
+          </div>
+        </div>
+        <div class="dos" id="gente"></div>
+        <p class="veredicto" id="veredicto"></p>
+      </section>
+
+      <section class="con-datos">
+        <h2>¿y si ponemos más?</h2>
+        <p class="ayuda">muevan las barras para sumar un extra en todos los meses que faltan. no cambia nada hasta que lo guarden en el plan.</p>
+        <div class="placa">
+          <div class="dos barras">
+            <label class="a"><span id="extra-a-texto"></span><input type="range" id="extra-a" min="0" max="300" step="10" value="0" /></label>
+            <label class="b"><span id="extra-b-texto"></span><input type="range" id="extra-b" min="0" max="300" step="10" value="0" /></label>
+          </div>
+          <p class="resultado" id="resultado" role="status"></p>
+          <div class="acciones">
+            <button class="boton fuerte" id="usar" type="button" disabled>guardar en el plan</button>
+            <button class="boton suave" id="cero" type="button" disabled>volver a cero</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="con-datos">
+        <h2>mes a mes</h2>
+        <p class="ayuda">toquen un mes para cambiar lo previsto o corregir un aporte. la barra llena es lo que ya pusieron y la clara, lo previsto.</p>
+        <div id="meses"></div>
+      </section>
+
+      <section class="con-datos">
+        <h2>metas y datos</h2>
+        <p class="ayuda">los montos del viaje son estimados y por persona. al cambiar uno se recalcula todo para los dos.</p>
+        <div class="placa campos" id="metas"></div>
+        <button id="salir" class="boton callado" type="button">salir en este dispositivo</button>
+      </section>
+    </main>
+
+    <dialog id="hoja" class="hoja" aria-labelledby="hoja-titulo">
+      <form id="aporte" autocomplete="off" novalidate>
+        <h3 id="hoja-titulo">anotar un aporte</h3>
+        <div class="quienes" id="quien" role="group" aria-label="quién"></div>
+        <div class="fila">
+          <label class="ancho">cuánto<input id="monto" inputmode="decimal" placeholder="0" enterkeyhint="done" aria-describedby="aviso" /></label>
+          <div class="segmentos" id="moneda" role="group" aria-label="moneda">
+            <button type="button" data-v="USD">usd</button><button type="button" data-v="ARS">pesos</button>
+          </div>
+        </div>
+        <div class="fila">
+          <label class="ancho">mes<span class="elige"><select id="mes"></select></span></label>
+          <label class="ancho" id="cambio-caja" hidden>dólar a<input id="cambio" inputmode="decimal" /></label>
+        </div>
+        <p class="aviso" id="aviso" role="status"></p>
+        <div class="acciones">
+          <button class="boton fuerte" id="guardar">anotar</button>
+          <button class="boton suave" type="button" data-cerrar>cancelar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="detalle" class="hoja" aria-labelledby="detalle-titulo">
+      <form id="previsto" autocomplete="off" novalidate>
+        <h3 id="detalle-titulo"></h3>
+        <div id="anotados"></div>
+        <div class="fila">
+          <label class="ancho"><span id="prev-a-texto"></span><input id="prev-a" inputmode="decimal" /></label>
+          <label class="ancho"><span id="prev-b-texto"></span><input id="prev-b" inputmode="decimal" /></label>
+        </div>
+        <label class="tilde"><input type="checkbox" id="siguientes" />usar lo mismo en los meses que siguen</label>
+        <div class="acciones">
+          <button class="boton fuerte">guardar lo previsto</button>
+          <button class="boton suave" type="button" id="anotar-mes">anotar aporte</button>
+          <button class="boton callado" type="button" data-cerrar>cerrar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="presentacion" class="hoja" aria-labelledby="presentacion-titulo">
+      <h3 id="presentacion-titulo">¿quién usa este dispositivo?</h3>
+      <p class="ayuda">así, cuando anotes, ya queda elegido.</p>
+      <div class="quienes" id="soy" role="group" aria-labelledby="presentacion-titulo"></div>
+    </dialog>
+
+    <div id="toast" class="toast"><p role="status" aria-live="polite"></p><button class="boton suave" type="button" hidden>deshacer</button></div>
+  </body>
+</html>

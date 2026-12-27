@@ -1,0 +1,60 @@
+# japon
+
+## Objective
+A private page at `japon.valentinromero.com` where two people log and plan their savings for one trip, with the portfolio's design system and an illustrated onsen that fills as they save.
+
+## Why
+It replaces a page that lived on another platform: its database does not work outside of it, and the owner wants the page in this repo and on his domain.
+
+## Constraints
+- This repo is public: no names, amounts or plan values in code, tests, docs or static HTML. They live only in the store.
+- Isolated from the portfolio: own folder, own Vercel project (root directory `japon`), own private Blob store. No link, sitemap or robots.txt entry; `noindex` by header and meta.
+- Only the savings for this trip. UI copy in Rioplatense Spanish, lowercase like the site.
+- Monkeys are illustrated SVG, not ASCII. No caps. Blue only for person b, red for person a and the brand.
+- The owner reviews and pushes; work stays uncommitted on main. Nothing is deployed before he sees it.
+
+## Contract
+`api/ahorro.js`, one JSON document in a private Blob store. Runtime needs `JAPON_KEY` (8 characters or more) and the store's credentials.
+- `GET` (cookie): `{ datos }`, null when nothing was loaded yet; 401 otherwise.
+- `POST { type }`, all but `sesion` need the cookie and answer `{ datos }`:
+  - `sesion { clave }` sets the cookie for a year; `salir` clears it.
+  - `aporte { id, aporte }` adds or replaces; `aporte: null` deletes. `id` is 16 hex characters made by the page, so a retry never duplicates. The server works out the USD.
+  - `plan { meses: { a?, b? } }`, `persona { quien, campos }`, `viaje { campos }` change only what they name.
+  - `importar { datos }` only creates: 409 when there is something already.
+- Each write is read, change, write on the ETag, and starts over if someone else wrote in between.
+
+## Tasks
+Route for all: one delegated writer (2+ non-trivial files).
+- [x] J1 API, storage, validation and tests.
+- [x] J2 Calculations as a pure module, checked against the formulas of the old page.
+- [x] J3 Scene: onsen, monkeys, motion.
+- [x] J4 Page: access, contributions, each person, extra, months, data, milestones.
+- [x] J5 Browser checks and portfolio regression.
+- [ ] J6 Publish: project, store, key, domain, import. Needs the owner's yes.
+
+## Checks
+- `node --test japon/tests/*.test.mjs`
+- `node --test tests/*.test.mjs` and `npm run build` still pass.
+- `node japon/scripts/dev.mjs` serves the page with in-memory data and the headers of `vercel.json`.
+
+## Evidence (2026-12-27, local)
+- `japon` tests: 18 pass (RED first, with the modules missing). Portfolio tests: 26 pass. `npm run build` passes.
+- Browser, with the headers of `vercel.json`, at 360, 390, 768 and 1440 px, light and dark, P3: no horizontal overflow, console clean apart from the expected 401 before signing in.
+- Driven in the page: wrong key, sign in and out, add in USD and in pesos, edit, delete, undo of each, plan of one month and the following ones, extra saved in each currency, common fund, goals, failed write and retry, two sessions writing at once, no connection, empty store and import, peek and real milestones, reduced motion.
+- Not checked: the real Blob store, Safari and a physical phone.
+- RDD: not run; nothing is committed.
+
+## Decisions
+- The delay on a wrong key only slows one request at a time. Parallel guesses are not limited, so the key has to be long.
+- Milestones are celebrated once per device and can be previewed before they are reached.
+- On wide screens the scene shifts right so the number has its own sky.
+
+## Next step
+J6, after the owner has seen it: set the key and the store before the first deploy, then import a fresh export.
+
+Engram mirror (`odd/japon/tasks`): pending, the memory tool refused the write on 2026-12-27.
+
+## Publishing (2026-12-27)
+- Approved by the owner. Vercel project `japon` created (root directory `japon`, this repo, main), with its own private Blob store `japon` (iad1, Production only) and the domain japon.valentinromero.com assigned. Not deployed yet.
+- The month of the trip now takes a contribution: plans run from the start to that month, both included. Tests seen failing first, then 19 of 19 pass.
+- Next, in this order: the owner sets `JAPON_KEY` (Production) and pushes; then the first load with `scripts/importar.mjs`; then check sign in, one contribution and its undo on the live page, and a real iPhone.

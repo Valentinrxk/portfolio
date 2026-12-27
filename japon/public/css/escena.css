@@ -116,6 +116,11 @@
 .ojo { transform-box: fill-box; transform-origin: center; }
 .feliz .ojo, .feliz .boca { display: none; }
 .feliz .ojo-feliz, .feliz .boca-feliz { display: inline; }
+.abrazo .ojo { display: none; }
+.abrazo .ojo-feliz { display: inline; }
+/* a milestone is also a laugh */
+.abrazo:is(.hito-pasajes, .hito-viaje) .boca { display: none; }
+.abrazo:is(.hito-pasajes, .hito-viaje) .boca-feliz { display: inline; }
 
 /* ——— Water ——— */
 .agua { fill: var(--agua-color); }
@@ -125,6 +130,9 @@
 .anillos path { fill: none; stroke: var(--agua-linea); stroke-width: 2; stroke-linecap: round; opacity: 0.6; }
 .nivel, .ola-atras { transform: translateY(var(--agua)); }
 .nivel, .ola-atras, .mojado { transition: transform 1.8s cubic-bezier(0.3, 1.25, 0.4, 1); }
+.ondas path { fill: none; stroke: var(--agua-linea); stroke-width: 2.5; stroke-linecap: round; opacity: 0; transform-origin: 600px 12px; }
+.vapor-abrazo { opacity: 0; transition: opacity 0.9s; }
+.abrazando .vapor-abrazo { opacity: 1; }
 .gota { fill: var(--agua-linea); opacity: 0; }
 .vapor { fill: var(--vapor); opacity: 0; }
 
@@ -149,11 +157,11 @@
   .anillos path:nth-child(n + 2) { animation-delay: -2s; }
   @keyframes anillo { from { transform: scaleX(0.95); opacity: 0.7; } to { transform: scaleX(1.07); opacity: 0.25; } }
 
-  .cuerpo { transform-box: fill-box; transform-origin: 50% 100%; animation: respira 4.4s ease-in-out infinite alternate; }
-  #mono-b .cuerpo { animation-duration: 3.7s; }
+  .cuerpo { transform-origin: 0 0; animation: respira 4.4s ease-in-out infinite alternate; }
+  .mono-b .cuerpo { animation-duration: 3.7s; }
   @keyframes respira { to { transform: scale(1.012, 1.02); } }
   .cabeza-mueve { animation: cabecea 4.4s ease-in-out infinite alternate; }
-  #mono-b .cabeza-mueve { animation-name: ladea; animation-duration: 3.7s; }
+  .mono-b .cabeza-mueve { animation-name: ladea; animation-duration: 3.7s; }
   @keyframes cabecea { from { transform: rotate(-0.6deg); } to { transform: translateY(-4px) rotate(1.2deg); } }
   @keyframes ladea { from { transform: rotate(1deg); } to { transform: translateY(-3.5px) rotate(-1.8deg); } }
   .cola { transform-origin: -76px -33px; animation: cola 3.4s ease-in-out infinite alternate; }
@@ -162,6 +170,11 @@
 
   .feliz .salto { animation: salto 0.62s cubic-bezier(0.3, 0, 0.3, 1) 3; }
   @keyframes salto { 0%, 100% { transform: none; } 14% { transform: scale(1.03, 0.965); } 50% { transform: translateY(-20px) scale(0.985, 1.02); } 86% { transform: scale(1.02, 0.98); } }
+
+  .abrazando .ondas path { animation: onda 2.7s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+  .abrazando .ondas path:nth-child(2) { animation-delay: 0.9s; }
+  .abrazando .ondas path:nth-child(3) { animation-delay: 1.8s; }
+  @keyframes onda { from { transform: scale(0.55); opacity: 0; } 18% { opacity: 0.75; } to { transform: scale(2); opacity: 0; } }
 
   .salpica .gota { animation: gota 0.95s cubic-bezier(0.2, 0.7, 0.4, 1) both; }
   .g0 { --dx: -40px; --dy: -58px; }
@@ -175,6 +188,8 @@
   .vapor { animation: vapor 7s ease-in-out infinite; }
   .v1 { animation-delay: -2.6s; }
   .v2 { animation-delay: -4.8s; }
+  .v3 { animation-delay: -1.2s; animation-duration: 4.6s; }
+  .v4 { animation-delay: -3.4s; animation-duration: 5.2s; }
   @keyframes vapor { 0% { opacity: 0; transform: translateY(26px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-56px); } }
 
   .copo { animation: copo 16s linear infinite; }

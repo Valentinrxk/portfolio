@@ -1,4 +1,5 @@
 // The two of them. Origin: where they sit, at the centre; y goes up as negative.
+// Each comes in layers (body, arms, wet fur, head) so they can hug with every part in its place.
 import { azar, brazo, manto, melena } from './pelaje.js';
 
 const TAU = Math.PI * 2;
@@ -95,36 +96,76 @@ function mojado(id, w) {
 <g clip-path="url(#${id}-piel)"><g class="mojado"><path d="${puntas}V200Z"/></g></g>`;
 }
 
-function mono({ id, seed, w, claro, ancho, copete, k, pestanas, extra, encima, giro, altura, adelante }) {
+const FIGURA = {
+  // broad and settled, one arm over the stones
+  a: {
+    id: 'mono-a', seed: 11, w: 1, claro: 0, ancho: 1.05, copete: 9, k: 1, pestanas: false, extra: vincha, giro: 3, altura: -248,
+    encima: melena({ seed: 41, cx: 0, cy: 0, desde: () => 74, hasta: () => 100, anillos: 3, claro: -0.02, arco: [-0.62, -0.05] }),
+  },
+  // finer, lighter, head tilted
+  b: { id: 'mono-b', seed: 73, w: 0.84, claro: 0.09, ancho: 0.82, copete: 3, k: 0.94, pestanas: true, extra: flor, encima: '', giro: -7, altura: -232 },
+};
+
+export function cuerpo(q) {
+  const { seed, w, claro } = FIGURA[q];
   return `
-<g class="mono" id="${id}">
-<g class="salto">
-<g class="cuerpo">
 ${manto({ seed, cx: 0, arriba: -188, abajo: -14, medio: torso(w), filas: 17, claro })}
 ${rodilla(seed + 5, -46 * w, claro)}${rodilla(seed + 6, 46 * w, claro - 0.05)}
-${pie(-44 * w, 1)}${pie(44 * w, -1)}
-<g class="brazos">${adelante}</g>
-${mojado(id, w)}
-<path class="bajo-cabeza" d="M${-66 * w}-172Q0-128 ${66 * w}-172Q${40 * w}-206 0-206T${-66 * w}-172Z"/>
-</g>
-<g class="cabeza" id="${id}-cabeza" transform="translate(0 ${altura}) rotate(${giro})"><g class="cabeza-mueve">${cabeza({ seed: seed + 10, ancho, copete, claro, k, extra, encima, pestanas })}</g></g>
-</g></g>`;
+${pie(-44 * w, 1)}${pie(44 * w, -1)}`;
 }
 
-/** Person a: broad and settled, one arm over the stones. */
-export const monoA = () =>
-  mono({
-    id: 'mono-a', seed: 11, w: 1, claro: 0, ancho: 1.05, copete: 9, k: 1, pestanas: false, extra: vincha, encima: melena({ seed: 41, cx: 0, cy: 0, desde: () => 74, hasta: () => 100, anillos: 3, claro: -0.02, arco: [-0.62, -0.05] }), giro: 3, altura: -248,
-    adelante:
-      mano(-152, -205, 56, 0.95) + brazo({ seed: 31, puntos: [[-46, -160], [-92, -168], [-120, -200], [-146, -208]], grosor: [50, 27], claro: 0.05 }) +
-      mano(40, -80, 72, 0.92) + brazo({ seed: 32, puntos: [[58, -162], [98, -128], [88, -86], [48, -84]], grosor: [48, 26], claro: -0.03 }),
-  });
+/** What goes over the arms: the wet fur and the shadow of the head. */
+export function encimaDelCuerpo(q) {
+  const { id, w } = FIGURA[q];
+  return `${mojado(id, w)}
+<path class="bajo-cabeza" d="M${-66 * w}-172Q0-128 ${66 * w}-172Q${40 * w}-206 0-206T${-66 * w}-172Z"/>`;
+}
 
-/** Person b: finer, lighter, head tilted, both hands together at the chest. */
-export const monoB = () =>
-  mono({
-    id: 'mono-b', seed: 73, w: 0.84, claro: 0.09, ancho: 0.82, copete: 3, k: 0.94, pestanas: true, extra: flor, giro: -7, altura: -232,
-    adelante:
-      mano(6, -108, 100, 0.76) + brazo({ seed: 91, puntos: [[46, -154], [84, -120], [66, -88], [20, -104]], grosor: [40, 21], claro: 0.02 }) +
-      mano(-8, -112, -106, 0.76) + brazo({ seed: 92, puntos: [[-46, -154], [-84, -118], [-62, -88], [-18, -106]], grosor: [40, 21], claro: 0.12 }),
-  });
+export function cabezaDe(q) {
+  const { id, seed, altura, giro, ...resto } = FIGURA[q];
+  return `<g class="cabeza" id="${id}-cabeza" transform="translate(0 ${altura}) rotate(${giro})"><g class="cabeza-mueve">${cabeza({ ...resto, seed: seed + 10 })}</g></g>`;
+}
+
+/*
+ * The arms go from rest to the hug through a point on the way: [rest, way, hug].
+ * Each one: shoulder, elbow, forearm and wrist, and then the hand: x, y, turn.
+ * `fuera` is the arm away from the other, that comes across the front;
+ * `dentro` is the one next to the other, that goes behind their back.
+ */
+const BRAZOS = {
+  a: {
+    fuera: { seed: 31, grosor: [50, 27], claro: 0.05, mano: 0.95, poses: [
+      [-46, -160, -92, -168, -120, -200, -146, -208, -152, -205, 56],
+      [-48, -158, -112, -140, -104, -92, -58, -90, -64, -84, 10],
+      [-50, -156, -96, -112, -20, -84, 58, -124, 68, -129, -108],
+    ] },
+    dentro: { seed: 32, grosor: [48, 26], claro: -0.03, mano: 0.92, poses: [
+      [58, -162, 98, -128, 88, -86, 48, -84, 40, -80, 72],
+      [58, -160, 104, -132, 128, -122, 146, -132, 156, -132, -86],
+      [54, -158, 110, -168, 190, -172, 218, -146, 226, -138, 0],
+    ] },
+  },
+  b: {
+    fuera: { seed: 91, grosor: [40, 21], claro: 0.02, mano: 0.76, poses: [
+      [46, -154, 84, -120, 66, -88, 20, -104, 6, -108, 100],
+      [46, -152, 92, -108, 60, -66, -14, -92, -28, -94, 98],
+      [44, -148, 88, -96, 14, -50, -62, -80, -76, -83, 100],
+    ] },
+    dentro: { seed: 92, grosor: [40, 21], claro: 0.12, mano: 0.76, poses: [
+      [-46, -154, -84, -118, -62, -88, -18, -106, -8, -112, -106],
+      [-46, -152, -92, -120, -110, -108, -124, -112, -136, -114, 88],
+      [-46, -150, -110, -130, -190, -110, -222, -76, -230, -70, 0],
+    ] },
+  },
+};
+
+/** One arm at a moment of the hug, `p` from 0 (rest) to 1. `tapado`: its hand is out of sight. */
+export function brazoEn(q, cual, p, tapado = false) {
+  const { seed, grosor, claro, mano: talla, poses: [r, m, h] } = BRAZOS[q][cual];
+  const v = r.map((x, i) => (1 - p) ** 2 * x + 2 * p * (1 - p) * m[i] + p * p * h[i]);
+  const puntos = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]);
+  return (tapado ? '' : mano(v[8], v[9], v[10], talla)) + brazo({ seed, puntos, grosor, claro });
+}
+
+/** The hand that comes from behind and holds on to the other. In the coordinates of the one being hugged. */
+export const manoAbraza = { a: mano(-84, -64, -66, 0.76), b: mano(80, -132, 62, 0.92) };

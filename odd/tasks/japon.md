@@ -58,3 +58,18 @@ Engram mirror (`odd/japon/tasks`): pending, the memory tool refused the write on
 - Approved by the owner. Vercel project `japon` created (root directory `japon`, this repo, main), with its own private Blob store `japon` (iad1, Production only) and the domain japon.valentinromero.com assigned. Not deployed yet.
 - The month of the trip now takes a contribution: plans run from the start to that month, both included. Tests seen failing first, then 19 of 19 pass.
 - Next, in this order: the owner sets `JAPON_KEY` (Production) and pushes; then the first load with `scripts/importar.mjs`; then check sign in, one contribution and its undo on the live page, and a real iPhone.
+
+## Quick entry and hug (2026-12-27)
+Asked by the owner after the first publish. Route: the same delegated writer. Uncommitted.
+- [x] J7 Short form in the hero: person, amount, currency, month. "ya lo tenía" adds to the starting balance, there and in the full sheet when adding. Both forms share one save path. The top bar button only shows when the form is off screen, so there is one red button at a time.
+- [x] J8 The hug, on every saving added on this device or arriving from the other one. Not on edits, deletes or undo.
+
+How the hug works: each monkey is drawn in layers (inner arm, body, outer arm, wet fur, head) that share one place, and a spring moves both between rest and hug, so another saving extends it without a jump. The post and its signs now stand behind the monkeys. Reduced motion fades between the two poses. Milestones use the same hug, longer.
+
+Evidence:
+- `japon` tests: 21 pass (the two new ones seen failing first). Portfolio tests: 26 pass. `npm run build` passes.
+- Browser flows: 84 checks pass, 0 fail. New ones: hero form in both currencies, starting balance in both, undo of each, failed write, invalid amount, keyboard only, hug from the sheet on a phone, from the other session, extended, and with reduced motion.
+- Layout at 360, 390, 768, 1024, 1160, 1280, 1440 and 1920 px: no overflow, targets of 44 px or more, inputs of 16 px or more, console clean.
+- Hug looked at in 8 moments for each of 5 scenes: desktop and phone, light and dark, low, middle and full water.
+- Not checked: Safari, a physical phone and its keyboard, the live store.
+- RDD: not run; nothing is committed.

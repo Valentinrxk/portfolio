@@ -19,8 +19,8 @@
 
     <header class="barra">
       <a class="marca" href="#arriba"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="17" class="rojo" /><path d="M2 56C16 53 22 42 26 33Q27 31 29 32L32 30L35 32Q37 31 38 33C42 42 48 53 62 56Z" /></svg>japón</a>
+      <button id="anotar" class="pildora con-datos fuera" type="button">anotar</button>
       <button id="tema" class="redondo" type="button" aria-label="cambiar entre día y noche"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 3a7 7 0 0 0 0 14Z" fill="currentColor" /></svg></button>
-      <button id="anotar" class="pildora con-datos" type="button">anotar</button>
     </header>
 
     <main id="arriba">
@@ -37,6 +37,25 @@
           <p class="grande" id="grande" aria-live="off">usd …</p>
           <p class="bajada" id="bajada" role="status">buscando lo que llevan juntado.</p>
           <button id="reintentar" class="boton" type="button" hidden>probar de nuevo</button>
+          <form id="rapido" class="rapido con-datos" aria-label="anotar un ahorro" autocomplete="off" novalidate>
+            <div class="segmentos" id="rapido-quien" role="group" aria-label="quién"></div>
+            <div class="junto">
+              <label class="oculto" for="rapido-monto">cuánto</label>
+              <input id="rapido-monto" inputmode="decimal" placeholder="cuánto" enterkeyhint="done" aria-describedby="rapido-nota" />
+              <div class="segmentos" id="rapido-moneda" role="group" aria-label="moneda">
+                <button type="button" data-v="USD">usd</button><button type="button" data-v="ARS">pesos</button>
+              </div>
+            </div>
+            <div class="junto">
+              <label class="oculto" for="rapido-mes">mes</label>
+              <span class="elige"><select id="rapido-mes"></select></span>
+              <button class="boton rojo" id="rapido-guardar">anotar</button>
+            </div>
+            <div class="pie">
+              <p id="rapido-nota" role="status"></p>
+              <button class="enlace" id="rapido-dolar" type="button" hidden>cambiar el dólar</button>
+            </div>
+          </form>
         </div>
         <svg id="escena" class="escena" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMax slice" role="img" aria-label="un mono con una vincha roja y una mona con una flor azul, en una pileta termal que se llena con el ahorro"></svg>
       </section>

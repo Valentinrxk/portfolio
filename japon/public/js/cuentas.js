@@ -26,7 +26,11 @@ export const mesDe = (date) => `${date.getFullYear()}-${String(date.getMonth() +
 /** What is left to buy things with, once customs took its part. */
 export const enCompras = (sobra) => (sobra <= FRANQUICIA ? Math.max(0, sobra) : FRANQUICIA + (sobra - FRANQUICIA) / (1 + RECARGO));
 
-/** Reads a number as written here: 300.000 or 1.664,79. NaN when there is none. */
+/** A starting balance with more savings in it (or less, to undo), in dollars and cents. */
+export const sumarInicial = (inicial, { monto, moneda, dolar }) =>
+  Math.max(0, Math.round((inicial + (moneda === 'ARS' ? monto / dolar : monto)) * 100) / 100);
+
+/** Reads a number as written here: 300.000 or 1.234,56. NaN when there is none. */
 export function leerNumero(text) {
   let clean = String(text).replace(/[^\d.,]/g, '');
   if (clean.includes(',')) clean = clean.replace(/\./g, '').replace(',', '.');
@@ -46,6 +50,9 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
   const abierto = (mes) => mes >= hoy;
   /** Months still to be saved for: open and with nothing logged. */
   const libres = (quien) => meses.filter((mes) => abierto(mes) && !aportado(quien, mes));
+
+  /** The month a new contribution most likely belongs to. */
+  const sugerido = (quien) => libres(quien)[0] ?? meses.find(abierto) ?? meses.at(-1);
 
   function meta(quien) {
     const compras = personas[quien]?.compras || 0;
@@ -75,5 +82,5 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
   /** Tickets are paid: with one fund, between the two; otherwise each with their own. */
   const hayPasajes = (a, b) => (viaje.modo === 'com' ? a + b >= 2 * viaje.pasaje : a >= viaje.pasaje && b >= viaje.pasaje);
 
-  return { meses, lista, previsto, aportado, abierto, libres, persona, hayPasajes };
+  return { meses, lista, previsto, aportado, abierto, libres, sugerido, persona, hayPasajes };
 }

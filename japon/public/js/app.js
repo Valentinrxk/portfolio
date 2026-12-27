@@ -1,5 +1,5 @@
 import { llamar, nuevoId } from './api.js';
-import { PERSONAS, crearCuentas, enCompras, leerNumero, mesDe, sumarMes } from './cuentas.js';
+import { PERSONAS, crearCuentas, enCompras, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
 import { mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
@@ -11,7 +11,9 @@ const REFRESCO = 120_000;
 let datos = null;
 let cuentas = null;
 let extra = { a: 0, b: 0 };
-let form = { quien: 'a', moneda: 'USD', id: null };
+let form = { quien: 'a', moneda: 'USD', id: null };   // the full sheet
+const rapido = { quien: null, moneda: 'USD', mes: null, nuevo: null };   // the short form of the hero
+const vistos = new Set();              // contributions seen so far: only a new one gets a hug
 let mesAbierto = null;                 // the month in the detail sheet
 const abiertos = new Set();            // years unfolded in the list
 let mostrado = null;                   // the big number on screen
@@ -51,6 +53,14 @@ const botones = (elegido) =>
 
 let toastTimer;
 let deshacer = null;
+const angosto = matchMedia('(max-width: 760px)');
+/** On a phone the message would land on top of the hug, so it waits for it. */
+const trasElAbrazo = (...args) => {
+  clearTimeout(toastTimer);
+  if (!angosto.matches) return toast(...args);
+  $('toast').classList.remove('visible');
+  toastTimer = setTimeout(() => datos && toast(...args), 2600);
+};
 function toast(text, undo = null) {
   const el = $('toast');
   clearTimeout(toastTimer);
@@ -74,8 +84,8 @@ function estado(name) {
   document.body.dataset.estado = name;
 }
 
-/** New data on screen. The first time it just shows; after that, what grew gets its party. */
-function recibe(nuevos) {
+/** New data on screen. The first time it just shows; after that, new savings get a hug. `callado`: it was an edit or an undo. */
+function recibe(nuevos, callado = false) {
   const antes = datos;
   if (nuevos && antes && JSON.stringify(nuevos) === JSON.stringify(antes) && cuentas.hoy === mesDe(new Date())) return;
   datos = nuevos;
@@ -86,13 +96,13 @@ function recibe(nuevos) {
     return;
   }
   const hoy = mesDe(new Date());
+  if (yaEntro()) vaciaRapido();
   cuentas = { ...crearCuentas(datos, hoy), hoy };
   estado('listo');
   pinta();
-  if (antes) {
-    const total = (d, q) => Object.values(d.aportes).filter((x) => x.quien === q).reduce((sum, x) => sum + x.usd, 0);
-    for (const q of PERSONAS) if (total(datos, q) > total(antes, q)) escena.festeja(q);
-  }
+  const suman = Object.keys(datos.aportes).filter((id) => !vistos.has(id));
+  for (const id of suman) vistos.add(id);
+  if (antes && !callado && (suman.length || PERSONAS.some((q) => datos.personas[q].inicial > antes.personas[q].inicial))) escena.abraza();
   revisaHitos();
   if (!recuerdo.lee('quien') && !$('presentacion').open) {
     pone($('soy'), botones());
@@ -132,25 +142,25 @@ $('reintentar').onclick = () => {
 // one write after the other, so answers never arrive crossed
 let cola = Promise.resolve();
 let enCola = 0;
-function guardar(body) {
+/** `op` is a request, or a function that makes more than one. Gives back the new data. */
+function escribe(op) {
   enCola++;
-  const turno = cola.then(async () => {
-    try {
-      const { datos: nuevos } = await llamar(body);
-      return { nuevos };
-    } catch (error) {
-      if (!alCaer(error)) toast(error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
-      return null;
-    } finally {
-      enCola--;
-    }
-  });
-  cola = turno;
-  return turno.then((result) => {
-    if (!result) return false;
-    recibe(result.nuevos);
-    return true;
-  });
+  const turno = cola.then(() => (typeof op === 'function' ? op() : llamar(op))).finally(() => enCola--);
+  cola = turno.catch(() => {});
+  return turno.then((result) => result.datos);
+}
+
+/** Every change that is not new savings: edits, deletes and undos. */
+async function guardar(op) {
+  let nuevos;
+  try {
+    nuevos = await escribe(op);
+  } catch (error) {
+    if (!alCaer(error)) toast(error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
+    return false;
+  }
+  recibe(nuevos, true);
+  return true;
 }
 
 const refresca = () => {
@@ -200,6 +210,7 @@ function pinta() {
     ? `llegaron. ya tienen todo el viaje de ${mesLargo(viaje.viaje)}.`
     : `de ${usd(r.meta)} para viajar los dos en ${mesLargo(viaje.viaje)}. cuando la pileta se llene, nos vamos.`;
   escena.pinta({ parte: r.ya / r.meta, pasajes: (2 * viaje.pasaje) / r.meta, conPasajes: r.conPasajes, conViaje: r.conViaje });
+  pintaRapido();
   hitos(r);
   gente(r);
   masExtra();
@@ -235,10 +246,13 @@ function hitos(r) {
 <button type="button" class="boton" id="ver-viaje" data-hito="viaje">${r.conViaje ? 'verlo de nuevo' : 'espiar ese día'}</button></article>`);
 }
 
+/** Brings the two of them into view, moving the page as little as it takes. */
 const arriba = () => {
-  const visto = scrollY < 140;
-  scrollTo({ top: 0 });
-  return new Promise((resolve) => setTimeout(resolve, visto || quieto.matches ? 60 : 700));
+  const { bottom, height } = $('escena').getBoundingClientRect();
+  const top = Math.max(0, Math.round(bottom + scrollY - height * 0.2 - innerHeight));
+  const cerca = Math.abs(scrollY - top) < 140;
+  scrollTo({ top });
+  return new Promise((resolve) => setTimeout(resolve, cerca || quieto.matches ? 60 : 700));
 };
 
 let espiando;
@@ -465,10 +479,162 @@ $('previsto').onsubmit = async (event) => {
 
 /* ——— Logging money ——— */
 
-const aviso = (text, mal = false) => {
-  $('aviso').textContent = text;
-  $('aviso').classList.toggle('mal', mal);
+const YA = 'ya';                       // in place of a month: savings from before, for the starting balance
+const opcionesMes = (conYa) =>
+  `${conYa ? `<option value="${YA}">ya lo tenía</option>` : ''}${cuentas.meses.map((m) => `<option value="${m}">${mesLargo(m)}</option>`).join('')}`;
+const este = () => (recuerdo.lee('quien') === 'b' ? 'b' : 'a');
+const monedaDe = (q, mes) => datos.plan[q][mes]?.c ?? 'USD';
+
+const avisaEn = (id) => (text, mal = false) => {
+  $(id).textContent = text;
+  $(id).classList.toggle('mal', mal);
 };
+const aviso = avisaEn('aviso');
+const nota = avisaEn('rapido-nota');
+
+/** What is being typed, in words: its dollars and where it goes. */
+function enPalabras({ quien, mes, monto, moneda, dolar }) {
+  const son = moneda === 'ARS' && monto > 0 && dolar > 0 ? `son ${usd(monto / dolar)}` : '';
+  if (mes === YA) return son ? `${son}, al saldo inicial de ${nombre(quien)}.` : `va al saldo inicial de ${nombre(quien)}.`;
+  return son && `${son}.`;
+}
+
+let pendiente = null;                  // a starting balance that was sent and got no answer
+/** Adds to the balance as it is now on the server, not as this page last saw it. */
+async function sumaInicial(aporte) {
+  const { quien } = aporte;
+  const actual = (await llamar()).datos.personas[quien].inicial;
+  // if the last try did go in, this one takes its place instead of adding twice
+  const base = pendiente?.quien === quien && pendiente.hasta === actual ? pendiente.base : actual;
+  const hasta = sumarInicial(base, aporte);
+  pendiente = { quien, base, hasta };
+  const result = await llamar({ type: 'persona', quien, campos: { inicial: hasta } });
+  pendiente = null;
+  return { ...result, sumado: hasta - base };
+}
+
+/**
+ * Saves what either form holds and gives the payoff. On failure the form keeps everything.
+ * `ui`: the button, how to tell, the field of each mistake, and what to do once it is in.
+ */
+async function anota({ id, nuevo, ...aporte }, { boton, avisa, campo, alEntrar }) {
+  if (boton.disabled) return;
+  const falla = !(aporte.monto > 0) ? ['monto', 'escribí un monto mayor que cero.']
+    : aporte.moneda === 'ARS' && !(aporte.dolar > 0) ? ['dolar', 'escribí a cuánto está el dólar.'] : null;
+  for (const el of Object.values(campo)) el.removeAttribute('aria-invalid');
+  if (falla) {
+    avisa(falla[1], true);
+    campo[falla[0]].setAttribute('aria-invalid', 'true');
+    campo[falla[0]].focus();
+    return;
+  }
+  if (aporte.moneda !== 'ARS') delete aporte.dolar;
+  const { quien, mes } = aporte;
+  const antes = id && datos.aportes[id];
+  const conFoco = document.activeElement;
+  let sumado;
+  let nuevos;
+  boton.disabled = true;
+  boton.classList.add('guardando');
+  try {
+    nuevos = await escribe(mes !== YA ? { type: 'aporte', id: nuevo, aporte } : async () => {
+      const result = await sumaInicial(aporte);
+      sumado = result.sumado;
+      return result;
+    });
+  } catch (error) {
+    if (!alCaer(error)) avisa('no se guardó. revisá la conexión y tocá de nuevo.', true);
+    return;
+  } finally {
+    boton.disabled = false;
+    boton.classList.remove('guardando');
+    // a disabled button loses the focus; and leaving the amount puts the phone's keyboard away
+    if (conFoco === boton || conFoco === campo.monto) boton.focus({ preventScroll: true });
+  }
+  alEntrar();
+  // back to the pool first: the best part is seeing the water go up
+  await arriba();
+  recibe(nuevos, Boolean(antes));
+  const avisaListo = antes ? toast : trasElAbrazo;
+  if (mes === YA) {
+    avisaListo(`${usd(sumado)} más al saldo inicial de ${nombre(quien)}. ahora arranca con ${usd(nuevos.personas[quien].inicial)}.`, async () => {
+      const actual = (await llamar()).datos.personas[quien].inicial;
+      return llamar({ type: 'persona', quien, campos: { inicial: sumarInicial(actual, { monto: -sumado, moneda: 'USD' }) } });
+    });
+  } else avisaListo(`${nombre(quien)}: ${usd(nuevos.aportes[nuevo].usd)} en ${nombreMes(mes)}.`, { type: 'aporte', id: nuevo, aporte: antes ? sinUsd(antes) : null });
+}
+
+/* the short form, in the hero */
+
+const enRapido = () => ({
+  nuevo: rapido.nuevo, quien: rapido.quien, mes: rapido.mes, moneda: rapido.moneda,
+  monto: leerNumero($('rapido-monto').value), dolar: datos.viaje.dolar,
+});
+const yaEntro = () => Boolean(datos.aportes[rapido.nuevo]) || Boolean(pendiente && datos.personas[pendiente.quien].inicial === pendiente.hasta);
+
+/** Ready for the next one: the month and the currency go back to what the plan suggests. */
+function vaciaRapido() {
+  pendiente = null;
+  Object.assign(rapido, { nuevo: null, mesFijo: false, monedaFija: false });
+  $('rapido-monto').value = '';
+}
+
+function pintaRapido() {
+  rapido.quien ??= este();
+  rapido.nuevo ??= nuevoId();          // the same id on every try, as in the sheet
+  if (!rapido.mesFijo || (rapido.mes !== YA && !cuentas.meses.includes(rapido.mes))) rapido.mes = cuentas.sugerido(rapido.quien);
+  if (!rapido.monedaFija && !$('rapido-monto').value) rapido.moneda = monedaDe(rapido.quien, rapido.mes);
+  pone($('rapido-quien'), PERSONAS.map((q) => `<button type="button" id="rapido-${q}" class="${q}" data-v="${q}" aria-pressed="${q === rapido.quien}">${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join(''));
+  for (const button of $('rapido-moneda').children) button.setAttribute('aria-pressed', button.dataset.v === rapido.moneda);
+  if ($('rapido-mes').dataset.meses !== cuentas.meses.join()) {
+    pone($('rapido-mes'), opcionesMes(true));
+    $('rapido-mes').dataset.meses = cuentas.meses.join();
+  }
+  $('rapido-mes').value = rapido.mes;
+  notaRapido();
+}
+function notaRapido() {
+  const { quien, mes, moneda, monto } = enRapido();
+  const plan = mes === YA ? null : datos.plan[quien][mes];
+  const previsto = plan?.v && !(monto > 0) ? `previsto: ${plan.c === 'ARS' ? pesos(plan.v) : usd(plan.v)}.` : '';
+  $('rapido-monto').removeAttribute('aria-invalid');
+  nota(enPalabras(enRapido()) || previsto);
+  $('rapido-dolar').hidden = moneda !== 'ARS';
+}
+$('rapido-quien').onclick = (event) => {
+  const q = event.target.closest('button')?.dataset.v;
+  if (!q) return;
+  rapido.quien = q;
+  pintaRapido();
+};
+$('rapido-moneda').onclick = (event) => {
+  const moneda = event.target.closest('button')?.dataset.v;
+  if (!moneda) return;
+  Object.assign(rapido, { moneda, monedaFija: true });
+  pintaRapido();
+};
+$('rapido-mes').onchange = (event) => {
+  Object.assign(rapido, { mes: event.target.value, mesFijo: true });
+  pintaRapido();
+};
+$('rapido-monto').oninput = notaRapido;
+$('rapido-dolar').onclick = () => {
+  abreAporte({ ...enRapido(), deRapido: true });
+  $('cambio').select();
+};
+$('rapido').onsubmit = (event) => {
+  event.preventDefault();
+  anota(enRapido(), {
+    boton: $('rapido-guardar'),
+    avisa: nota,
+    campo: { monto: $('rapido-monto') },
+    alEntrar: vaciaRapido,
+  });
+};
+// one way in at a time: the button of the bar shows up when the form is out of sight
+new IntersectionObserver(([{ isIntersecting }]) => $('anotar').classList.toggle('fuera', isIntersecting), { rootMargin: '-70px 0px 0px' }).observe($('rapido'));
+
+/* the full sheet */
 
 function pintaAporte() {
   pone($('quien'), botones(form.quien));
@@ -476,24 +642,22 @@ function pintaAporte() {
   $('cambio-caja').hidden = form.moneda !== 'ARS';
   equivale();
 }
-function equivale() {
-  const monto = leerNumero($('monto').value);
-  const cambio = leerNumero($('cambio').value);
-  aviso(form.moneda === 'ARS' && monto > 0 && cambio > 0 ? `son ${usd(monto / cambio)}.` : '');
-}
-const monedaDe = (q, mes) => datos.plan[q][mes]?.c ?? 'USD';
+const enHoja = () => ({
+  id: form.id, nuevo: form.nuevo, quien: form.quien, moneda: form.moneda,
+  mes: $('mes').value, monto: leerNumero($('monto').value), dolar: leerNumero($('cambio').value),
+});
+const equivale = () => aviso(enPalabras(enHoja()));
 
-function abreAporte({ id = null, quien, mes, monto, moneda, dolar } = {}) {
-  const hoyOprimero = cuentas.meses.find(cuentas.abierto) ?? cuentas.meses.at(-1);
-  const elegido = mes ?? hoyOprimero;
-  form = { id, quien: quien ?? (recuerdo.lee('quien') === 'b' ? 'b' : 'a') };
+function abreAporte({ id = null, nuevo, quien, mes, monto, moneda, dolar, deRapido = false } = {}) {
+  form = { id, quien: quien ?? este(), mesFijo: Boolean(mes), deRapido };
+  const elegido = mes ?? cuentas.sugerido(form.quien);
   form.moneda = moneda ?? monedaDe(form.quien, elegido);
-  form.nuevo = id ?? nuevoId();       // the same id on every try: a retry never counts twice
+  form.nuevo = id ?? nuevo ?? nuevoId();   // the same id on every try: a retry never counts twice
   $('hoja-titulo').textContent = id ? 'corregir un aporte' : 'anotar un aporte';
   $('guardar').textContent = id ? 'guardar cambio' : 'anotar';
   $('monto').value = monto ? numero(monto, 2) : '';
   $('cambio').value = numero(dolar ?? datos.viaje.dolar, 2);
-  pone($('mes'), cuentas.meses.map((m) => `<option value="${m}">${mesLargo(m)}</option>`).join(''));
+  pone($('mes'), opcionesMes(!id));
   $('mes').value = elegido;
   pintaAporte();
   $('hoja').showModal();
@@ -504,6 +668,7 @@ $('quien').onclick = (event) => {
   const q = event.target.closest('button')?.dataset.v;
   if (!q) return;
   form.quien = q;
+  if (!form.mesFijo) $('mes').value = cuentas.sugerido(q);
   if (!form.id && !$('monto').value) form.moneda = monedaDe(q, $('mes').value);
   pintaAporte();
 };
@@ -513,45 +678,24 @@ $('moneda').onclick = (event) => {
   form.moneda = moneda;
   pintaAporte();
 };
+$('mes').onchange = () => {
+  form.mesFijo = true;
+  equivale();
+};
 $('monto').oninput = equivale;
 $('cambio').oninput = equivale;
 
-$('aporte').onsubmit = async (event) => {
+$('aporte').onsubmit = (event) => {
   event.preventDefault();
-  if ($('guardar').disabled) return;
-  const monto = leerNumero($('monto').value);
-  const cambio = leerNumero($('cambio').value);
-  if (!(monto > 0)) {
-    aviso('escribí un monto mayor que cero.', true);
-    return $('monto').focus();
-  }
-  if (form.moneda === 'ARS' && !(cambio > 0)) {
-    aviso('escribí a cuánto está el dólar.', true);
-    return $('cambio').focus();
-  }
-  const antes = form.id && datos.aportes[form.id];
-  const aporte = { quien: form.quien, mes: $('mes').value, monto, moneda: form.moneda, ...(form.moneda === 'ARS' && { dolar: cambio }) };
-  const id = form.nuevo;
-  const button = $('guardar');
-  button.disabled = true;
-  button.classList.add('guardando');
-  enCola++;
-  let nuevos;
-  try {
-    ({ datos: nuevos } = await cola.then(() => llamar({ type: 'aporte', id, aporte })));
-  } catch (error) {
-    if (!alCaer(error)) aviso('no se guardó. revisá la conexión y tocá de nuevo.', true);
-    return;
-  } finally {
-    enCola--;
-    button.disabled = false;
-    button.classList.remove('guardando');
-  }
-  $('hoja').close();
-  // back to the pool first: the best part is seeing the water go up
-  await arriba();
-  recibe(nuevos);
-  toast(`${nombre(aporte.quien)}: ${usd(nuevos.aportes[id].usd)} en ${nombreMes(aporte.mes)}.`, { type: 'aporte', id, aporte: antes ? sinUsd(antes) : null });
+  anota(enHoja(), {
+    boton: $('guardar'),
+    avisa: aviso,
+    campo: { monto: $('monto'), dolar: $('cambio') },
+    alEntrar() {
+      if (form.deRapido) vaciaRapido();
+      $('hoja').close();
+    },
+  });
 };
 
 for (const button of document.querySelectorAll('[data-cerrar]')) button.onclick = () => button.closest('dialog').close();
@@ -623,6 +767,8 @@ $('soy').onclick = (event) => {
   const q = event.target.closest('button')?.dataset.v;
   if (!q) return;
   recuerdo.guarda('quien', q);
+  rapido.quien = q;
+  pintaRapido();
   $('presentacion').close();
   escena.festeja(q);
 };

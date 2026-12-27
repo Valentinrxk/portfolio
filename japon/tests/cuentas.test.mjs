@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crearCuentas, enCompras, leerNumero, mesesEntre, sumarMes } from '../public/js/cuentas.js';
+import { crearCuentas, enCompras, leerNumero, mesesEntre, sumarInicial, sumarMes } from '../public/js/cuentas.js';
 
 // The old page's formulas, as they were: S trip, G people, PL plan, AP contributions.
 function viejas({ S, G, PL, AP }, hoy) {
@@ -61,4 +61,26 @@ test('months cross the year', () => {
   assert.equal(sumarMes('2030-12', 1), '2031-01');
   assert.equal(sumarMes('2030-01', -1), '2029-12');
   assert.deepEqual(mesesEntre('2030-11', '2031-01'), ['2030-11', '2030-12', '2031-01'], 'the month of the trip counts');
+});
+
+test('the form offers the first open month that person has not logged', () => {
+  const viaje = { inicio: '2030-01', viaje: '2030-04', pasaje: 10, resto: 5, dolar: 1 };
+  const personas = { a: { inicial: 0, compras: 0 }, b: { inicial: 0, compras: 0 } };
+  const de = (quien, ...meses) => meses.map((mes) => ({ quien, mes, usd: 5 }));
+  const sugerido = (aportes, hoy, quien = 'a') => crearCuentas({ viaje, personas, plan: { a: {}, b: {} }, aportes: { ...aportes } }, hoy).sugerido(quien);
+  assert.equal(sugerido([], '2029-11'), '2030-01', 'before the plan starts');
+  assert.equal(sugerido([], '2030-02'), '2030-02', 'past months are not offered');
+  assert.equal(sugerido(de('a', '2030-01', '2030-03'), '2030-01'), '2030-02');
+  assert.equal(sugerido(de('a', '2030-01'), '2030-01', 'b'), '2030-01', 'each person has their own');
+  assert.equal(sugerido(de('a', '2030-03', '2030-04'), '2030-03'), '2030-03', 'all logged: the current one');
+  assert.equal(sugerido([], '2031-01'), '2030-04', 'the plan is over: the last one');
+});
+
+test('savings they already had add up in dollars, to the cent', () => {
+  assert.equal(sumarInicial(100, { monto: 50, moneda: 'USD' }), 150);
+  assert.equal(sumarInicial(100, { monto: 50, moneda: 'USD', dolar: 1000 }), 150, 'the rate is only for pesos');
+  assert.equal(sumarInicial(0.1, { monto: 0.2, moneda: 'USD' }), 0.3);
+  assert.equal(sumarInicial(10, { monto: 1000, moneda: 'ARS', dolar: 300 }), 13.33);
+  assert.equal(sumarInicial(13.33, { monto: -3.33, moneda: 'USD' }), 10, 'undo takes it back');
+  assert.equal(sumarInicial(2, { monto: -5, moneda: 'USD' }), 0, 'never below zero');
 });

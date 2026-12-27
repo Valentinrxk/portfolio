@@ -1,12 +1,15 @@
 // The onsen: a pit cut open in the snow. The water level is the savings.
-import { monoA, monoB } from './monos.js';
+import { brazoEn, cabezaDe, cuerpo, encimaDelCuerpo, manoAbraza } from './monos.js';
 import { azar } from './pelaje.js';
 
 const FONDO = 548;            // water at zero
 const LLENO = 388;            // water at the goal, up to the shoulders
 const SUELO = 556;            // where they sit
-const X = { a: 452, b: 748 };
+const X = { a: 447, b: 753 };
 const PERIODO = 120;
+// where each one goes for the hug: how far, how much the body and the head lean, and the room the heads need
+const ABRAZO = { a: { dx: 77, cuerpo: 2, cabeza: 6, corre: -8, baja: 0 }, b: { dx: -78, cuerpo: -2, cabeza: -7, corre: 17, baja: 7 } };
+const CUELLO = -175;
 
 const n = (v) => Math.round(v * 10) / 10;
 
@@ -52,7 +55,7 @@ const gotas = (quien, x) =>
     .join('')}</g>`;
 
 const tabla = (id, texto) =>
-  `<g id="${id}" class="tabla"><path class="tabla-sombra" d="M549-11L600-22L653-11V25H549Z"/><path class="tabla-cara" d="M548-13L600-25L652-13V21H548Z"/><path class="tabla-filo" d="M548-13L600-25L652-13"/><text x="600" y="11">${texto}</text></g>`;
+  `<g id="${id}" class="tabla"><g transform="translate(3 -24)"><path class="tabla-sombra" d="M549-11L600-22L653-11V25H549Z"/><path class="tabla-cara" d="M548-13L600-25L652-13V21H548Z"/><path class="tabla-filo" d="M548-13L600-25L652-13"/><text x="600" y="11">${texto}</text></g></g>`;
 
 const vapor = (x, y, i) => `<path class="vapor v${i}" d="M${x} ${y}c-22-26 16-40 2-70s-26-34-4-66c-8 34 24 44 26 70s-24 40-6 66c-6 8-14 8-18 0Z"/>`;
 
@@ -68,6 +71,9 @@ const petalos = () => {
 
 const avion = `<g class="avion"><g class="avion-forma"><path class="estela" d="M-26 1H-420M-22 6H-330"/><path class="avion-cuerpo" d="M58 0C54-7 42-9 30-9H-20L-38-25H-47L-39-4C-41 0-38 5-30 6H36C48 6 56 5 58 0Z"/><path class="avion-ala" d="M16 0L-14 24H-25L-9 0Z"/><path class="avion-luz" d="M38-5h7M24-4h.1M16-4h.1M8-4h.1M0-4h.1"/></g></g>`;
 
+/** A layer of one of them. They move together because they share the place. */
+const parte = (q, dentro, clase = 'de-cuerpo') => `<g class="mono mono-${q}"><g class="lugar ${clase}" data-q="${q}"><g class="salto">${dentro}</g></g></g>`;
+
 const svg = () => `
 <g class="cielo">
 <circle class="sol" cx="826" cy="172" r="104"/>
@@ -79,33 +85,39 @@ ${avion}
 </g>
 <path class="pozo" d="M262 326H938V600H262Z"/>
 <path class="borde-atras" d="M262 336V320Q300 306 352 313T470 309T590 314T716 308T838 313Q890 312 938 316V350Q870 338 800 333T640 330T480 334T340 330T262 336Z"/><path class="suelo-filo" d="M296 314Q322 309 352 313T470 309T590 314T716 308T838 313"/>
-<g class="vapores">${vapor(350, 322, 0)}${vapor(606, 300, 1)}${vapor(880, 322, 2)}</g>
+<g class="vapores">${vapor(350, 322, 0)}${vapor(606, 300, 1)}${vapor(880, 322, 2)}<g class="vapor-abrazo">${vapor(500, 330, 3)}${vapor(700, 330, 4)}</g></g>
 <path class="poste" d="M592 300Q600 295 608 300V566H592Z"/><path class="poste-luz" d="M592 300Q596 297 599 297V566H592Z"/><path class="poste-nudo" d="M591 352h18M591 446h18M591 530h18"/>
 <g class="ola-atras"><path class="agua-fondo" d="${ola(5)}V300H${-PERIODO}Z"/></g>
 <path class="suelo" d="M-300 344C-120 322 30 330 150 324S266 318 284 332C300 344 306 372 300 412S288 508 304 560S400 596 600 596S880 590 896 560S906 454 900 412S900 344 918 331S1010 322 1090 328S1330 322 1500 344V640H-300Z"/>
 <path class="suelo-filo" d="M-300 344C-120 322 30 330 150 324S266 318 284 332M918 331C936 318 1010 322 1090 328S1330 322 1500 344"/>
 <path class="suelo-hondo" d="M-300 420C-120 396 90 404 190 428S250 560 330 590S500 604 600 604S820 604 880 588S960 452 1020 426S1300 398 1500 420V640H-300Z"/>
 ${piedra(361, 240, 356, 52, 34, true)}
-<g transform="translate(${X.b} ${SUELO})">${monoB()}</g>
-<g transform="translate(${X.a} ${SUELO})">${monoA()}</g>
+${tabla('tabla-pasajes', 'pasajes')}${tabla('tabla-viaje', 'japón')}
+<g class="monos">
+${parte('a', '<g class="brazo-detras"></g>')}${parte('b', '<g class="brazo-detras"></g>')}
+${parte('b', `<g class="cuerpo">${cuerpo('b')}</g>`)}${parte('a', `<g class="cuerpo">${cuerpo('a')}</g>`)}
+${parte('b', '<g class="cuerpo"><g class="brazos"></g></g>')}${parte('a', '<g class="cuerpo"><g class="brazos"></g></g>')}
+${parte('b', `<g class="mano-abraza">${manoAbraza.b}</g><g class="cuerpo">${encimaDelCuerpo('b')}</g>`)}${parte('a', `<g class="mano-abraza">${manoAbraza.a}</g><g class="cuerpo">${encimaDelCuerpo('a')}</g>`)}
+${parte('b', cabezaDe('b'), 'de-cabeza')}${parte('a', cabezaDe('a'), 'de-cabeza')}
+</g>
 <clipPath id="pozo-forma"><path d="M284 300H918C900 344 900 372 900 412S914 508 896 560S800 598 600 598S320 590 304 560S306 454 300 412S300 344 284 332Z"/></clipPath>
 <g clip-path="url(#pozo-forma)"><g class="nivel">
 <g class="ola-frente"><path class="agua" d="${ola(5, 6)}V300H${-PERIODO}Z"/><path class="agua-filo" d="${ola(5, 6)}"/></g>
-${anillos(X.a, 82)}${anillos(X.b, 70)}
+<g class="va-a">${anillos(X.a, 82)}</g><g class="va-b">${anillos(X.b, 70)}</g>
+<g class="ondas">${'<path d="M450 12A150 13 0 0 0 750 12"/>'.repeat(3)}</g>
 <g class="agua-brillo"><path d="M560 44h34M604 44h10M690 78h44M350 70h30M470 96h26M820 40h22"/></g>
 </g></g>
 ${piedra(301, 322, 564, 62, 32)}${piedra(311, 884, 564, 60, 32)}${piedra(321, 296, 498, 40, 46)}${piedra(331, 908, 500, 40, 44)}
 ${piedra(341, 908, 430, 44, 40)}${piedra(351, 290, 430, 40, 40)}${piedra(371, 920, 362, 56, 38, true)}${piedra(381, 986, 342, 40, 24, true)}${piedra(391, 278, 384, 40, 27)}
 ${piedra(401, 398, 580, 50, 20)}${piedra(411, 492, 585, 48, 17)}${piedra(421, 588, 585, 54, 18)}${piedra(431, 690, 585, 50, 18)}${piedra(441, 794, 580, 54, 20)}
 <g class="nivel">${gotas('a', X.a)}${gotas('b', X.b)}</g>
-${tabla('tabla-pasajes', 'pasajes')}${tabla('tabla-viaje', 'japón')}
 <g class="petalos">${petalos()}</g>`;
 
 export function crearEscena(el) {
   el.innerHTML = svg();
   // on wide screens the pool moves over, to leave the sky for the number
-  const ancho = matchMedia('(min-width: 1000px)');
-  const encuadra = () => el.setAttribute('viewBox', `${ancho.matches ? -80 : 0} 0 1200 620`);
+  const ancho = matchMedia('(min-width: 1160px)');
+  const encuadra = () => el.setAttribute('viewBox', `${ancho.matches ? -150 : 0} 0 1200 620`);
   encuadra();
   ancho.addEventListener('change', encuadra);
 
@@ -113,25 +125,115 @@ export function crearEscena(el) {
   const timers = new Map();
 
   /** A class for a while. Asking again starts it over. */
-  function estado(target, clase, ms) {
-    clearTimeout(timers.get(target.id + clase));
-    target.classList.remove(clase);
-    void target.getBoundingClientRect();
-    target.classList.add(clase);
-    timers.set(target.id + clase, setTimeout(() => target.classList.remove(clase), ms));
+  function estado(nombre, targets, clase, ms) {
+    clearTimeout(timers.get(nombre + clase));
+    for (const target of targets) target.classList.remove(clase);
+    void el.getBoundingClientRect();
+    for (const target of targets) target.classList.add(clase);
+    timers.set(nombre + clase, setTimeout(() => targets.forEach((target) => target.classList.remove(clase)), ms));
   }
-  const mono = (q) => el.querySelector(`#mono-${q}`);
+  const partes = { a: [...el.querySelectorAll('.mono-a')], b: [...el.querySelectorAll('.mono-b')] };
   const altura = (parte) => FONDO - (FONDO - LLENO) * Math.max(0, Math.min(1, parte));
 
   // now and then they blink, each at their own time
   (function parpadeo(q) {
     setTimeout(() => {
-      if (!document.hidden) estado(mono(q), 'pestanea', 170);
+      if (!document.hidden) estado(q, partes[q], 'pestanea', 170);
       parpadeo(Math.random() < 0.5 ? 'a' : 'b');
     }, 1400 + Math.random() * 2600);
   })('a');
 
+  /* ——— The hug ——— */
+
+  const lugares = [...el.querySelectorAll('.lugar')];
+  const pieza = (q, clase) => partes[q].map((x) => x.querySelector(clase)).find(Boolean);
+  const frente = { a: pieza('a', '.brazos'), b: pieza('b', '.brazos') };
+  const detras = { a: pieza('a', '.brazo-detras'), b: pieza('b', '.brazo-detras') };
+  const manos = { a: pieza('a', '.mano-abraza'), b: pieza('b', '.mano-abraza') };
+  const estelas = { a: el.querySelector('.va-a'), b: el.querySelector('.va-b') };
+  let dibujado = null;
+
+  /** Both of them at a moment of the hug: `p` 0 at rest, 1 together. `aire` is the shared breath. */
+  function pose(p, aire = 0) {
+    for (const lugar of lugares) {
+      const { q } = lugar.dataset;
+      const { dx, cuerpo: inclina, cabeza, corre, baja } = ABRAZO[q];
+      const sube = -5 * Math.sin(Math.PI * Math.min(1, Math.max(0, p)));
+      let d = `translate(${n(X[q] + dx * p)} ${n(SUELO + sube)}) rotate(${(inclina * p).toFixed(2)}) scale(1 ${(1 + aire * 0.014).toFixed(4)})`;
+      if (lugar.classList.contains('de-cabeza')) d += ` translate(${n(corre * p)} ${n(baja * p)}) rotate(${(cabeza * p).toFixed(2)} 0 ${CUELLO})`;
+      lugar.setAttribute('transform', d);
+    }
+    if (dibujado !== null && Math.abs(p - dibujado) < 0.0015) return;
+    dibujado = p;
+    for (const q of ['a', 'b']) {
+      // the inner arm goes behind the other's back once it is stretched out, before they touch
+      const pasa = p > 0.42;
+      const dentro = brazoEn(q, 'dentro', p, pasa && p > 0.6);
+      frente[q].innerHTML = (pasa ? '' : dentro) + brazoEn(q, 'fuera', p);
+      detras[q].innerHTML = pasa ? dentro : '';
+      const agarra = Math.min(1, Math.max(0, (p - 0.76) / 0.2));
+      manos[q].setAttribute('opacity', agarra ? 1 : 0);
+      const [x, y] = q === 'a' ? [-98, -58] : [96, -140];
+      manos[q].setAttribute('transform', `translate(${x} ${y}) scale(${agarra.toFixed(2)}) translate(${-x} ${-y})`);
+      estelas[q].setAttribute('transform', `translate(${n(ABRAZO[q].dx * p)} 0)`);
+    }
+  }
+  pose(0);
+
+  let hasta = 0;                       // until when they stay together
+  let p = 0;
+  let v = 0;
+  let cuadro = 0;
+  let antes = 0;
+
+  function mueve(ahora) {
+    // a spring, so more savings on the way in or out never make it jump
+    const dt = Math.min(0.032, (ahora - antes) / 1000);
+    antes = ahora;
+    const meta = ahora < hasta ? 1 : 0;
+    const fuerza = meta ? 6.2 : 5;
+    v += (fuerza * fuerza * (meta - p) - 2 * 0.8 * fuerza * v) * dt;
+    p += v * dt;
+    if (!meta && p < 0.004 && Math.abs(v) < 0.02) {
+      p = v = cuadro = 0;
+      pose(0);
+      return;
+    }
+    el.classList.toggle('abrazo', p > (meta ? 0.45 : 0.6));
+    if (!meta) el.classList.remove('abrazando');
+    pose(p, Math.sin(ahora / 620) * Math.min(1, Math.max(0, p)));
+    cuadro = requestAnimationFrame(mueve);
+  }
+
+  /** Without motion: the picture fades from one pose to the other. */
+  function funde(junta) {
+    const foto = el.querySelector('.monos').cloneNode(true);
+    for (const x of foto.querySelectorAll('[id]')) x.removeAttribute('id');
+    el.querySelector('.monos').after(foto);
+    el.classList.toggle('abrazo', junta);
+    pose(junta ? 1 : 0);
+    foto.animate([{ opacity: 1 }, { opacity: 0 }], 450).finished.finally(() => foto.remove());
+  }
+
+  function abraza(ms = 3100) {
+    const ahora = performance.now();
+    const ya = ahora < hasta;
+    hasta = Math.max(hasta, ahora + ms);
+    for (const x of [...partes.a, ...partes.b]) x.classList.remove('feliz');
+    if (quieto.matches) {
+      if (!ya) funde(true);
+      clearTimeout(timers.get('suelta'));
+      timers.set('suelta', setTimeout(() => funde(false), hasta - ahora));
+      return;
+    }
+    el.classList.add('abrazando');
+    if (cuadro) return;
+    antes = ahora;
+    cuadro = requestAnimationFrame(mueve);
+  }
+
   return {
+    abraza,
     /** `parte` and `pasajes` go from 0 to 1 of the whole goal. */
     pinta({ parte, pasajes, conPasajes, conViaje }) {
       const y = altura(parte);
@@ -143,16 +245,16 @@ export function crearEscena(el) {
       el.classList.toggle('con-pasajes', conPasajes);
       el.classList.toggle('con-viaje', conViaje);
     },
-    /** Someone put money in: their monkey is happy about it. */
+    /** Hello from one of them. */
     festeja(quien, ms = 2600) {
-      estado(mono(quien), 'feliz', ms);
-      if (!quieto.matches) estado(el.querySelector(`#gotas-${quien}`), 'salpica', 1100);
+      if (cuadro) return;
+      estado(quien, partes[quien], 'feliz', ms);
+      if (!quieto.matches) estado(`gotas-${quien}`, [el.querySelector(`#gotas-${quien}`)], 'salpica', 1100);
     },
-    /** The two milestones. Also used to peek at them before they happen. */
+    /** The two milestones, with a longer hug. Also used to peek at them before they happen. */
     hito(cual, ms = 7000) {
-      estado(el, `hito-${cual}`, ms);
-      this.festeja('a', ms - 800);
-      setTimeout(() => this.festeja('b', ms - 1100), 220);
+      estado('escena', [el], `hito-${cual}`, ms);
+      abraza(ms - 1300);
     },
   };
 }

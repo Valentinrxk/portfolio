@@ -1,5 +1,6 @@
 // The calculations, with no page around them.
-// datos: { viaje, personas: { a, b }, plan: { a, b }, aportes }. Months are 'YYYY-MM', so they compare as text.
+// datos: { viaje, personas: { a, b }, plan: { a, b }, aportes, grupo? }. Months are 'YYYY-MM', so they compare as text.
+// A newcomer gets the same shape with only themselves in it. The figures of the group come added up from the server.
 
 const MAX_MESES = 60;
 const PASO_EXTRA = 10;
@@ -34,7 +35,9 @@ export function leerNumero(text) {
   return clean === '' ? NaN : Number(clean);
 }
 
-export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
+export function crearCuentas({ viaje, personas, plan, aportes, grupo }, hoy) {
+  // what the rest of the trip costs each one can depend on how many they are
+  const resto = grupo?.resto ?? viaje.resto;
   const meses = mesesEntre(viaje.inicio, viaje.viaje);
   const lista = Object.entries(aportes)
     .map(([id, aporte]) => ({ ...aporte, id }))
@@ -51,7 +54,7 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
   const sugerido = (quien) => libres(quien)[0] ?? meses.find(abierto) ?? meses.at(-1);
 
   function meta(quien) {
-    return viaje.pasaje + viaje.resto + (personas[quien]?.compras || 0);
+    return viaje.pasaje + resto + (personas[quien]?.compras || 0);
   }
 
   /** Where someone stands, and where they get to with `extra` dollars more each free month. */
@@ -108,7 +111,7 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
     const llegan = (con) => lista.reduce((sum, q) => sum + persona(q, con ? (extra[q] ?? extra) : 0).fin, 0);
     const fin = Math.round(llegan(true));
     const ya = Math.round(lista.reduce((sum, q) => sum + persona(q).ya, 0));
-    const costo = Math.round(lista.length * (viaje.pasaje + viaje.resto));
+    const costo = Math.round(lista.length * (viaje.pasaje + resto));
     const queda = fin - costo;
     const hay = Math.max(0, queda);
     // what each one set aside comes first; the rest, in equal parts
@@ -133,5 +136,5 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
   /** Tickets are paid: with one fund, between the two; otherwise each with their own. */
   const hayPasajes = (a, b) => (viaje.modo === 'com' ? a + b >= 2 * viaje.pasaje : a >= viaje.pasaje && b >= viaje.pasaje);
 
-  return { meses, lista, previsto, aportado, abierto, libres, sugerido, persona, conExtra, porMes, reparto, pareceDeAntes, hayPasajes };
+  return { resto, meses, lista, previsto, aportado, abierto, libres, sugerido, persona, conExtra, porMes, reparto, pareceDeAntes, hayPasajes };
 }

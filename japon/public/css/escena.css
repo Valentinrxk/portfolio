@@ -110,6 +110,37 @@
 .polen { fill: #e9eaee; }
 .trazo-polen { stroke: #6c6d76; stroke-width: 2; stroke-linecap: round; }
 
+/* what the ones who join wear, in the colour they chose */
+.tela { fill: var(--tela); }
+.tela-sombra { fill: var(--tela-sombra); }
+.tela-raya { fill: none; stroke: var(--tela-luz); stroke-width: 5; stroke-linecap: round; }
+.tela-filo { fill: none; stroke: var(--tela-sombra); stroke-width: 3; stroke-linecap: round; }
+.tela-punto { fill: none; stroke: var(--tela-luz); stroke-width: 6; stroke-linecap: round; }
+.lente { fill: #fff; opacity: 0.12; }
+.armazon-borde { fill: none; stroke: var(--tela-sombra); stroke-width: 7.5; stroke-linecap: round; }
+.armazon { fill: none; stroke: var(--tela); stroke-width: 4.5; stroke-linecap: round; }
+.reflejo { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; opacity: 0.75; }
+.aro-mono { fill: none; stroke: #e3b341; stroke-width: 4.5; stroke-linecap: round; }
+.aro-luz { fill: none; stroke: #f8dd93; stroke-width: 2; stroke-linecap: round; }
+.yema { fill: #f6d77a; }
+.yema-sombra { fill: #c9962f; opacity: 0.75; }
+.de-verde { --tela: #2f9160; --tela-sombra: #1d6844; --tela-luz: #a8dcbf; }
+.de-mostaza { --tela: #e3a51f; --tela-sombra: #ae7708; --tela-luz: #fbe2a4; }
+.de-violeta { --tela: #7f57c9; --tela-sombra: #573797; --tela-luz: #d3c0f4; }
+.de-rosa { --tela: #e06a9f; --tela-sombra: #ab3f73; --tela-luz: #fbd0e2; }
+.de-petroleo { --tela: #1f8b95; --tela-sombra: #11626b; --tela-luz: #a3dadd; }
+
+/* alone and dry, to be looked at up close */
+.a-solas { --mojado: 400px; }
+
+/* and their fur, all of them colours a macaque can have. `plata` is the one of the owners */
+.pelo-canela { --f0: #4d3b35; --f1: #6d564b; --f2: #8e7365; --f3: #ae9282; --f4: #cdb6a7; --f5: #ebddd2; }
+.pelo-miel { --f0: #5e5140; --f1: #80705a; --f2: #a39276; --f3: #c2b192; --f4: #dccfb3; --f5: #f3ecd9; }
+.pelo-humo { --f0: #2c2d34; --f1: #41424a; --f2: #595a63; --f3: #747580; --f4: #94959f; --f5: #bdbec6; }
+[data-theme='dark'] .pelo-canela { --f0: #3d2f2a; --f1: #5a463d; --f2: #7b6356; --f3: #9e8373; --f4: #c0a897; --f5: #e2d2c5; }
+[data-theme='dark'] .pelo-miel { --f0: #4a4032; --f1: #6b5d49; --f2: #8f7f65; --f3: #b1a081; --f4: #d1c3a4; --f5: #ece3cd; }
+[data-theme='dark'] .pelo-humo { --f0: #26272d; --f1: #393a41; --f2: #50515a; --f3: #6b6c76; --f4: #8b8c96; --f5: #b3b4bd; }
+
 /* faces: open, blink, happy */
 .ojo-feliz, .boca-feliz { display: none; }
 .pestanea .ojo { transform: scaleY(0.12); }
@@ -161,6 +192,10 @@
   .mono-b .cabeza-mueve { animation-name: ladea; animation-duration: 3.7s; }
   @keyframes cabecea { from { transform: rotate(-0.6deg); } to { transform: translateY(-4px) rotate(1.2deg); } }
   @keyframes ladea { from { transform: rotate(1deg); } to { transform: translateY(-3.5px) rotate(-1.8deg); } }
+  .mono-c .cuerpo { animation-duration: 4.1s; }
+  .mono-c .cabeza-mueve { animation-name: ladea; animation-duration: 4.1s; }
+  .mono-d .cuerpo { animation-duration: 3.4s; }
+  .mono-d .cabeza-mueve { animation-duration: 3.4s; }
   .cola { transform-origin: -76px -33px; animation: cola 3.4s ease-in-out infinite alternate; }
   .cola-2 { animation-duration: 2.7s; }
   @keyframes cola { from { transform: rotate(-3deg); } to { transform: rotate(5deg); } }
@@ -276,6 +311,12 @@
   --f4: var(--c-f4);
   --f5: var(--c-f5);
 }
+.c .pelo-canela { --f0: #54251c; --f1: #7e3d28; --f2: #a95c3a; --f3: #cd8257; --f4: #e8ab7f; --f5: #fbdcbd; }
+.c .pelo-miel { --f0: #6d4a20; --f1: #99702f; --f2: #c39745; --f3: #e0b962; --f4: #f3d88f; --f5: #fff3cd; }
+.c .pelo-humo { --f0: #2f1f2c; --f1: #48313d; --f2: #654751; --f3: #856269; --f4: #a98588; --f5: #d3b3b0; }
+[data-theme='dark'] .c .pelo-canela { --f0: #43202a; --f1: #683640; --f2: #935248; --f3: #ba765a; --f4: #db9f7c; --f5: #f6d3b4; }
+[data-theme='dark'] .c .pelo-miel { --f0: #523a35; --f1: #7a5b42; --f2: #a58153; --f3: #c9a56c; --f4: #e6c891; --f5: #fcebc6; }
+[data-theme='dark'] .c .pelo-humo { --f0: #271c34; --f1: #3c2c46; --f2: #574159; --f3: #76596d; --f4: #9b7b86; --f5: #c8aaad; }
 .c .poste-luz { fill: var(--c-poste-luz); }
 .c .tabla text { fill: #232327; }
 .con-viaje .c #tabla-viaje text, .con-pasajes .c #tabla-pasajes text, .hito-viaje .c #tabla-viaje text { fill: #a80500; }

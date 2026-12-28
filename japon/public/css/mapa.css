@@ -82,7 +82,7 @@
 .mapa-fuji > span { padding: 2px 7px 3px; font-size: 0.875rem; font-weight: 400; }
 
 /* the two of them, on a pin that rides the line */
-.mapa-monos { position: absolute; left: 0; top: 0; width: 58px; height: 36px; pointer-events: none; transition: opacity 0.2s; }
+.mapa-monos { position: absolute; left: 0; top: 0; width: var(--ancho, 58px); height: 36px; pointer-events: none; transition: opacity 0.2s; }
 .mapa-monos.fuera { opacity: 0; }
 .mapa-monos > div { position: relative; display: flex; justify-content: center; align-items: center; height: 36px; border-radius: 18px; background: var(--papel); box-shadow: var(--papel-sombra); }
 .mapa-monos::before { content: ''; position: absolute; left: var(--cola, 29px); bottom: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px; background: var(--papel); box-shadow: 0 0 0 1px rgba(35, 35, 39, 0.16); transform: rotate(45deg); }

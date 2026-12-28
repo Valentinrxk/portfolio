@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/css/estilo.css" />
     <link rel="stylesheet" href="/css/escena.css" />
     <link rel="stylesheet" href="/css/mapa.css" />
+    <link rel="stylesheet" href="/css/grupo.css" />
     <script type="module" src="/js/app.js"></script>
   </head>
   <body data-estado="cargando">
@@ -38,6 +39,7 @@
               <button class="boton fuerte">entrar</button>
             </div>
           </form>
+          <div id="hola" class="hola" hidden></div>
           <p class="grande" id="grande" aria-live="off">usd …</p>
           <p class="bajada" id="bajada" role="status">buscando lo que llevan juntado.</p>
           <button id="reintentar" class="boton" type="button" hidden>probar de nuevo</button>
@@ -75,7 +77,7 @@
 
       <section class="con-datos ruta" id="ruta" aria-labelledby="ruta-titulo" hidden>
         <h2 id="ruta-titulo">por dónde vamos</h2>
-        <p class="ayuda">toquen un lugar o un tren y los monos los llevan.</p>
+        <p class="ayuda" id="ruta-ayuda">toquen un lugar o un tren y los monos los llevan.</p>
         <div class="ruta-cuerpo" id="ruta-cuerpo">
           <div class="ruta-lado" id="ruta-lado">
             <div class="mapa" id="mapa" role="group" aria-label="mapa del viaje">
@@ -115,31 +117,21 @@
 
       <section class="con-datos">
         <div class="cabecera">
-          <h2>cada uno</h2>
+          <h2 id="gente-titulo">cada uno</h2>
           <div class="segmentos" id="modo" role="group" aria-label="cómo ahorran">
             <button type="button" data-v="sep">cada uno lo suyo</button><button type="button" data-v="com">fondo común</button>
           </div>
         </div>
         <div class="dos" id="gente"></div>
         <p class="veredicto" id="veredicto"></p>
+        <div class="sumados" id="sumados" hidden></div>
       </section>
 
       <section class="con-datos">
         <h2>¿y si ponemos más?</h2>
-        <p class="ayuda">muevan una barra para probar qué pasa si ponen más en cada mes que falta. es solo una prueba: nada cambia hasta que lo guarden.</p>
+        <p class="ayuda" id="extra-ayuda">muevan una barra para probar qué pasa si ponen más en cada mes que falta. es solo una prueba: nada cambia hasta que lo guarden.</p>
         <div class="placa mas">
-          <div class="barras">
-            <article class="a">
-              <label><span id="extra-a-texto"></span><input type="range" id="extra-a" min="0" max="300" step="10" value="0" /></label>
-              <div class="comparo" id="comparo-a"></div>
-              <div class="suma" id="suma-a"></div>
-            </article>
-            <article class="b">
-              <label><span id="extra-b-texto"></span><input type="range" id="extra-b" min="0" max="300" step="10" value="0" /></label>
-              <div class="comparo" id="comparo-b"></div>
-              <div class="suma" id="suma-b"></div>
-            </article>
-          </div>
+          <div class="barras" id="barras"></div>
           <div class="suma junta" id="suma-com"></div>
           <p class="oculto" id="resultado" role="status"></p>
           <div class="acciones">
@@ -151,17 +143,23 @@
 
       <section class="con-datos">
         <h2>mes a mes</h2>
-        <p class="ayuda">toquen un mes para cambiar lo previsto o corregir un aporte. la barra llena es lo que ya pusieron y la clara, lo previsto.</p>
+        <p class="ayuda" id="meses-ayuda">toquen un mes para cambiar lo previsto o corregir un aporte. la barra llena es lo que ya pusieron y la clara, lo previsto.</p>
         <div id="meses"></div>
       </section>
 
       <section class="con-datos">
-        <h2>metas y datos</h2>
-        <p class="ayuda">los montos del viaje son estimados y por persona. al cambiar uno se recalcula todo para los dos.</p>
+        <h2 id="metas-titulo">metas y datos</h2>
+        <p class="ayuda" id="metas-ayuda">los montos del viaje son estimados y por persona. al cambiar uno se recalcula todo para los dos.</p>
         <div class="placa campos" id="metas"></div>
+        <div class="acciones sumar">
+          <button id="invitar" class="boton" type="button" hidden>sumar a alguien al viaje</button>
+          <button id="cambiar-mono" class="boton" type="button" hidden>cambiar mi mono</button>
+        </div>
         <button id="salir" class="boton callado" type="button">salir en este dispositivo</button>
       </section>
     </main>
+
+    <section id="llegada" class="llegada" aria-label="sumarte al viaje" hidden></section>
 
     <dialog id="hoja" class="hoja" aria-labelledby="hoja-titulo">
       <form id="aporte" autocomplete="off" novalidate>
@@ -189,10 +187,7 @@
       <form id="previsto" autocomplete="off" novalidate>
         <h3 id="detalle-titulo"></h3>
         <div id="anotados"></div>
-        <div class="fila">
-          <label class="ancho"><span id="prev-a-texto"></span><input id="prev-a" inputmode="decimal" /></label>
-          <label class="ancho"><span id="prev-b-texto"></span><input id="prev-b" inputmode="decimal" /></label>
-        </div>
+        <div class="fila" id="previstos"></div>
         <label class="tilde"><input type="checkbox" id="siguientes" />usar lo mismo en los meses que siguen</label>
         <div class="acciones">
           <button class="boton fuerte">guardar lo previsto</button>
@@ -226,6 +221,23 @@
       <h3 id="presentacion-titulo">¿quién usa este dispositivo?</h3>
       <p class="ayuda">así, cuando anotes, ya queda elegido.</p>
       <div class="quienes" id="soy" role="group" aria-labelledby="presentacion-titulo"></div>
+    </dialog>
+
+    <dialog id="hoja-invitar" class="hoja" aria-labelledby="invitar-titulo">
+      <h3 id="invitar-titulo" tabindex="-1"></h3>
+      <div id="invitar-cuerpo"></div>
+    </dialog>
+
+    <dialog id="hoja-mono" class="hoja" aria-labelledby="mono-titulo">
+      <form id="mono" novalidate>
+        <h3 id="mono-titulo" tabindex="-1">cambiar mi mono</h3>
+        <div id="mono-taller"></div>
+        <p class="aviso" id="mono-aviso" role="status"></p>
+        <div class="acciones">
+          <button class="boton fuerte" id="mono-guardar">guardar</button>
+          <button class="boton suave" type="button" data-cerrar>cancelar</button>
+        </div>
+      </form>
     </dialog>
 
     <div id="toast" class="toast"><p role="status" aria-live="polite"></p><button class="boton suave" type="button" hidden>deshacer</button></div>

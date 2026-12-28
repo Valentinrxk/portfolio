@@ -1,3 +1,5 @@
+import { LUGARES } from './grupo.js';
+
 const ID = /^[a-f0-9]{16}$/;
 const MES = /^\d{4}-(0[1-9]|1[0-2])$/;
 const FECHA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
@@ -13,6 +15,8 @@ const MAX_MOVIDOS = 50;
 export class InvalidError extends Error {}
 /** The request is fine, but what it talks about is not there any more. */
 export class GoneError extends Error {}
+/** It exists, and it is not theirs to do. */
+export class ForbiddenError extends Error {}
 
 const fail = (message) => {
   throw new InvalidError(message);
@@ -30,11 +34,31 @@ const nombre = (value, at) => {
   return text && text.length <= 24 ? text : fail(`${at} must have 1 to 24 characters`);
 };
 
-const quien = unaDe(PERSONAS);
+/** Whose something is: always one of `propios`, those the session can write for. */
+const quien = (propios) => (value, at) => {
+  if (propios !== PERSONAS && [...PERSONAS, ...LUGARES].includes(value) && !propios.includes(value)) throw new ForbiddenError('Not yours to change');
+  return unaDe(propios)(value, at);
+};
 const moneda = unaDe(['USD', 'ARS']);
 
 const PERSONA = { nombre, inicial: monto, compras: monto };
+// how a newcomer drew their monkey. Red and blue are taken, by the headband and the flower of the owners
+export const MONO = {
+  pelo: ['plata', 'canela', 'miel', 'humo'],
+  ojos: ['simples', 'pestanas', 'dormilones'],
+  lleva: ['bufanda', 'anteojos', 'panuelo', 'lazo', 'aros', 'flor'],
+  color: ['verde', 'mostaza', 'violeta', 'rosa', 'petroleo'],
+};
+const MONO_REGLAS = Object.fromEntries(Object.entries(MONO).map(([parte, valores]) => [parte, unaDe(valores)]));
+const mono = (value, at) => completo(MONO_REGLAS, [], value, at);
 const VIAJE = { inicio: mes, viaje: mes, limite: mes, modo: unaDe(['sep', 'com']), pasaje: positivo, resto: monto, dolar: positivo };
+// what the rest costs when they are more than two, if it is not the same. Null takes it out
+const opcional = (value, at) => (value === null ? null : monto(value, at));
+const VIAJE_GRUPO = { resto3: opcional, resto4: opcional };
+const sinNulos = (value) => {
+  for (const name of Object.keys(value)) if (value[name] === null) delete value[name];
+  return value;
+};
 
 const pasos = (from, to) => (to.slice(0, 4) - from.slice(0, 4)) * 12 + (to.slice(5) - from.slice(5));
 
@@ -69,10 +93,10 @@ function plan(raw, at) {
 const centavos = (n) => Math.round(n * 100) / 100;
 
 /** Whose money, how much and in what currency. */
-function plata(raw) {
+function plata(raw, propios = PERSONAS) {
   if (!isObject(raw)) fail('aporte must be an object');
   const out = {
-    quien: quien(raw.quien, 'aporte.quien'),
+    quien: quien(propios)(raw.quien, 'aporte.quien'),
     monto: positivo(raw.monto, 'aporte.monto'),
     moneda: moneda(raw.moneda, 'aporte.moneda'),
   };
@@ -82,8 +106,8 @@ function plata(raw) {
   return out;
 }
 
-function aporte(raw, viaje, creado) {
-  const out = { ...plata(raw), mes: mes(raw.mes, 'aporte.mes') };
+function aporte(raw, viaje, creado, propios) {
+  const out = { ...plata(raw, propios), mes: mes(raw.mes, 'aporte.mes') };
   if (out.mes < viaje.inicio || out.mes > viaje.viaje) fail('aporte.mes is out of the plan');
   if (raw.creado !== undefined && !(typeof raw.creado === 'string' && FECHA.test(raw.creado))) fail('aporte.creado must be an ISO date');
   out.creado = creado ?? raw.creado ?? new Date().toISOString();
@@ -217,7 +241,15 @@ const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentin
 /** The whole document, for the first load. */
 export function parseDatos(raw) {
   if (!isObject(raw)) fail('datos must be an object');
-  const viaje = fechas(campos(VIAJE, raw.viaje, 'viaje', true));
+  // whoever joined comes in by their link, never in a file. Better to stop than to lose them without a word
+  if (raw.invitados !== undefined) fail('datos.invitados cannot be loaded');
+  if (!isObject(raw.viaje)) fail('viaje must be an object');
+  const { resto3, resto4, ...viajeBase } = raw.viaje;
+  const viaje = fechas({
+    ...campos(VIAJE, viajeBase, 'viaje', true),
+    ...(resto3 !== undefined && { resto3: monto(resto3, 'viaje.resto3') }),
+    ...(resto4 !== undefined && { resto4: monto(resto4, 'viaje.resto4') }),
+  });
   const aportes = raw.aportes ?? {};
   if (!isObject(aportes) || Object.keys(aportes).length > MAX_APORTES) fail('aportes must be an object');
   const cada = (fn) => Object.fromEntries(PERSONAS.map((q) => [q, fn(q)]));
@@ -237,11 +269,15 @@ function saca(datos, { quien: q, usd, antes, despues }) {
   persona.inicial = persona.inicial === despues ? antes : Math.max(0, centavos(persona.inicial - usd));
 }
 
-/** Each operation is checked on arrival and gives back how it changes the document. */
+const REF = /^[a-f0-9]{8}$/;
+const lugar = (value) => unaDe(LUGARES)(value, 'lugar');
+
+/** Each operation is checked on arrival and gives back how it changes the document. `propios`: who the session can write for. */
 const OPS = {
-  aporte(body) {
+  aporte(body, propios) {
     const key = id(body.id);
     if (body.aporte === undefined) fail('aporte is missing');
+    if (body.aporte !== null) plata(body.aporte, propios);
     return (datos) => {
       // it is in the starting balance now: whoever still had it on screen cannot count it twice
       if (datos.movidos?.[key]) throw new GoneError('That contribution was moved');
@@ -250,7 +286,7 @@ const OPS = {
         return;
       }
       if (!datos.aportes[key] && Object.keys(datos.aportes).length >= MAX_APORTES) fail('too many contributions');
-      datos.aportes[key] = aporte(body.aporte, datos.viaje, datos.aportes[key]?.creado);
+      datos.aportes[key] = aporte(body.aporte, datos.viaje, datos.aportes[key]?.creado, propios);
     };
   },
 
@@ -258,9 +294,9 @@ const OPS = {
    * A contribution that was really savings from before: out of its month and into the starting balance.
    * `aporte` brings edited values. A retry finds it moved already and leaves the same result.
    */
-  mover(body) {
+  mover(body, propios) {
     const key = id(body.id);
-    const editado = body.aporte === undefined ? null : plata(body.aporte);
+    const editado = body.aporte === undefined ? null : plata(body.aporte, propios);
     return (datos) => {
       const previo = datos.movidos?.[key];
       const original = previo?.aporte ?? datos.aportes[key];
@@ -338,27 +374,86 @@ const OPS = {
     };
   },
 
-  plan(body) {
+  plan(body, propios) {
     if (!isObject(body.meses) || !Object.keys(body.meses).length) fail('meses must name someone');
-    const nuevos = Object.entries(body.meses).map(([q, value]) => [quien(q, 'meses'), plan(value, `meses.${q}`)]);
+    const nuevos = Object.entries(body.meses).map(([q, value]) => [quien(propios)(q, 'meses'), plan(value, `meses.${q}`)]);
     return (datos) => {
       for (const [q, value] of nuevos) Object.assign(datos.plan[q], value);
     };
   },
 
-  persona(body) {
-    const q = quien(body.quien, 'quien');
-    const nuevos = campos(PERSONA, body.campos, 'campos');
+  persona(body, propios) {
+    const q = quien(propios)(body.quien, 'quien');
+    const nuevos = campos(propios === PERSONAS ? PERSONA : { ...PERSONA, mono }, body.campos, 'campos');
     return (datos) => void Object.assign(datos.personas[q], nuevos);
   },
 
   viaje(body) {
-    const nuevos = campos(VIAJE, body.campos, 'campos');
-    return (datos) => void fechas(Object.assign(datos.viaje, nuevos));
+    const nuevos = campos({ ...VIAJE, ...VIAJE_GRUPO }, body.campos, 'campos');
+    return (datos) => void fechas(sinNulos(Object.assign(datos.viaje, nuevos)));
+  },
+
+  /**
+   * A place for someone new, or with `lugar` a new link for whoever has it: the old one and its sessions stop working.
+   * `llave` comes from the server: { ref, hash }. Gives back the place.
+   */
+  invitar(body, _, llave) {
+    const pedido = body.lugar === undefined ? null : lugar(body.lugar);
+    return (datos) => {
+      if (pedido) {
+        const actual = datos.invitados?.[pedido];
+        if (!actual || actual.ref !== body.ref) throw new GoneError('That place changed');
+        actual.hash = llave.hash;
+        return pedido;
+      }
+      const libre = LUGARES.find((q) => !datos.invitados?.[q]);
+      if (!libre) throw new GoneError('There is no place left');
+      datos.invitados = { ...datos.invitados, [libre]: { ref: llave.ref, hash: llave.hash } };
+      return libre;
+    };
+  },
+
+  /** Takes someone out with all that is theirs, or cancels an invitation. `dentro` says which of the two was meant. */
+  sacar(body) {
+    const q = lugar(body.lugar);
+    if (typeof body.ref !== 'string' || !REF.test(body.ref)) fail('ref is missing');
+    if (typeof body.dentro !== 'boolean') fail('dentro must be true or false');
+    return (datos) => {
+      const actual = datos.invitados?.[q];
+      if (!actual) return;
+      if (actual.ref !== body.ref || Boolean(actual.persona) !== body.dentro) throw new GoneError('That place changed');
+      delete datos.invitados[q];
+      if (!Object.keys(datos.invitados).length) delete datos.invitados;
+    };
   },
 };
+// what a newcomer can do once they are in, always on their own things
+const OPS_INVITADO = ['aporte', 'mover', 'devolver', 'plan', 'persona'];
 
-export function parseOp(body) {
+/** An operation of the owners. */
+export function parseOp(body, llave) {
+  if (body.type === 'unirse') throw new ForbiddenError('Not for the owners');
   if (typeof body.type !== 'string' || !Object.hasOwn(OPS, body.type)) fail('Unknown type');
-  return OPS[body.type](body);
+  return OPS[body.type](body, PERSONAS, llave);
+}
+
+/** An operation of the newcomer in that place. */
+export function parseOpInvitado(body, q) {
+  if (!OPS_INVITADO.includes(body.type)) throw new ForbiddenError('Not yours to change');
+  return OPS[body.type](body, [q]);
+}
+
+/** Coming in, with everything said on the way. The plan starts this month. A retry finds them in already. */
+export function parseUnirse(body) {
+  const persona = campos({ ...PERSONA, mono }, { nombre: body.nombre, inicial: body.inicial, compras: 0, mono: body.mono }, 'unirse', true);
+  const { v, c } = isObject(body.porMes) ? body.porMes : fail('porMes must be an object');
+  const porMes = { v: monto(v, 'porMes.v'), c: moneda(c, 'porMes.c') };
+  return ({ viaje }, lugarSuyo) => {
+    if (lugarSuyo.persona) return;
+    const mesDeHoy = hoy().slice(0, 7);
+    const desde = mesDeHoy < viaje.inicio ? viaje.inicio : mesDeHoy > viaje.viaje ? viaje.viaje : mesDeHoy;
+    const [anio, m] = desde.split('-').map(Number);
+    const meses = Array.from({ length: Math.min(MAX_MESES, pasos(desde, viaje.viaje) + 1) }, (_, i) => new Date(Date.UTC(anio, m - 1 + i)).toISOString().slice(0, 7));
+    Object.assign(lugarSuyo, { persona: { ...persona, desde }, plan: Object.fromEntries(meses.map((mes) => [mes, { ...porMes }])), aportes: {} });
+  };
 }

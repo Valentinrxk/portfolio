@@ -2,8 +2,12 @@ import { llamar, nuevoId } from './api.js';
 import { PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
 import { siguiente } from './festejo.js';
+import { cuantos, enFila } from './grupo.js';
+import { crearLlegada } from './llegada.js';
 import { crearMapa } from './mapa.js';
+import { cabezaDe, crearFigura } from './monos.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
+import { crearTaller } from './taller.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
@@ -29,6 +33,7 @@ const REFRESCO = 120_000;
 
 let datos = null;
 let cuentas = null;
+let yo = null;                         // the place of whoever is reading, if they are not one of the owners
 let extra = { a: 0, b: 0 };
 let form = { quien: 'a', moneda: 'USD', id: null };   // the full sheet
 const rapido = { quien: null, moneda: 'USD', mes: null, nuevo: null };   // the short form of the hero
@@ -43,13 +48,25 @@ let dia = null;                        // the day of what is on screen
 const recuerdo = {
   lee(key) { try { return localStorage.getItem(`japon.${key}`); } catch { return null; } },
   guarda(key, value) { try { localStorage.setItem(`japon.${key}`, value); } catch { /* only for this visit */ } },
+  borra(key) { try { localStorage.removeItem(`japon.${key}`); } catch { /* nothing to forget */ } },
 };
 
 /* ——— Small helpers ——— */
 
-const nombre = (q) => datos.personas[q].nombre;
+const nombre = (q) => (datos.personas[q] ?? datos.grupo.otros[q]).nombre;
 const comun = () => datos.viaje.modo === 'com';
-const cada = (fn) => ({ a: fn('a'), b: fn('b') });
+/** Whose savings are on this page: the two owners', or only the reader's own. */
+const mios = () => (yo ? [yo] : PERSONAS);
+const cada = (fn) => Object.fromEntries(mios().map((q) => [q, fn(q)]));
+/** How many are going, and if someone joined the two of them. */
+const somos = () => datos.grupo?.gente ?? 2;
+const enGrupo = () => somos() > 2;
+/** Whoever joined, in the order they sit: [{ q, mono }]. */
+const sumados = () => ['c', 'd'].map((q) => ({ q, mono: q === yo ? datos.personas[yo].mono : datos.grupo?.otros[q]?.mono })).filter((x) => x.mono);
+const dosNombres = () => enFila(PERSONAS.map(nombre));
+/** The class with the colour of each one. */
+const tono = (q) => (PERSONAS.includes(q) ? q : `tono-${sumados().find((x) => x.q === q).mono.color}`);
+const alSaldo = (q) => (yo ? 'a tu saldo inicial' : `al saldo inicial de ${nombre(q)}`);
 
 /** A line that tells how a form is going. */
 const avisaEn = (id) => (text, mal = false) => {
@@ -72,12 +89,17 @@ function pone(el, html) {
 
 // the same monkeys of the scene, seen up close
 const cara = (q) =>
-  `<svg class="cara" viewBox="${q === 'a' ? '-130 -352 236 212' : '-114 -342 236 212'}" aria-hidden="true"><use href="#mono-${q}-cabeza"/></svg>`;
+  `<svg class="cara" viewBox="${{ a: '-130 -352 236 212', b: '-114 -342 236 212' }[q] ?? '-122 -354 244 226'}" aria-hidden="true">${porLlegar.includes(q) ? sueltaDe(q) : `<use href="#mono-${q}-cabeza"/>`}</svg>`;
+// whoever is still on the way has no figure in the scene to copy: theirs is drawn apart
+function sueltaDe(q) {
+  const i = sumados().findIndex((x) => x.q === q);
+  return cabezaDe(crearFigura({ id: `suelta-${q}`, lado: i ? 'izq' : 'der', mono: sumados()[i].mono }));
+}
 
 const recorrido = crearMapa({ pone, cara, quieto });
 
 const botones = (elegido) =>
-  PERSONAS.map((q) => `<button type="button" id="${elegido === undefined ? 'soy' : 'es'}-${q}" class="${q}" data-v="${q}"${elegido === undefined ? '' : ` aria-pressed="${q === elegido}"`}>${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join('');
+  mios().map((q) => `<button type="button" id="${elegido === undefined ? 'soy' : 'es'}-${q}" class="${tono(q)}" data-v="${q}"${elegido === undefined ? '' : ` aria-pressed="${q === elegido}"`}>${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join('');
 
 let toastTimer;
 let deshacer = null;
@@ -117,6 +139,9 @@ function estado(name) {
 
 /** New data on screen. The first time it just shows; after that, new savings get a hug. `callado`: it was an edit or an undo. */
 function recibe(nuevos, callado = false) {
+  if (nuevos?.pendiente) return recibeInvitado(nuevos);
+  // they came in from another device meanwhile
+  if (llegada.abierta || document.body.dataset.estado === 'invitado') terminaLlegada();
   const antes = datos;
   if (nuevos && antes && JSON.stringify(nuevos) === JSON.stringify(antes) && dia === diaDe(new Date())) return;
   datos = nuevos;
@@ -128,6 +153,8 @@ function recibe(nuevos, callado = false) {
     return;
   }
   const hoy = mesDe(new Date());
+  arma();
+  nuevosAca();
   if (yaEntro()) vaciaRapido();
   cuentas = { ...crearCuentas(datos, hoy), hoy };
   estado('listo');
@@ -138,9 +165,11 @@ function recibe(nuevos, callado = false) {
   // money that only moved from a month to the starting balance is not new
   const sube = (q) => datos.personas[q].inicial - antes.personas[q].inicial
     - movidos.reduce((sum, [id, x]) => sum + (x.quien === q && !antes.movidos?.[id] ? x.usd : 0), 0) > 0.005;
-  if (antes && !callado && (suman.length || PERSONAS.some(sube))) escena.abraza();
-  revisaHitos();
-  if (!recuerdo.lee('quien') && !$('presentacion').open) {
+  const subeElGrupo = enGrupo() && antes?.grupo?.gente === somos() && datos.grupo.ya > antes.grupo.ya;
+  if (antes && !callado && (suman.length || mios().some(sube) || subeElGrupo)) escena.abraza();
+  if (porLlegar.length) saluda();
+  else revisaHitos();
+  if (!yo && !recuerdo.lee('quien') && !$('presentacion').open) {
     pone($('soy'), botones());
     $('presentacion').showModal();
   }
@@ -149,6 +178,12 @@ function recibe(nuevos, callado = false) {
 const alCaer = (error) => {
   if (error.status !== 401) return false;
   datos = null;
+  invitado = null;
+  porLlegar = [];
+  retenido = null;
+  if (llegada.abierta || document.body.dataset.estado === 'invitado') terminaLlegada();
+  escena.grupo([]);
+  lineaDeEntrada();
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   festeja({ tipo: 'sale' });
   alTerminar = null;
@@ -170,23 +205,233 @@ async function carga() {
     $('reintentar').hidden = false;
   }
 }
-$('reintentar').onclick = () => {
+const otraVez = () => {
   estado('cargando');
   $('bajada').textContent = 'probando de nuevo.';
   carga();
 };
+$('reintentar').onclick = otraVez;
+
+/* ——— Who is reading ——— */
+
+/** The parts of the page that depend on whose it is. Only a change of hands builds them again. */
+let armada;
+function arma() {
+  yo = datos.yo ?? null;
+  const son = mios().join();
+  if (armada === son) return;
+  armada = son;
+  extra = cada(() => 0);
+  rapido.quien = null;
+  document.body.classList.toggle('solo', Boolean(yo));
+  $('barras').innerHTML = mios().map((q) => `<article class="${tono(q)}">
+<label><span id="extra-${q}-texto"></span><input type="range" id="extra-${q}" min="0" max="300" step="10" value="0" /></label>
+<div class="comparo" id="comparo-${q}"></div>
+<div class="suma" id="suma-${q}"></div></article>`).join('');
+  $('previstos').innerHTML = mios().map((q) => `<label class="ancho"><span id="prev-${q}-texto"></span><input id="prev-${q}" inputmode="decimal" /></label>`).join('');
+  for (const q of mios()) {
+    $(`extra-${q}`).oninput = (event) => {
+      extra[q] = Number(event.target.value);
+      masExtra();
+    };
+    $(`extra-${q}`).onchange = cuentaExtra;
+  }
+  $('modo').hidden = Boolean(yo);
+  $('rapido-quien').hidden = Boolean(yo);
+  $('cambiar-mono').hidden = !yo;
+  if (!yo) return;
+  recuerdo.guarda('invitado', 'si');
+  // what is only for the owners is not in this page at all
+  for (const id of ['recordatorios', 'para-ahora', 'hoja-recordatorio']) $(id)?.remove();
+  $('ruta-ayuda').textContent = 'tocá un lugar o un tren y los monos te llevan.';
+  $('gente-titulo').textContent = 'lo tuyo';
+  $('extra-ayuda').textContent = 'mové la barra para probar qué pasa si ponés más en cada mes que falta. es solo una prueba: nada cambia hasta que lo guardes.';
+  $('meses-ayuda').textContent = 'tocá un mes para cambiar lo previsto o corregir un aporte. la barra llena es lo que ya pusiste y la clara, lo previsto.';
+  $('metas-titulo').textContent = 'tus datos';
+  $('salir').insertAdjacentHTML('beforebegin', '<p class="ayuda">para entrar desde otro dispositivo, abrí ahí el link de tu invitación.</p>');
+}
+
+/* ——— Someone new ——— */
+
+let porLlegar = [];                    // who still has to walk to the pool on this screen
+let retenido = null;                   // the total as it was, until the new one is in the water
+let saludando = false;
+const conocidos = () => { try { return JSON.parse(recuerdo.lee('conocidos')); } catch { return null; } };
+
+/** Finds who this device has not seen yet. Whoever comes in from a second device of their own knows the others already. */
+function nuevosAca() {
+  const refs = sumados().filter(({ q }) => q !== yo).map(({ q }) => [q, datos.grupo.otros[q].ref]);
+  const vistos = conocidos() ?? (yo ? refs.map(([, ref]) => ref) : []);
+  porLlegar = [...porLlegar.filter((q) => q === yo || refs.some(([x]) => x === q)), ...refs.filter(([q, ref]) => !vistos.includes(ref) && !porLlegar.includes(q)).map(([q]) => q)];
+  if (refs.length || conocidos()) recuerdo.guarda('conocidos', JSON.stringify(refs.map(([, ref]) => ref)));
+  recuerdo.guarda('gente', somos());
+}
+const enLaPileta = () => sumados().filter(({ q }) => !porLlegar.includes(q));
+const seVe = () => {
+  const { top, bottom } = $('escena').getBoundingClientRect();
+  return !document.hidden && bottom > 120 && top < innerHeight - 120;
+};
+
+/** Each one walks up, jumps in and gets the hug. If the pool is out of sight, they are simply there. */
+async function saluda() {
+  if (saludando || document.querySelector('dialog[open]')) return;
+  saludando = true;
+  while (datos && porLlegar.length) {
+    const q = porLlegar.shift();
+    const propio = q === yo;
+    if (propio || seVe()) {
+      await espera(propio ? 500 : 900);
+      if (!datos) break;
+      escena.grupo(enLaPileta());
+      await escena.llega(q);
+    } else escena.grupo(enLaPileta());
+    if (!datos) break;
+    retenido = null;
+    pinta();
+    const cuantosVan = porLlegar.length ? '' : ` ahora son ${cuantos(somos())}.`;
+    trasElAbrazo(`${propio ? `ya estás adentro, ${nombre(q)}` : `llegó ${nombre(q)}`}.${cuantosVan}`);
+    if (porLlegar.length) await espera(4600);
+  }
+  retenido = null;
+  saludando = false;
+  if (datos) revisaHitos();
+}
+$('presentacion').addEventListener('close', () => datos && porLlegar.length && saluda());
+
+/* ——— The way in ——— */
+
+let invitado = null;                   // what someone who has not joined yet may see
+const llegada = crearLlegada({
+  el: $('llegada'), pone, quieto,
+  vista: () => invitado,
+  hoy: () => mesDe(new Date()),
+  invitan: () => enFila(Object.values(invitado.grupo.otros).map((x) => x.nombre)),
+  memoria: { lee: () => recuerdo.lee('borrador'), guarda: (x) => recuerdo.guarda('borrador', x), borra: () => recuerdo.borra('borrador') },
+  atras: () => { llegada.cierra(); hola(); },
+  async entra(op) {
+    let nuevos;
+    try {
+      nuevos = await escribe(op);
+    } catch (error) {
+      if (alCaer(error)) return;
+      throw error;
+    }
+    const { ya } = invitado.grupo;
+    terminaLlegada();
+    recuerdo.guarda('conocidos', JSON.stringify(Object.values(nuevos.grupo.otros).map((x) => x.ref).filter(Boolean)));
+    // the pool as it was: it moves when they get in
+    porLlegar = [nuevos.yo];
+    retenido = ya;
+    mostrado = ya;
+    scrollTo({ top: 0, behavior: 'instant' });
+    recibe(nuevos, true);
+    if (!quieto.matches) $('arriba').animate([{ opacity: 0 }, { opacity: 1 }], 500);
+  },
+});
+
+function terminaLlegada() {
+  llegada.cierra();
+  $('hola').hidden = true;
+  recuerdo.borra('borrador');
+  invitado = null;
+}
+
+function recibeInvitado(nuevos) {
+  invitado = nuevos;
+  datos = null;
+  recuerdo.guarda('invitado', 'si');
+  if (llegada.abierta) return;
+  hola();
+  if (llegada.empezada) abreLlegada();
+}
+function abreLlegada() {
+  estado('llegando');
+  llegada.abre();
+}
+/** Who invites and what this is, over the pool as it is today. */
+function hola() {
+  estado('invitado');
+  const { grupo, viaje } = invitado;
+  const otros = ['c', 'd'].filter((q) => grupo.otros[q]).map((q) => ({ q, mono: grupo.otros[q].mono }));
+  escena.grupo(otros);
+  escena.pinta({ parte: grupo.ya / grupo.costo, pasajes: (grupo.gente * viaje.pasaje) / grupo.costo, conPasajes: false, conViaje: false });
+  const invitan = Object.values(grupo.otros).map((x) => x.nombre);
+  pone($('hola'), `<p class="hola-titulo">${seguro(enFila(invitan))} te invitan a japón.</p>
+<p>en esta pileta juntamos la plata del viaje, que es en ${mesLargo(viaje.viaje)}. armá tu mono, contá cuánto podés poner y metete: cuando se llene, nos vamos.</p>
+<button type="button" class="boton rojo" id="empezar">${llegada.empezada ? 'seguir donde quedé' : 'empezar'}</button>`);
+  $('hola').hidden = false;
+  $('empezar').onclick = abreLlegada;
+}
+
+/** What the door says, by who was here before. */
+function lineaDeEntrada() {
+  const deInvitado = recuerdo.lee('invitado') === 'si';
+  const n = Number(recuerdo.lee('gente'));
+  $('entrar-linea').textContent = deInvitado
+    ? 'este dispositivo no está adentro. pegá el link de tu invitación. si ya no anda, pedí uno nuevo a quien te invitó.'
+    : `es solo para nosotros ${n > 2 ? cuantos(n) : 'dos'}. poné la clave y este dispositivo queda adentro.`;
+  $('clave').placeholder = deInvitado ? 'link de la invitación' : 'clave';
+}
+
+const codigoDe = (texto) => texto.match(/#invitacion=([\w-]{43})(?![\w-])/)?.[1];
+/** Came by a link: the code leaves the address bar at once, and is traded for a session. */
+async function porLink() {
+  const codigo = codigoDe(location.hash);
+  if (!location.hash.startsWith('#invitacion')) return carga();
+  history.replaceState(null, '', location.pathname);
+  await entraCon(codigo ?? '');
+}
+async function entraCon(codigo) {
+  const reintenta = () => {
+    estado('error');
+    $('bajada').textContent = 'no se pudo abrir la invitación. fijate si tenés conexión.';
+    $('reintentar').hidden = false;
+    $('reintentar').onclick = () => {
+      $('reintentar').onclick = otraVez;
+      $('reintentar').hidden = true;
+      estado('cargando');
+      $('bajada').textContent = 'probando de nuevo.';
+      entraCon(codigo);
+    };
+  };
+  try {
+    const { datos: hay } = await llamar();
+    if (!hay?.yo) {
+      recibe(hay);
+      return toast('acá ya están adentro. esa invitación es para otra persona: mandale el link.');
+    }
+  } catch (error) {
+    if (error.status !== 401) return reintenta();
+  }
+  try {
+    await llamar({ type: 'sesion', invitacion: codigo });
+  } catch (error) {
+    if (error.status !== 401) return reintenta();
+    if (datos || invitado) return toast('ese link ya no sirve.');
+    recuerdo.guarda('invitado', 'si');
+    alCaer({ status: 401 });
+    $('entrar-linea').textContent = 'esa invitación ya no sirve. pedí una nueva a quien te la mandó y pegala acá.';
+    return;
+  }
+  if (yo) return location.reload();
+  await carga();
+}
+addEventListener('hashchange', () => location.hash.startsWith('#invitacion') && porLink());
 
 // one write after the other, so answers never arrive crossed
 let cola = Promise.resolve();
 let enCola = 0;
-/** `op` is a request, or a function that makes more than one. Gives back the new data. */
-function escribe(op) {
+/** `op` is a request, or a function that makes more than one. Gives back the whole answer. */
+function pide(op) {
   enCola++;
   const turno = cola.then(() => (typeof op === 'function' ? op() : llamar(op))).finally(() => enCola--);
   cola = turno.catch(() => {});
-  return turno.then((result) => result.datos);
+  return turno;
 }
+/** The same, when only the new data matter. */
+const escribe = (op) => pide(op).then((result) => result.datos);
 
+const CAMBIO = 'eso cambió desde otro dispositivo. acá está como quedó.';
 const YA_NO_ESTA = 'ese aporte ya no está ahí. lo cambiaron desde el otro dispositivo.';
 const RECORDATORIO_BORRADO = 'ese recordatorio ya no está. lo borraron desde el otro dispositivo.';
 /** Every change that is not new savings: edits, deletes and undos. */
@@ -195,7 +440,7 @@ async function guardar(op) {
   try {
     nuevos = await escribe(op);
   } catch (error) {
-    if (!alCaer(error)) toast(error.status === 409 ? (op.type === 'hecho' ? RECORDATORIO_BORRADO : YA_NO_ESTA) : error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
+    if (!alCaer(error)) toast(error.status === 409 ? ({ hecho: RECORDATORIO_BORRADO, sacar: CAMBIO }[op.type] ?? YA_NO_ESTA) : error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
     if (error.status === 409) carga();
     return false;
   }
@@ -231,10 +476,19 @@ function cuenta(hasta) {
 function resumen() {
   const c = cada((q) => cuentas.persona(q));
   const { viaje } = datos;
+  if (enGrupo()) {
+    const { gente, ya: suma, costo } = datos.grupo;
+    const ya = retenido ?? suma;
+    const pasajes = gente * viaje.pasaje;
+    return {
+      c, ya, meta: costo, pasajes, conPasajes: ya >= pasajes, conViaje: ya >= costo,
+      faltaPasajes: Math.max(0, pasajes - ya), faltaViaje: Math.max(0, costo - ya),
+    };
+  }
   const ya = c.a.ya + c.b.ya;
   const meta = c.a.meta + c.b.meta;
   return {
-    c, ya, meta,
+    c, ya, meta, pasajes: 2 * viaje.pasaje,
     conPasajes: cuentas.hayPasajes(c.a.ya, c.b.ya),
     conViaje: comun() ? ya >= meta : PERSONAS.every((q) => c[q].ya >= c[q].meta),
     faltaPasajes: comun() ? Math.max(0, 2 * viaje.pasaje - ya) : PERSONAS.reduce((sum, q) => sum + Math.max(0, viaje.pasaje - c[q].ya), 0),
@@ -248,12 +502,14 @@ function pinta() {
   cuenta(r.ya);
   $('bajada').textContent = r.conViaje
     ? `llegaron. ya tienen todo el viaje de ${mesLargo(viaje.viaje)}.`
-    : `de ${usd(r.meta)} para viajar los dos en ${mesLargo(viaje.viaje)}. cuando la pileta se llene, nos vamos.`;
-  escena.pinta({ parte: r.ya / r.meta, pasajes: (2 * viaje.pasaje) / r.meta, conPasajes: r.conPasajes, conViaje: r.conViaje });
+    : `de ${usd(r.meta)} para viajar los ${cuantos(somos())} en ${mesLargo(viaje.viaje)}. cuando la pileta se llene, nos vamos.`;
+  escena.grupo(enLaPileta());
+  nombraEscena();
+  escena.pinta({ parte: r.ya / r.meta, pasajes: r.pasajes / r.meta, conPasajes: r.conPasajes, conViaje: r.conViaje });
   pintaRapido();
   hitos(r);
-  recorrido(datos.recorrido);
-  agenda();
+  recorrido(datos.recorrido, [...PERSONAS, ...enLaPileta().map((x) => x.q)]);
+  if (!yo) agenda();
   gente(r);
   masExtra();
   meses(r);
@@ -261,34 +517,50 @@ function pinta() {
   if (mesAbierto) anotados();
 }
 
+function nombraEscena() {
+  $('escena').setAttribute('aria-label', sumados().length
+    ? `${enFila(['un mono con una vincha roja', 'una mona con una flor azul', ...sumados().map(({ q }) => (q === yo ? 'tu mono' : `el mono de ${nombre(q)}`))])}, en una pileta termal que se llena con el ahorro`
+    : 'un mono con una vincha roja y una mona con una flor azul, en una pileta termal que se llena con el ahorro');
+}
+
 /* ——— What is coming: each prize is on show before it is won ——— */
 
 function hitos(r) {
   const { viaje } = datos;
-  const cuando = (() => {
-    const pas = cuentas.meses.find((mes) => cuentas.hayPasajes(r.c.a.ac[mes], r.c.b.ac[mes]));
-    if (!pas) return 'con el plan de hoy todavía no llegan antes del viaje.';
-    return `con el plan de hoy los juntan en ${mesLargo(pas)}${pas > viaje.limite ? ', más tarde de lo que conviene' : ''}.`;
-  })();
-  const sobra = comun() ? r.c.a.sobra + r.c.b.sobra : Math.min(r.c.a.sobra, r.c.b.sobra);
+  const pas = yo ? r.c[yo].pas : cuentas.meses.find((mes) => cuentas.hayPasajes(r.c.a.ac[mes], r.c.b.ac[mes]));
+  const tarde = pas > viaje.limite ? ', más tarde de lo que conviene' : '';
+  const cuando = yo ? (pas ? `con tu plan juntás el tuyo en ${mesLargo(pas)}${tarde}.` : 'con tu plan de hoy todavía no llegás a juntar el tuyo.')
+    : enGrupo() ? `con el plan de hoy, ${seguro(dosNombres())} ${pas ? `juntan los suyos en ${mesLargo(pas)}${tarde}` : 'todavía no juntan los suyos antes del viaje'}.`
+      : pas ? `con el plan de hoy los juntan en ${mesLargo(pas)}${tarde}.` : 'con el plan de hoy todavía no llegan antes del viaje.';
+  const sobra = yo ? r.c[yo].sobra : comun() ? r.c.a.sobra + r.c.b.sobra : Math.min(r.c.a.sobra, r.c.b.sobra);
+  const alcanza = yo ? (sobra >= 0 ? 'con tu plan llegás a tiempo con lo tuyo.' : 'con tu plan de hoy todavía no llegás a lo tuyo.')
+    : enGrupo() ? `con el plan de hoy, ${seguro(dosNombres())} ${sobra >= 0 ? 'llegan a tiempo con lo suyo' : 'todavía no llegan a lo suyo'}.`
+      : sobra >= 0 ? 'con el plan de hoy llegan a tiempo.' : 'con el plan de hoy no alcanza todavía.';
+  const van = [...PERSONAS, ...sumados().map((x) => x.q)];
+  // more tickets, a bit smaller, so every name shows
+  const billetes = () => {
+    if (van.length === 2) return `${billete('b', 76, 4, 3)}${billete('a', 24, 72, -3)}`;
+    const [k, paso, corre] = van.length === 3 ? [0.84, 45, 22] : [0.78, 34, 17];
+    return `<g transform="scale(${k})">${[...van].reverse().map((q, i) => billete(q, 40 + (van.length - 1 - i) * corre, 6 + i * paso, 3 - i * (6 / (van.length - 1)))).join('')}</g>`;
+  };
   const billete = (q, x, y, giro) => `
 <g transform="translate(${x} ${y}) rotate(${giro})"><path class="billete" d="M12 0H288A12 12 0 0 1 300 12V44A9 9 0 0 0 300 62V98A12 12 0 0 1 288 110H12A12 12 0 0 1 0 98V62A9 9 0 0 0 0 44V12A12 12 0 0 1 12 0Z"/><path class="dibujo corte" d="M214 10V100"/>
 <g class="tinta-billete"><text x="22" y="82">eze</text><path class="dibujo" d="M78 73h44m-8-6 8 6-8 6"/><text x="136" y="82">tyo</text><text class="chico" x="22" y="32">${seguro(nombre(q))}</text><text class="chico" x="230" y="86">${viaje.viaje.slice(5)}/${viaje.viaje.slice(2, 4)}</text><circle class="sello" cx="256" cy="42" r="19"/><path class="sello" d="M247 42l7 7 12-13"/></g></g>`;
 
   pone($('hitos'), `
 <article class="placa hito ${r.conPasajes ? '' : 'pendiente'}">
-<svg viewBox="0 0 400 190" aria-hidden="true">${billete('b', 76, 4, 3)}${billete('a', 24, 72, -3)}</svg>
-<h3>los dos pasajes</h3>
+<svg viewBox="0 0 400 190" aria-hidden="true">${billetes()}</svg>
+<h3>los ${cuantos(somos())} pasajes</h3>
 <p>${r.conPasajes ? '<strong>ya están.</strong> el avión pasa por arriba de la pileta y los billetes tienen sus nombres.' : `<strong>faltan ${usd(r.faltaPasajes)}.</strong> ${cuando} ese día se imprimen con sus nombres y pasa el avión.`}</p>
 <button type="button" class="boton" id="ver-pasajes" data-hito="pasajes">${r.conPasajes ? 'verlo de nuevo' : 'espiar ese día'}</button></article>
 <article class="placa hito ${r.conViaje ? '' : 'pendiente'}">
 <svg viewBox="0 0 400 190" aria-hidden="true"><circle class="sol-chico" cx="200" cy="74" r="62"/><path class="monte-chico" d="M20 180C100 168 142 124 172 78Q178 70 186 73L193 69L200 73L207 69L214 73Q222 70 228 78C258 124 300 168 380 180Z"/><path class="dibujo" d="M150 108l12-3 9 14 13-16 14 20 13-18 13 15 10-14 16 4"/></svg>
 <h3>todo el viaje</h3>
-<p>${r.conViaje ? '<strong>la pileta está llena.</strong> todo queda de color hasta que viajen.' : `<strong>faltan ${usd(r.faltaViaje)}.</strong> ${sobra >= 0 ? 'con el plan de hoy llegan a tiempo.' : 'con el plan de hoy no alcanza todavía.'} ese día la pileta se llena y todo se pone de color, con fuegos artificiales.`}</p>
+<p>${r.conViaje ? '<strong>la pileta está llena.</strong> todo queda de color hasta que viajen.' : `<strong>faltan ${usd(r.faltaViaje)}.</strong> ${alcanza} ese día la pileta se llena y todo se pone de color, con fuegos artificiales.`}</p>
 <button type="button" class="boton" id="ver-viaje" data-hito="viaje">${r.conViaje ? 'verlo de nuevo' : 'espiar ese día'}</button></article>`);
 }
 
-/** Brings the two of them into view, moving the page as little as it takes. */
+/** Brings the pool into view, moving the page as little as it takes. */
 const arriba = () => {
   const { bottom, height } = $('escena').getBoundingClientRect();
   const top = Math.max(0, Math.round(bottom + scrollY - height * 0.2 - innerHeight));
@@ -314,7 +586,7 @@ async function muestraPasajes(espiar) {
   if (!espiar || escena.jugando) return;
   // peek: the water goes up to the mark and comes back
   const r = resumen();
-  const pasajes = (2 * datos.viaje.pasaje) / r.meta;
+  const pasajes = r.pasajes / r.meta;
   const hasta = Math.max(pasajes, r.ya / r.meta);
   escena.pinta({ parte: hasta, pasajes, conPasajes: r.conPasajes, conViaje: r.conViaje });
   clearTimeout(espiando);
@@ -353,7 +625,7 @@ function revisaHitos() {
     porFestejar = setTimeout(() => {
       recuerdo.guarda('hito.pasajes', 'si');
       muestraPasajes(false);
-      toast('ya tienen los dos pasajes.');
+      toast(`ya tienen los ${cuantos(somos())} pasajes.`);
     }, 1500);
   }
 }
@@ -571,29 +843,40 @@ $('rec-borrar').onclick = async () => {
 
 /* ——— Each one ——— */
 
+/** The others, for whoever joined. */
+const van = () => [...PERSONAS, ...sumados().map((x) => x.q)].filter((q) => q !== yo);
+
 function gente(r) {
   const { viaje } = datos;
+  // the same lines, told to whoever reads them
+  const di = yo ? ['te falta para el pasaje', 'juntás el pasaje', 'al viaje llegás con', 'no llegás con este plan'] : ['falta para el pasaje', 'junta el pasaje', 'al viaje llega con', 'no llega con este plan'];
   for (const button of $('modo').children) button.setAttribute('aria-pressed', button.dataset.v === viaje.modo);
-  pone($('gente'), PERSONAS.map((q) => {
+  pone($('gente'), mios().map((q) => {
     const k = r.c[q];
     const proximo = cuentas.libres(q)[0];
-    const pasaje = k.ya >= viaje.pasaje ? 'listo' : k.pas ? `${mesLargo(k.pas)}${k.pas > viaje.limite ? ', tarde' : ''}` : 'no llega con este plan';
+    const pasaje = k.ya >= viaje.pasaje ? 'listo' : k.pas ? `${mesLargo(k.pas)}${k.pas > viaje.limite ? ', tarde' : ''}` : di[3];
     const dif = Math.round(k.dif);
-    return `<article class="placa persona ${q}">
+    return `<article class="placa persona ${tono(q)}">
 <div class="persona-cabeza">${cara(q)}<h3>${seguro(nombre(q))}</h3></div>
 <p class="cifra">${usd(k.ya)} <small>de ${usd(k.meta)}</small></p>
 <div class="avance"><span data-vars="--p:${Math.min(100, (k.ya / k.meta) * 100)}"></span><i data-vars="--p:${Math.min(100, (viaje.pasaje / k.meta) * 100)}"></i><b data-vars="--p:${Math.min(92, (viaje.pasaje / k.meta) * 100)}">pasaje</b></div>
 <ul class="datos">
-<li><span>falta para el pasaje</span><strong>${k.ya >= viaje.pasaje ? 'ya está' : usd(viaje.pasaje - k.ya)}</strong></li>
-<li><span>junta el pasaje</span><strong>${pasaje}</strong></li>
+<li><span>${di[0]}</span><strong>${k.ya >= viaje.pasaje ? 'ya está' : usd(viaje.pasaje - k.ya)}</strong></li>
+<li><span>${di[1]}</span><strong>${pasaje}</strong></li>
 <li><span>próximo aporte</span><strong>${proximo ? `${nombreMes(proximo)}, ${usd(cuentas.previsto(q, proximo))}<small>${pesos(cuentas.previsto(q, proximo) * viaje.dolar)}</small>` : 'no quedan meses'}</strong></li>
 <li><span>contra lo previsto</span><strong>${dif ? `${usd(Math.abs(dif))} ${dif > 0 ? 'arriba' : 'abajo'}` : 'al día'}</strong></li>
-<li><span>al viaje llega con</span><strong>${usd(k.fin)}</strong></li></ul></article>`;
-  }).join(''));
+<li><span>${di[2]}</span><strong>${usd(k.fin)}</strong></li></ul></article>`;
+  }).join('') + (yo ? `<article class="placa van"><h3>van con vos</h3><ul>${van().map((q) => `<li>${cara(q)}<span>${seguro(nombre(q))}</span></li>`).join('')}</ul></article>` : ''));
+  tarjetas();
+  if (yo) {
+    const { sobra: n } = r.c[yo];
+    $('veredicto').textContent = `con tu plan de hoy ${n >= 0 ? `cubrís todo tu viaje y te sobran ${usd(n)}` : `te faltan ${usd(-n)} para cubrir tu viaje`}.`;
+    return;
+  }
   const total = r.c.a.sobra + r.c.b.sobra;
   const sobra = (n) => (n >= 0 ? `le sobran ${usd(n)}` : `le faltan ${usd(-n)}`);
   $('veredicto').textContent = comun()
-    ? `con el plan de hoy, entre los dos ${total >= 0 ? `llegan y sobran ${usd(total)}` : `faltan ${usd(-total)}`} para cubrir todo.`
+    ? `con el plan de hoy, ${enGrupo() ? `entre ${dosNombres()}` : 'entre los dos'} ${total >= 0 ? `llegan y sobran ${usd(total)}` : `faltan ${usd(-total)}`} para cubrir ${enGrupo() ? 'lo suyo' : 'todo'}.`
     : `con el plan de hoy, a ${nombre('a')} ${sobra(r.c.a.sobra)} y a ${nombre('b')} ${sobra(r.c.b.sobra)}.`;
 }
 $('modo').onclick = (event) => {
@@ -650,25 +933,30 @@ function porMes(q, cual, con) {
 function suma(q, r) {
   const junta = q === 'com';
   const n = (campo) => vivo(`suma.${q}.${campo}`, r[campo]);
-  const { pasaje, resto } = datos.viaje;
+  const { pasaje } = datos.viaje;
+  const { resto } = cuentas;
+  // told to them, to the two of them, or about one of them
+  const [llega, tiene, va, falta, queda, cubre, aparto] = junta
+    ? ['llegan', 'tienen', 'van', 'les faltan', 'les quedan', 'cubren', 'apartaron']
+    : yo ? ['llegás', 'tenés', 'vas', 'te faltan', 'te quedan', 'cubrís', 'apartaste'] : ['llega', 'tiene', 'va', 'le faltan', 'le quedan', 'cubre', 'apartó'];
   const fila = (texto, cifra, nota = '', clase = '') =>
     `<li class="${clase}"><span>${texto}${nota && `<small>${nota}</small>`}</span><strong>${cifra}</strong></li>`;
   const [a, b] = PERSONAS.map((p) => r.partes[p]);
   const cada = !junta ? '' : a === b ? `, ${usd(a)} cada uno` : `: ${seguro(nombre('a'))} ${usd(a)} y ${seguro(nombre('b'))} ${usd(b)}`;
   const filas = [
-    fila(junta ? 'llegan al viaje con' : 'llega al viaje con', n('fin'), `${r.ya ? `${n('ya')} que ya ${junta ? 'tienen' : 'tiene'} y ` : ''}${n('pone')} que ${junta ? 'van' : 'va'} a poner hasta el viaje`),
-    fila(junta ? 'el viaje de los dos cuesta' : 'el viaje cuesta', `− ${n('costo')}`, `${junta ? 'por persona, ' : ''}${usd(pasaje)} el pasaje y ${usd(resto)} alojamiento, trenes, comida y demás`),
+    fila(`${llega} al viaje con`, n('fin'), `${r.ya ? `${n('ya')} que ya ${tiene} y ` : ''}${n('pone')} que ${va} a poner hasta el viaje`),
+    fila(junta ? `el viaje de ${enGrupo() ? seguro(dosNombres()) : 'los dos'} cuesta` : 'el viaje cuesta', `− ${n('costo')}`, `${junta ? 'por persona, ' : ''}${usd(pasaje)} el pasaje y ${usd(resto)} alojamiento, trenes, comida y demás`),
     r.falta
-      ? fila(junta ? 'les faltan' : 'le faltan', n('falta'), '', 'queda falta')
-      : fila(junta ? 'les quedan' : 'le quedan', n('queda'), `para gastar en japón${cada}`, 'queda'),
+      ? fila(falta, n('falta'), '', 'queda falta')
+      : fila(queda, n('queda'), `para gastar en japón${cada}`, 'queda'),
   ];
   const notas = [];
   if (r.falta) {
-    notas.push(r.alcanza ? `con un extra de ${usd(r.alcanza)} por mes${junta ? ' cada uno' : ''} ${junta ? 'cubren' : 'cubre'} el viaje.` : 'ya no quedan meses para sumar.');
-    if (r.apartado) notas.push(`además ${junta ? 'apartaron' : 'apartó'} ${usd(r.apartado)} para compras, que tampoco están cubiertos.`);
+    notas.push(r.alcanza ? `con un extra de ${usd(r.alcanza)} por mes${junta ? ' cada uno' : ''} ${cubre} el viaje.` : 'ya no quedan meses para sumar.');
+    if (r.apartado) notas.push(`además ${aparto} ${usd(r.apartado)} para compras, que tampoco están cubiertos.`);
   } else {
-    if (r.faltaApartado) notas.push(`para los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas todavía faltan ${usd(r.faltaApartado)}.`);
-    else if (r.apartado) notas.push(`ahí ya están los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas.`);
+    if (r.faltaApartado) notas.push(`para los ${usd(r.apartado)} de compras que ${aparto} en las metas todavía faltan ${usd(r.faltaApartado)}.`);
+    else if (r.apartado) notas.push(`ahí ya están los ${usd(r.apartado)} de compras que ${aparto} en las metas.`);
   }
   return `<ul>${filas.join('')}</ul>${notas.map((x) => `<p>${x}</p>`).join('')}`;
 }
@@ -684,7 +972,7 @@ function pasajeAntes(quien, antes, ahora) {
 function masExtra() {
   const base = cada((q) => cuentas.persona(q));
   const con = cada((q) => cuentas.persona(q, extra[q]));
-  for (const q of PERSONAS) {
+  for (const q of mios()) {
     const range = $(`extra-${q}`);
     const libres = cuentas.libres(q).length;
     range.value = extra[q];
@@ -692,8 +980,8 @@ function masExtra() {
     range.style.setProperty('--v', (extra[q] / range.max) * 100);
     range.setAttribute('aria-valuetext', `${usd(extra[q])} más por mes`);
     pone($(`extra-${q}-texto`), `<b>${seguro(nombre(q))}</b> <span><strong>+ ${usd(extra[q])}</strong> por mes${extra[q] ? ` (${pesos(extra[q] * datos.viaje.dolar)})` : ''}</span>`);
-    const pasaje = comun() ? '' : pasajeAntes('junta el pasaje', base[q].pas, con[q].pas);
-    pone($(`comparo-${q}`), !libres ? '<p>ya no le quedan meses para poner.</p>' : `
+    const pasaje = comun() ? '' : pasajeAntes(yo ? 'juntás el pasaje' : 'junta el pasaje', base[q].pas, con[q].pas);
+    pone($(`comparo-${q}`), !libres ? `<p>ya no ${yo ? 'te' : 'le'} quedan meses para poner.</p>` : `
 <div><h4>hoy, según el plan</h4><ul>${porMes(q, 'hoy', 0)}</ul></div>
 <div class="con-extra"><h4>con el extra</h4>${extra[q]
     ? `<ul>${porMes(q, 'con', extra[q])}</ul>`
@@ -703,29 +991,23 @@ ${extra[q] ? `<p class="efecto">son ${vivo(`mas.${q}`, extra[q] * libres)} más 
   }
   if (comun()) {
     const cuandoHay = (k) => cuentas.meses.find((mes) => cuentas.hayPasajes(k.a.ac[mes], k.b.ac[mes]));
-    const pasajes = pasajeAntes('juntan los dos pasajes', cuandoHay(base), cuandoHay(con));
-    pone($('suma-com'), `<h3>entre los dos</h3>${suma('com', cuentas.reparto(PERSONAS, extra))}${pasajes && `<p>${pasajes}</p>`}`);
+    const pasajes = pasajeAntes(enGrupo() ? 'juntan sus dos pasajes' : 'juntan los dos pasajes', cuandoHay(base), cuandoHay(con));
+    pone($('suma-com'), `<h3>${enGrupo() ? `entre ${seguro(dosNombres())}` : 'entre los dos'}</h3>${suma('com', cuentas.reparto(PERSONAS, extra))}${pasajes && `<p>${pasajes}</p>`}`);
   } else pone($('suma-com'), '');
   mueveCifras();
-  $('usar').disabled = !PERSONAS.some((q) => extra[q] && cuentas.libres(q).length);
-  $('cero').disabled = !extra.a && !extra.b;
+  $('usar').disabled = !mios().some((q) => extra[q] && cuentas.libres(q).length);
+  $('cero').disabled = !mios().some((q) => extra[q]);
 }
 /** For screen readers, once the bar is let go: what changed, in one go. */
 function cuentaExtra() {
   const dice = (r, quien, llega, falta, queda) => `${quien} ${llega} al viaje con ${usd(r.fin)} y ${r.falta ? `${falta} ${usd(r.falta)}` : `${queda} ${usd(r.queda)}`}.`;
   $('resultado').textContent = comun()
-    ? dice(cuentas.reparto(PERSONAS, extra), 'entre los dos', 'llegan', 'les faltan', 'les quedan')
-    : PERSONAS.map((q) => dice(cuentas.reparto(q, extra[q]), nombre(q), 'llega', 'le faltan', 'le quedan')).join(' ');
-}
-for (const q of PERSONAS) {
-  $(`extra-${q}`).oninput = (event) => {
-    extra[q] = Number(event.target.value);
-    masExtra();
-  };
-  $(`extra-${q}`).onchange = cuentaExtra;
+    ? dice(cuentas.reparto(PERSONAS, extra), enGrupo() ? `entre ${dosNombres()}` : 'entre los dos', 'llegan', 'les faltan', 'les quedan')
+    : yo ? dice(cuentas.reparto(yo, extra[yo]), 'con ese extra', 'llegás', 'te faltan', 'te quedan')
+      : PERSONAS.map((q) => dice(cuentas.reparto(q, extra[q]), nombre(q), 'llega', 'le faltan', 'le quedan')).join(' ');
 }
 $('cero').onclick = () => {
-  extra = { a: 0, b: 0 };
+  extra = cada(() => 0);
   masExtra();
   cuentaExtra();
 };
@@ -736,7 +1018,7 @@ const planActual = (q, lista) => Object.fromEntries(lista.map((mes) => [mes, { .
 $('usar').onclick = async () => {
   const antes = {};
   const nuevo = {};
-  for (const q of PERSONAS) {
+  for (const q of mios()) {
     const libres = cuentas.libres(q);
     if (!extra[q] || !libres.length) continue;
     antes[q] = planActual(q, libres);
@@ -744,7 +1026,7 @@ $('usar').onclick = async () => {
   }
   $('usar').disabled = true;
   if (await guardar({ type: 'plan', meses: nuevo })) {
-    extra = { a: 0, b: 0 };
+    extra = cada(() => 0);
     toast('plan actualizado.', { type: 'plan', meses: antes });
   }
   if (datos) masExtra();
@@ -754,34 +1036,41 @@ $('usar').onclick = async () => {
 
 function meses(r) {
   const { viaje, personas } = datos;
-  const maximo = Math.max(1, ...cuentas.meses.flatMap((mes) => PERSONAS.flatMap((q) => [cuentas.previsto(q, mes), cuentas.aportado(q, mes)])));
-  const inicial = personas.a.inicial + personas.b.inicial;
+  const maximo = Math.max(1, ...cuentas.meses.flatMap((mes) => mios().flatMap((q) => [cuentas.previsto(q, mes), cuentas.aportado(q, mes)])));
+  const inicial = mios().reduce((sum, q) => sum + personas[q].inicial, 0);
+  const suma = (mes) => mios().reduce((sum, q) => sum + r.c[q].ac[mes], 0);
+  const hay = (mes) => (yo ? r.c[yo].ac[mes] >= viaje.pasaje : cuentas.hayPasajes(r.c.a.ac[mes], r.c.b.ac[mes]));
+  // with more people, these are only the figures of the two of them, and it has to say so
+  const quienes = enGrupo() && !yo ? `${seguro(dosNombres())} ` : '';
+  const [arrancan, terminan, conQue, yaTienen] = yo
+    ? ['arrancás', 'terminás', 'con el pasaje', 'acá ya tenés la plata del pasaje']
+    : [`${quienes}arrancan`, `${quienes}terminan`, quienes ? 'con sus pasajes' : 'con los pasajes', quienes ? `acá ${quienes}ya tienen la plata de sus pasajes` : 'acá ya tienen la plata de los dos pasajes'];
   const anios = Map.groupBy ? Map.groupBy(cuentas.meses, (mes) => mes.slice(0, 4)) : cuentas.meses.reduce((map, mes) => map.set(mes.slice(0, 4), [...(map.get(mes.slice(0, 4)) ?? []), mes]), new Map());
   if (!abiertos.size) abiertos.add((cuentas.meses.find(cuentas.abierto) ?? cuentas.meses.at(-1)).slice(0, 4));
 
   let conPasajes = false;
-  let html = inicial ? `<p class="arranque">arrancan con ${usd(inicial)}: ${PERSONAS.filter((q) => personas[q].inicial).map((q) => `${seguro(nombre(q))} ${usd(personas[q].inicial)}`).join(' y ')}.</p>` : '';
+  let html = inicial ? `<p class="arranque">${arrancan} con ${usd(inicial)}${yo ? '' : `: ${PERSONAS.filter((q) => personas[q].inicial).map((q) => `${seguro(nombre(q))} ${usd(personas[q].inicial)}`).join(' y ')}`}.</p>` : '';
   for (const [anio, lista] of anios) {
     let filas = '';
     let nota = '';
     for (const mes of lista) {
-      const celdas = PERSONAS.map((q) => {
+      const celdas = mios().map((q) => {
         const real = cuentas.aportado(q, mes);
         const prev = cuentas.previsto(q, mes);
         const texto = real ? `<b>${usd(real)}</b> <em>de ${numero(Math.round(prev))}</em>` : cuentas.abierto(mes) ? `${usd(prev)} <em>previsto</em>` : '<em>sin anotar</em>';
-        return `<span class="celda ${q}">${seguro(nombre(q))} ${texto}<i data-vars="--prev:${(prev / maximo) * 100};--real:${(real / maximo) * 100}"></i></span>`;
+        return `<span class="celda ${tono(q)}">${yo ? '' : `${seguro(nombre(q))} `}${texto}<i data-vars="--prev:${(prev / maximo) * 100};--real:${(real / maximo) * 100}"></i></span>`;
       }).join('');
-      filas += `<button type="button" class="mes" id="mes-${mes}" data-mes="${mes}"><b>${nombreMes(mes)}</b>${celdas}<span class="total">${usd(r.c.a.ac[mes] + r.c.b.ac[mes])}</span></button>`;
-      if (!conPasajes && cuentas.hayPasajes(r.c.a.ac[mes], r.c.b.ac[mes])) {
+      filas += `<button type="button" class="mes" id="mes-${mes}" data-mes="${mes}"><b>${nombreMes(mes)}</b>${celdas}<span class="total">${usd(suma(mes))}</span></button>`;
+      if (!conPasajes && hay(mes)) {
         conPasajes = true;
-        nota = `, con los pasajes desde ${nombreMes(mes)}`;
-        filas += '<p class="marca-mes">acá ya tienen la plata de los dos pasajes</p>';
+        nota = `, ${conQue} desde ${nombreMes(mes)}`;
+        filas += `<p class="marca-mes">${yaTienen}</p>`;
       }
       if (mes === viaje.limite) filas += `<p class="marca-mes">desde acá conviene tenerla lista: los pasajes salen a la venta cerca de ${nombreMes(sumarMes(mes, 1))}</p>`;
     }
     if (lista.at(-1) === cuentas.meses.at(-1)) filas += `<p class="marca-mes">${mesLargo(viaje.viaje)}: japón</p>`;
-    const fin = r.c.a.ac[lista.at(-1)] + r.c.b.ac[lista.at(-1)];
-    html += `<details class="placa anio" data-anio="${anio}"${abiertos.has(anio) ? ' open' : ''}><summary id="anio-${anio}"><b>${anio}</b><span>terminan con ${usd(fin)}${nota}</span></summary><div class="filas">${filas}</div></details>`;
+    const fin = suma(lista.at(-1));
+    html += `<details class="placa anio" data-anio="${anio}"${abiertos.has(anio) ? ' open' : ''}><summary id="anio-${anio}"><b>${anio}</b><span>${terminan} con ${usd(fin)}${nota}</span></summary><div class="filas">${filas}</div></details>`;
   }
   pone($('meses'), html);
 }
@@ -796,11 +1085,11 @@ $('meses').onclick = (event) => {
   mesAbierto = mes;
   $('siguientes').checked = false;
   $('detalle-titulo').textContent = mesLargo(mes);
-  for (const q of PERSONAS) {
+  for (const q of mios()) {
     const { v, c } = datos.plan[q][mes] ?? { v: 0, c: 'USD' };
     $(`prev-${q}`).value = numero(v, 2);
     $(`prev-${q}`).removeAttribute('aria-invalid');
-    $(`prev-${q}-texto`).textContent = `previsto de ${nombre(q)}, ${c === 'ARS' ? 'pesos' : 'usd'}`;
+    $(`prev-${q}-texto`).textContent = `previsto${yo ? '' : ` de ${nombre(q)}`}, ${c === 'ARS' ? 'pesos' : 'usd'}`;
   }
   anotados();
   $('detalle').showModal();
@@ -809,7 +1098,7 @@ $('meses').onclick = (event) => {
 function anotados() {
   const lista = cuentas.lista.filter((x) => x.mes === mesAbierto);
   pone($('anotados'), lista.length
-    ? lista.map((x) => `<div class="anotado ${x.quien}"><span><strong>${seguro(nombre(x.quien))}</strong> ${x.moneda === 'ARS' ? `${pesos(x.monto)} (${usd(x.usd)})` : usd(x.usd)}</span><span class="acciones"><button type="button" class="boton" data-corregir="${x.id}">corregir</button><button type="button" class="boton callado" data-borrar="${x.id}">borrar</button></span>${cuentas.pareceDeAntes(x) ? `<p class="pista">es mucho más que lo previsto. <button type="button" class="enlace" data-pasar="${x.id}">¿ya lo tenían? pasalo al saldo inicial</button></p>` : ''}</div>`).join('')
+    ? lista.map((x) => `<div class="anotado ${tono(x.quien)}"><span>${yo ? '' : `<strong>${seguro(nombre(x.quien))}</strong>`} ${x.moneda === 'ARS' ? `${pesos(x.monto)} (${usd(x.usd)})` : usd(x.usd)}</span><span class="acciones"><button type="button" class="boton" data-corregir="${x.id}">corregir</button><button type="button" class="boton callado" data-borrar="${x.id}">borrar</button></span>${cuentas.pareceDeAntes(x) ? `<p class="pista">es mucho más que lo previsto. <button type="button" class="enlace" data-pasar="${x.id}">¿ya lo ${yo ? 'tenías' : 'tenían'}? pasalo al saldo inicial</button></p>` : ''}</div>`).join('')
     : '<p>todavía no hay aportes anotados en este mes.</p>');
 }
 $('detalle').onclose = () => { mesAbierto = null; };
@@ -836,7 +1125,7 @@ $('anotados').onclick = async (event) => {
 function avisaMovido(id, { quien: de, mes }) {
   const { quien, usd: sumado } = datos.movidos[id];
   const libre = cuentas.libres(de).includes(mes) ? ` ${nombreMes(mes)} vuelve a lo previsto.` : '';
-  toast(`${usd(sumado)} pasaron al saldo inicial de ${nombre(quien)}.${libre}`, { type: 'devolver', id });
+  toast(`${usd(sumado)} pasaron ${alSaldo(quien)}.${libre}`, { type: 'devolver', id });
 }
 const sinUsd = ({ usd: _, ...aporte }) => aporte;
 
@@ -850,7 +1139,7 @@ $('previsto').onsubmit = async (event) => {
   const lista = $('siguientes').checked ? cuentas.meses.filter((mes) => mes >= mesAbierto) : [mesAbierto];
   const antes = {};
   const nuevo = {};
-  for (const q of PERSONAS) {
+  for (const q of mios()) {
     const v = leerNumero($(`prev-${q}`).value);
     if (!(v >= 0)) {
       $(`prev-${q}`).setAttribute('aria-invalid', 'true');
@@ -870,7 +1159,7 @@ $('previsto').onsubmit = async (event) => {
 const YA = 'ya';                       // in place of a month: savings from before, for the starting balance
 const opcionesMes = () =>
   `<option value="${YA}">ya lo tenía</option>${cuentas.meses.map((m) => `<option value="${m}">${mesLargo(m)}</option>`).join('')}`;
-const este = () => (recuerdo.lee('quien') === 'b' ? 'b' : 'a');
+const este = () => yo ?? (recuerdo.lee('quien') === 'b' ? 'b' : 'a');
 const monedaDe = (q, mes) => datos.plan[q][mes]?.c ?? 'USD';
 
 const aviso = avisaEn('aviso');
@@ -879,8 +1168,8 @@ const nota = avisaEn('rapido-nota');
 /** What is being typed, in words: its dollars and where it goes. */
 function enPalabras({ id, quien, mes, monto, moneda, dolar }) {
   const son = moneda === 'ARS' && monto > 0 && dolar > 0 ? `son ${usd(monto / dolar)}` : '';
-  if (mes === YA && id) return `${son && `${son}. `}sale de ${nombreMes(datos.aportes[id]?.mes ?? form.mesDe)} y pasa al saldo inicial de ${nombre(quien)}.`;
-  if (mes === YA) return son ? `${son}, al saldo inicial de ${nombre(quien)}.` : `va al saldo inicial de ${nombre(quien)}.`;
+  if (mes === YA && id) return `${son && `${son}. `}sale de ${nombreMes(datos.aportes[id]?.mes ?? form.mesDe)} y pasa ${alSaldo(quien)}.`;
+  if (mes === YA) return son ? `${son}, ${alSaldo(quien)}.` : `va ${alSaldo(quien)}.`;
   return son && `${son}.`;
 }
 
@@ -946,11 +1235,11 @@ async function anota({ id, nuevo, ...aporte }, { boton, avisa, campo, alEntrar }
   if (mueve) return avisaMovido(id, nuevos.movidos[id].aporte);
   const avisaListo = antes ? toast : trasElAbrazo;
   if (mes === YA) {
-    avisaListo(`${usd(sumado)} más al saldo inicial de ${nombre(quien)}. ahora arranca con ${usd(nuevos.personas[quien].inicial)}.`, async () => {
+    avisaListo(`${usd(sumado)} más ${alSaldo(quien)}. ahora ${yo ? 'arrancás' : 'arranca'} con ${usd(nuevos.personas[quien].inicial)}.`, async () => {
       const actual = (await llamar()).datos.personas[quien].inicial;
       return llamar({ type: 'persona', quien, campos: { inicial: sumarInicial(actual, { monto: -sumado, moneda: 'USD' }) } });
     });
-  } else avisaListo(`${nombre(quien)}: ${usd(nuevos.aportes[nuevo].usd)} en ${nombreMes(mes)}.`, { type: 'aporte', id: nuevo, aporte: antes ? sinUsd(antes) : null });
+  } else avisaListo(`${yo ? 'anotado' : nombre(quien)}: ${usd(nuevos.aportes[nuevo].usd)} en ${nombreMes(mes)}.`, { type: 'aporte', id: nuevo, aporte: antes ? sinUsd(antes) : null });
 }
 
 /* the short form, in the hero */
@@ -973,7 +1262,7 @@ function pintaRapido() {
   rapido.nuevo ??= nuevoId();          // the same id on every try, as in the sheet
   if (!rapido.mesFijo || (rapido.mes !== YA && !cuentas.meses.includes(rapido.mes))) rapido.mes = cuentas.sugerido(rapido.quien);
   if (!rapido.monedaFija && !$('rapido-monto').value) rapido.moneda = monedaDe(rapido.quien, rapido.mes);
-  pone($('rapido-quien'), PERSONAS.map((q) => `<button type="button" id="rapido-${q}" class="${q}" data-v="${q}" aria-pressed="${q === rapido.quien}">${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join(''));
+  pone($('rapido-quien'), mios().map((q) => `<button type="button" id="rapido-${q}" class="${tono(q)}" data-v="${q}" aria-pressed="${q === rapido.quien}">${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join(''));
   for (const button of $('rapido-moneda').children) button.setAttribute('aria-pressed', button.dataset.v === rapido.moneda);
   if ($('rapido-mes').dataset.meses !== cuentas.meses.join()) {
     pone($('rapido-mes'), opcionesMes());
@@ -1114,39 +1403,198 @@ const CAMPOS = [
   ['viaje', 'viaje', 'mes en que viajan', 'el último aporte entra ese mes, antes de salir'],
 ];
 const deDonde = (de) => (de === 'viaje' ? datos.viaje : datos.personas[de]);
+/** What can be changed here: a newcomer, their own; and the lodging for three or four only when they are that many. */
+function camposAca() {
+  if (yo) return [[yo, 'nombre', 'tu nombre'], [yo, 'inicial', 'tu saldo inicial, usd', 'lo que ya tenías antes de empezar'], [yo, 'compras', 'para tus compras, usd', 'se suma a lo que cuesta tu viaje. solo lo ves vos']];
+  if (!enGrupo()) return CAMPOS;
+  const i = CAMPOS.findIndex(([, campo]) => campo === 'resto');
+  return CAMPOS.toSpliced(i + 1, 0, ['viaje', `resto${somos()}`, `resto siendo ${cuantos(somos())}, usd`, 'por persona. si no lo tocan, es igual al anterior']);
+}
+// what is not set for that many is the same as for two
+const valorDe = (de, campo) => deDonde(de)[campo] ?? (campo.startsWith('resto') ? datos.viaje.resto : undefined);
 
 function metas() {
   const caja = $('metas');
-  if (!caja.childElementCount) {
+  const lista = camposAca();
+  const firma = lista.map(([de, campo]) => `${de}.${campo}`).join();
+  if (yo) $('metas-ayuda').textContent = `tu viaje cuesta ${usd(datos.viaje.pasaje)} de pasaje y ${usd(cuentas.resto)} de alojamiento, trenes, comida y demás. son estimados.`;
+  else $('metas-ayuda').textContent = `los montos del viaje son estimados y por persona. al cambiar uno se recalcula todo para los ${cuantos(somos())}.`;
+  if (caja.dataset.firma !== firma) {
+    caja.dataset.firma = firma;
     const opciones = Array.from({ length: 59 }, (_, i) => sumarMes(datos.viaje.inicio, i + 1));
-    caja.innerHTML = CAMPOS.map(([de, campo, texto, nota]) => {
+    caja.innerHTML = lista.map(([de, campo, texto, nota]) => {
       const id = `campo-${de}-${campo}`;
       const control = campo === 'limite' || campo === 'viaje'
         ? `<span class="elige"><select id="${id}">${opciones.map((mes) => `<option value="${mes}">${mesLargo(mes)}</option>`).join('')}</select></span>`
         : `<input id="${id}" ${campo === 'nombre' ? 'maxlength="24"' : 'inputmode="decimal"'} autocomplete="off" />`;
       return `<label><span>${texto}</span>${control}${nota ? `<small>${nota}</small>` : ''}</label>`;
     }).join('');
-    for (const [de, campo] of CAMPOS) $(`campo-${de}-${campo}`).onchange = (event) => cambiaCampo(de, campo, event.target);
+    for (const [de, campo] of lista) $(`campo-${de}-${campo}`).onchange = (event) => cambiaCampo(de, campo, event.target);
   }
-  for (const [de, campo, texto] of CAMPOS) {
+  for (const [de, campo, texto] of lista) {
     const input = $(`campo-${de}-${campo}`);
-    if (de !== 'viaje' && campo !== 'nombre') input.closest('label').firstElementChild.textContent = `${texto} de ${nombre(de)}, usd`;
-    if (document.activeElement !== input) muestraCampo(input, deDonde(de)[campo]);
+    if (!yo && de !== 'viaje' && campo !== 'nombre') input.closest('label').firstElementChild.textContent = `${texto} de ${nombre(de)}, usd`;
+    if (document.activeElement !== input) muestraCampo(input, valorDe(de, campo));
   }
+  $('invitar').hidden = Boolean(yo) || Object.keys(datos.grupo?.otros ?? {}).length >= 2;
 }
 const muestraCampo = (input, value) => { input.value = typeof value === 'number' ? numero(value, 2) : value; };
 
 async function cambiaCampo(de, campo, input) {
-  const antes = deDonde(de)[campo];
+  const antes = valorDe(de, campo);
   let value = input.value.trim();
   if (typeof antes === 'number') value = leerNumero(value);
   const vale = typeof antes === 'number' ? value >= 0 && !(value === 0 && (campo === 'dolar' || campo === 'pasaje')) : value !== '';
   if (!vale || value === antes) return muestraCampo(input, antes);
   const op = (v) => (de === 'viaje' ? { type: 'viaje', campos: { [campo]: v } } : { type: 'persona', quien: de, campos: { [campo]: v } });
-  const ok = await guardar(op(value));
-  if (datos) muestraCampo(input, deDonde(de)[campo]);
-  if (ok) toast('guardado.', op(antes));
+  const deshace = op(deDonde(de)[campo] ?? null);
+  const ok = await guardar(op(/^resto\d/.test(campo) && value === datos.viaje.resto ? null : value));
+  if (datos && $(input.id)) muestraCampo($(input.id), valorDe(de, campo));
+  if (ok) toast('guardado.', deshace);
 }
+
+/* ——— Inviting, and who joined: only the owners get here ——— */
+
+function tarjetas() {
+  const otros = yo ? [] : Object.entries(datos.grupo?.otros ?? {});
+  $('sumados').hidden = !otros.length;
+  pone($('sumados'), otros.map(([q, x]) => `<article class="placa sumado">${x.pendiente ? '<i class="lugar-vacio"></i>' : cara(q)}
+<div><h3>${x.pendiente ? 'un lugar guardado' : seguro(x.nombre)}</h3><p>${x.pendiente ? 'la invitación todavía no se usó.' : 'ya está en la pileta.'}</p></div>
+<div class="acciones"><button type="button" class="boton" id="link-${q}" data-link="${q}">hacer un link nuevo</button><button type="button" class="boton callado" id="sacar-${q}" data-sacar="${q}">${x.pendiente ? 'cancelar la invitación' : 'sacar del viaje'}</button></div></article>`).join(''));
+}
+
+let alAceptar = null;
+/** The sheet for all of it: what is about to happen, and one button that does it. */
+function preguntaInvitar({ titulo, textos, boton, peligro = false, hace }) {
+  $('invitar-titulo').textContent = titulo;
+  pone($('invitar-cuerpo'), `${textos.map((x) => `<p>${x}</p>`).join('')}<p class="aviso" id="invitar-aviso" role="status"></p>
+<div class="acciones"><button type="button" class="boton ${peligro ? 'rojo' : 'fuerte'}" data-acepta>${boton}</button><button type="button" class="boton suave" data-cierra>cancelar</button></div>`);
+  alAceptar = hace;
+  if (!$('hoja-invitar').open) $('hoja-invitar').showModal();
+  $('invitar-titulo').focus();
+}
+function muestraLink(codigo, quien) {
+  const link = `${location.origin}/#invitacion=${codigo}`;
+  $('invitar-titulo').textContent = quien ? `el link nuevo de ${quien}` : 'la invitación está lista';
+  pone($('invitar-cuerpo'), `<p>mandáselo solo a esa persona. le sirve para entrar ahora y para volver a entrar desde otro dispositivo, así que decile que lo guarde.</p>
+<label class="campo">link<input id="invitar-link" readonly value="${seguro(link)}" /></label>
+<p>no se vuelve a mostrar. si se pierde, hacé uno nuevo.</p>
+<p class="aviso" id="invitar-aviso" role="status"></p>
+<div class="acciones">${navigator.share ? '<button type="button" class="boton fuerte" data-comparte>mandar</button>' : ''}<button type="button" class="boton ${navigator.share ? 'suave' : 'fuerte'}" data-copia>copiar link</button><button type="button" class="boton callado" data-cierra>listo</button></div>`);
+  $('invitar-titulo').focus();
+}
+const avisaInvitar = (texto, mal) => avisaEn('invitar-aviso')(texto, mal);
+
+/** Makes a link: for someone new, or another one for `q`. */
+async function pideLink(q) {
+  const suyo = q && datos.grupo.otros[q];
+  const { datos: nuevos, invitacion } = await pide({ type: 'invitar', ...(q && { lugar: q, ref: suyo.ref }) });
+  recibe(nuevos, true);
+  muestraLink(invitacion, suyo?.nombre);
+}
+$('invitar').onclick = () => preguntaInvitar({
+  titulo: 'sumar a alguien al viaje',
+  textos: ['le mandan un link. ahí arma su mono, cuenta cuánto tiene y cuánto puede poner, y se mete a la pileta con ustedes.', 'cada uno ve su plata y el total de todos. los recordatorios quedan solo para ustedes.'],
+  boton: 'crear la invitación', hace: () => pideLink(),
+});
+$('sumados').onclick = (event) => {
+  const { link, sacar } = event.target.closest('button')?.dataset ?? {};
+  const q = link ?? sacar;
+  if (!q) return;
+  const { pendiente: sinUsar, ref, nombre: suyo } = datos.grupo.otros[q];
+  if (link) {
+    return preguntaInvitar({
+      titulo: sinUsar ? 'hacer un link nuevo' : `un link nuevo para ${suyo}`,
+      textos: [sinUsar ? 'el que hicieron antes deja de servir.' : `el link anterior deja de servir y ${seguro(suyo)} va a tener que entrar de nuevo con este. lo que anotó queda como está.`],
+      boton: 'hacer el link', hace: () => pideLink(q),
+    });
+  }
+  const quedan = somos() - 1;
+  preguntaInvitar({
+    titulo: sinUsar ? 'cancelar la invitación' : `sacar a ${suyo} del viaje`,
+    textos: sinUsar ? ['el link deja de servir y el lugar queda libre.']
+      : [`se borran su mono, su saldo, su plan y todo lo que anotó. no se puede deshacer.`, `la meta y el total pasan a ser de ustedes ${cuantos(quedan)}. lo que anotaron los demás no cambia.`],
+    boton: sinUsar ? 'cancelar la invitación' : `sacar a ${seguro(suyo)}`, peligro: true,
+    async hace() {
+      const { datos: nuevos } = await pide({ type: 'sacar', lugar: q, ref, dentro: !sinUsar });
+      $('hoja-invitar').close();
+      recibe(nuevos, true);
+      ($('invitar').hidden ? $('gente-titulo') : $('invitar')).focus({ preventScroll: true });
+      toast(sinUsar ? 'invitación cancelada.' : `${suyo} ya no está en el viaje.`);
+    },
+  });
+};
+$('invitar-cuerpo').onclick = async (event) => {
+  const boton = event.target.closest('button');
+  if (!boton || boton.disabled) return;
+  const { dataset } = boton;
+  if ('cierra' in dataset) return $('hoja-invitar').close();
+  const campo = $('invitar-link');
+  if ('copia' in dataset) {
+    try {
+      await navigator.clipboard.writeText(campo.value);
+      boton.textContent = 'copiado';
+      avisaInvitar('ya lo pueden pegar donde quieran.');
+      setTimeout(() => { boton.textContent = 'copiar link'; }, 2400);
+    } catch {
+      campo.select();
+      avisaInvitar('no se pudo copiar solo. quedó elegido: cópienlo a mano.', true);
+    }
+    return;
+  }
+  if ('comparte' in dataset) {
+    try {
+      await navigator.share({ text: 'te invito a japón. abrí este link y armá tu mono. guardalo, que es tuyo:', url: campo.value });
+    } catch (error) {
+      if (error.name !== 'AbortError') avisaInvitar('no se pudo mandar. probá copiarlo.', true);
+    }
+    return;
+  }
+  boton.disabled = true;
+  boton.classList.add('guardando');
+  try {
+    await alAceptar();
+  } catch (error) {
+    if (alCaer(error)) return;
+    if (error.status === 409) {
+      $('hoja-invitar').close();
+      toast(CAMBIO);
+      carga();
+    } else avisaInvitar('no se guardó. revisá la conexión y tocá de nuevo.', true);
+  } finally {
+    boton.disabled = false;
+    boton.classList.remove('guardando');
+  }
+};
+// the code is not left behind in a closed sheet
+$('hoja-invitar').addEventListener('close', () => { $('invitar-cuerpo').innerHTML = ''; });
+
+/* ——— Changing one's own monkey ——— */
+
+let taller = null;
+$('cambiar-mono').onclick = () => {
+  taller = crearTaller({ el: $('mono-taller'), id: 'mono-cambio', mono: datos.personas[yo].mono, quieto });
+  avisaEn('mono-aviso')('');
+  $('hoja-mono').showModal();
+  $('mono-titulo').focus();
+};
+$('hoja-mono').addEventListener('close', () => { $('mono-taller').innerHTML = ''; });
+$('mono').onsubmit = async (event) => {
+  event.preventDefault();
+  const boton = $('mono-guardar');
+  if (boton.disabled) return;
+  const antes = datos.personas[yo].mono;
+  boton.disabled = true;
+  boton.classList.add('guardando');
+  const ok = await guardar({ type: 'persona', quien: yo, campos: { mono: taller.mono } });
+  boton.disabled = false;
+  boton.classList.remove('guardando');
+  if (!ok) return;
+  $('hoja-mono').close();
+  toast('así quedó tu mono.', { type: 'persona', quien: yo, campos: { mono: antes } });
+  await arriba();
+  if (datos) escena.festeja(yo);
+};
 
 /* ——— In and out ——— */
 
@@ -1170,13 +1618,17 @@ $('entrar').onsubmit = async (event) => {
   boton.classList.add('guardando');
   event.target.classList.remove('mal');
   try {
-    await llamar({ type: 'sesion', clave });
+    const invitacion = codigoDe(clave);
+    await llamar({ type: 'sesion', ...(invitacion ? { invitacion } : { clave }) });
     $('clave').value = '';
+    if (!invitacion) recuerdo.borra('invitado');
+    // the page was already put together for someone else
+    if (yo) return location.reload();
     estado('cargando');
-    $('entrar-linea').textContent = 'es solo para nosotros dos. poné la clave y este dispositivo queda adentro.';
+    lineaDeEntrada();
     await carga();
   } catch (error) {
-    $('entrar-linea').textContent = error.status === 401 ? 'esa no es. fijate y probá de nuevo.' : 'no se pudo entrar. revisá la conexión y probá de nuevo.';
+    $('entrar-linea').textContent = error.status === 401 ? (codigoDe(clave) ? 'esa invitación ya no sirve. pedí una nueva a quien te la mandó.' : 'esa no es. fijate y probá de nuevo.') : 'no se pudo entrar. revisá la conexión y probá de nuevo.';
     event.target.classList.add('mal');
     $('clave').select();
   } finally {
@@ -1196,4 +1648,5 @@ $('salir').onclick = async () => {
 };
 
 escena.pinta({ parte: 0.03, pasajes: 0.44, conPasajes: false, conViaje: false });
-carga();
+lineaDeEntrada();
+porLink();

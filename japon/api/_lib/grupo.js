@@ -1,0 +1,78 @@
+// The two owners and whoever joins them. What a newcomer has lives apart, in `invitados`, in the shape
+// { ref, hash, persona?, plan?, aportes?, movidos? }: nothing of theirs is ever next to what is the owners'.
+// Here is also what each one gets to see: only what these views name leaves the server.
+
+/** The places for newcomers. With the owners that makes 4: past that there is no checked price. */
+export const LUGARES = ['c', 'd'];
+const DUENOS = 2;
+
+const centavos = (n) => Math.round(n * 100) / 100;
+const adentro = (datos) => LUGARES.filter((q) => datos.invitados?.[q]?.persona);
+
+/** What the trip costs besides the tickets, for each one, being that many. */
+export const restoPara = (viaje, gente) => viaje[`resto${gente}`] ?? viaje.resto;
+/** What it costs for all of them. What each one sets aside for shopping is their own business. */
+export const costoGrupo = (viaje, gente) => gente * (viaje.pasaje + restoPara(viaje, gente));
+
+const ahorrado = (personas, aportes) =>
+  personas.reduce((sum, p) => sum + p.inicial, 0) + Object.values(aportes ?? {}).reduce((sum, x) => sum + x.usd, 0);
+
+/** The figures of the group. `gente` when it is about to change. */
+export function sumaGrupo(datos, gente = DUENOS + adentro(datos).length) {
+  const ya = ahorrado(Object.values(datos.personas), datos.aportes)
+    + adentro(datos).reduce((sum, q) => sum + ahorrado([datos.invitados[q].persona], datos.invitados[q].aportes), 0);
+  return { gente, ya: centavos(ya), resto: restoPara(datos.viaje, gente), costo: costoGrupo(datos.viaje, gente) };
+}
+
+const enteros = ({ ya, ...suma }) => ({ ...suma, ya: Math.floor(ya) });
+const desdeSuMes = ({ viaje, invitados }, q) => {
+  const desde = invitados[q].persona?.desde ?? viaje.inicio;
+  return desde > viaje.viaje ? viaje.viaje : desde;
+};
+
+/** The document as someone may see it. `yo` is the place of a newcomer, or null for the owners. */
+export function vistaDe(datos, yo) {
+  if (!datos?.invitados) return datos;
+  if (!yo) {
+    const { invitados, ...suyo } = datos;
+    const otros = Object.fromEntries(LUGARES.filter((q) => invitados[q]).map((q) => {
+      const { ref, persona } = invitados[q];
+      return [q, persona ? { nombre: persona.nombre, mono: persona.mono, ref } : { pendiente: true, ref }];
+    }));
+    return { ...suyo, grupo: { ...enteros(sumaGrupo(datos)), otros } };
+  }
+  const { viaje, personas, invitados, recorrido } = datos;
+  const mio = invitados[yo];
+  const suma = sumaGrupo(datos, DUENOS + adentro(datos).length + (mio.persona ? 0 : 1));
+  const otros = Object.fromEntries([
+    ...Object.entries(personas).map(([q, { nombre }]) => [q, { nombre }]),
+    ...adentro(datos).filter((q) => q !== yo).map((q) => [q, { nombre: invitados[q].persona.nombre, mono: invitados[q].persona.mono, ref: invitados[q].ref }]),
+  ]);
+  const vista = {
+    yo,
+    viaje: { inicio: desdeSuMes(datos, yo), viaje: viaje.viaje, limite: viaje.limite, pasaje: viaje.pasaje, resto: suma.resto, dolar: viaje.dolar },
+    grupo: { ...enteros(suma), otros },
+  };
+  if (!mio.persona) return { ...vista, pendiente: true };
+  const { nombre, inicial, compras, mono } = mio.persona;
+  return {
+    ...vista,
+    personas: { [yo]: { nombre, inicial, compras, mono } },
+    plan: { [yo]: mio.plan },
+    aportes: mio.aportes,
+    ...(mio.movidos && { movidos: mio.movidos }),
+    ...(recorrido && { recorrido }),
+  };
+}
+
+/** Runs a change on a document that only has what is theirs, and puts it back in its place. */
+export function enLoSuyo(datos, yo, cambia) {
+  const mio = datos.invitados[yo];
+  const suyo = { viaje: { ...datos.viaje, inicio: desdeSuMes(datos, yo) }, personas: { [yo]: mio.persona }, plan: { [yo]: mio.plan }, aportes: mio.aportes, ...(mio.movidos && { movidos: mio.movidos }) };
+  cambia(suyo);
+  mio.persona = suyo.personas[yo];
+  mio.plan = suyo.plan[yo];
+  mio.aportes = suyo.aportes;
+  if (suyo.movidos) mio.movidos = suyo.movidos;
+  else delete mio.movidos;
+}

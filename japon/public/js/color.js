@@ -441,7 +441,7 @@ function petalos(c, p, g, t, frente, cuantos, escala) {
   const uno = (x, y, giro, vuelta, k, tono, alfa) => {
     if (y > 650 || y < g.top - 20 || x < g.izq - 20 || x > g.der + 20) return;
     // never in front of their faces
-    if (frente) alfa *= tramo(Math.hypot((x - 600) / 265, (y - 318) / 135), 0.95, 1.2);
+    if (frente) alfa *= tramo(Math.hypot((x - 600) / (265 + g.pileta), (y - 318) / 135), 0.95, 1.2);
     if (alfa <= 0.02) return;
     const m = g.dpr * g.s;
     const a = m * k * Math.cos(giro);
@@ -479,14 +479,14 @@ function petalos(c, p, g, t, frente, cuantos, escala) {
   c.globalAlpha = 1;
 }
 
-function carpas(c, t) {
+function carpas(c, g, t) {
   for (const { t: t0, x, lado, alto, tono } of SALTOS) {
     const q = (t - t0) / 1.45;
     if (q < 0 || q > 1.35) continue;
-    const en = (s) => [x + lado * (s - 0.5) * 62, 418 - alto * 4 * s * (1 - s)];
+    const en = (s) => [x + Math.sign(x - 600) * g.pileta + lado * (s - 0.5) * 62, 418 - alto * 4 * s * (1 - s)];
     c.save();
     c.beginPath();
-    c.rect(200, -400, 800, 795);
+    c.rect(200 - g.pileta, -400, 800 + 2 * g.pileta, 795);
     c.clip();
     if (q < 1) {
       const [px, py] = en(q);
@@ -526,7 +526,7 @@ function carpas(c, t) {
  * `al.alcance(radio, todo)`: how far the colour got, for the pool and the ground. `al.suelta()`: the hug can end.
  * `al.fin()`: the show is over. `al.gris()`: back in grey, all cleaned up.
  */
-export function crearColor({ portada, escena, atras, delante, textos, al }) {
+export function crearColor({ portada, escena, atras, delante, textos, al, abre = () => 0 }) {
   const quieto = matchMedia('(prefers-reduced-motion: reduce)');
   const lienzos = [atras, delante];
   const [ca, cd] = lienzos.map((x) => x.getContext('2d'));
@@ -561,6 +561,7 @@ export function crearColor({ portada, escena, atras, delante, textos, al }) {
       vuelo: alto ? [-10, top * 0.6] : [150, 34],
       grulla: alto ? 1.05 : 0.86,
       abre: alto ? 640 : 760,
+      pileta: abre(),                   // how much wider the pool is, for more than two
       chorro: alto ? Math.min(620, 160 - top * 0.8) : 210,
     };
     g.lejos = Math.hypot(Math.max(CUMBRE[0] - g.izq, g.der - CUMBRE[0]), g.sol.y - top) * 1.1;
@@ -604,7 +605,7 @@ export function crearColor({ portada, escena, atras, delante, textos, al }) {
       if (noche) faroles(ca, g, t); else grullas(ca, g, t);
       lomas(ca, p, g, t, recorta ? radio : Infinity);
       petalos(ca, p, g, t, false, cuantos, chico ? 1.35 : 1);
-      carpas(cd, t);
+      carpas(cd, g, t);
       petalos(cd, p, g, t, true, cuantos, chico ? 1.7 : 1.25);
       for (const c of [ca, cd]) c.restore();
     }
@@ -725,6 +726,8 @@ export function crearColor({ portada, escena, atras, delante, textos, al }) {
     pon,
     vuelve: () => vuelve(),
     corta: () => { despues = null; termina(); },
+    /** The pool was drawn again: it gets its colour back. */
+    repinta() { if (fase !== 'nada') { mide(); pinta(); } },
     /** For looking at one moment. */
     ve(segundo) { para(); fase = 'show'; prepara(); t = segundo; parte = alcanza(t); pinta(); },
     get jugando() { return fase === 'show' || Boolean(despues); },

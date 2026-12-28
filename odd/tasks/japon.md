@@ -20,6 +20,7 @@ It replaces a page that lived on another platform: its database does not work ou
   - `sesion { clave }` sets the cookie for a year; `salir` clears it.
   - `aporte { id, aporte }` adds or replaces; `aporte: null` deletes. `id` is 16 hex characters made by the page, so a retry never duplicates. The server works out the USD.
   - `plan { meses: { a?, b? } }`, `persona { quien, campos }`, `viaje { campos }` change only what they name.
+  - `invitar`, `unirse` and `sacar` are for more people on the trip: see J14. A newcomer's session gets 403 on everything that is not theirs.
   - `importar { datos }` only creates: 409 when there is something already.
 - Each write is read, change, write on the ETag, and starts over if someone else wrote in between.
 
@@ -164,3 +165,27 @@ Evidence:
 - Frame times of a ride at 390 px, 4x CPU, headless: p95 33 ms.
 - Not checked: a physical iPhone (pinch, scroll and frame rate), a screen reader, the live store.
 - RDD: not run; nothing is committed. Engram mirror: still pending.
+
+## More people on the trip (2026-12-28)
+Asked by the owner: up to two more people can join, each with their own monkey and their own savings. Route: a delegated writer. Uncommitted.
+- [x] J14 Invitations, the way in for a newcomer, and the pool, the sums and the map for 2, 3 and 4.
+
+How it works:
+- The document has an optional `invitados`, with places `c` and `d`: the hash of the link and, once they join, their person, plan, contributions and moves. Without it the page and the stored document are the ones of before.
+- `api/_lib/grupo.js` builds what each session may see. An answer never holds the document itself: owners get their own data plus the group's total, cost, and the name and monkey of each newcomer; a newcomer gets their own, the same group figures and the route. Reminders never reach a newcomer.
+- `invitar` returns a random code once and stores its hash. The link carries it after the `#`, so it reaches no log. The cookie of a newcomer comes from the key, the place and that hash: a new link or taking them out ends their sessions. The owners' cookie did not change.
+- `unirse` needs the newcomer's session. `sacar` names the place and whether the person had joined, so a cancel never deletes someone who has just come in.
+- `viaje.resto3` and `viaje.resto4` are optional, and fall back to `resto`.
+- `js/monos.js` draws anyone from a figure: fur, eyes, what they wear and its colour. `js/escena.js` has one layout for each size of the group; the one for two is the drawing of before.
+- `js/llegada.js` is the way in, `js/taller.js` makes the monkey. The draft stays on the device until they join.
+
+What one side can still work out: with one newcomer, the total minus one's own is the other side's. Whoever looks at the total often sees when it changes and by how much. An owner who makes a link could open it and come in as that person.
+
+Evidence:
+- `japon` tests: 105 pass (20 new). One fills the store with recognisable values for four people and looks for them in every answer of every operation, errors included.
+- Two people: the page matches the one of before at 360, 390, 768 and 1440 px, but for the new button to invite; the stored document is equal after 12 operations on both.
+- Chrome flows pass: invite, join, reload and back halfway; wrong, cancelled, renewed and pasted links; two newcomers; taking one out with their page open; their entries, moves, undo, plan and monkey; reduced motion. No overflow at 360, 390, 768 and 1440 px, console clean.
+- Frame times at 390 px, 4x CPU, headless: at rest p95 16.7 ms with 2 and with 4; the big show p95 16.8 ms with 2 and 33.3 ms with 4.
+- WebKit at 390 and 1440 px, newcomer and owner, with 4: looks right.
+- Not checked: a physical iPhone and its keyboard, a screen reader, the share sheet, the live store.
+- RDD: not run; nothing is committed. Engram mirror: pending.

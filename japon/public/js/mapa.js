@@ -547,10 +547,24 @@ ${d.nota ? `<p class="ruta-aparte">${conEnlaces(d.nota, d.enlaces)}</p>` : ''}
     nombra();
   }).observe(mapa);
 
-  pone(monos, `<div>${cara('a')}${cara('b')}</div>`);
 
-  /** The page calls it on every change of the data: only a different route touches anything. */
-  return function pinta(recorrido) {
+  /** Who travels in the pin, one face for each. */
+  let viajan = '';
+  function llevan(quienes) {
+    const caras = quienes.map(cara).join('');
+    if (caras === viajan) return;
+    viajan = caras;
+    MONOS.ancho = 6 + 26 * quienes.length;
+    monos.style.setProperty('--ancho', `${MONOS.ancho}px`);
+    pone(monos, `<div>${caras}</div>`);
+    if (!ruta || !marco.ancho) return;
+    dibuja();
+    nombra();
+  }
+
+  /** The page calls it on every change of the data: only a different route, or someone new, touches anything. */
+  return function pinta(recorrido, quienes) {
+    llevan(quienes);
     const nueva = JSON.stringify(recorrido ?? null);
     if (nueva === firma) return;
     firma = nueva;

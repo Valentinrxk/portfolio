@@ -1,0 +1,118 @@
+/* What comes with more than two: the way in, the monkey of each one, and their cards. */
+
+/* the colour each one chose, for their bars and figures. Never the red or the blue of the owners */
+.tono-verde { --c: #2f9160; --ct: #14523a; }
+.tono-mostaza { --c: #c78a0c; --ct: #634300; }
+.tono-violeta { --c: #7f57c9; --ct: #4d2f92; }
+.tono-rosa { --c: #d05a90; --ct: #852151; }
+.tono-petroleo { --c: #1f8b95; --ct: #0b4f58; }
+[data-theme='dark'] .tono-verde { --c: #3ca873; --ct: #82d3a8; }
+[data-theme='dark'] .tono-mostaza { --c: #dca02a; --ct: #f0c05a; }
+[data-theme='dark'] .tono-violeta { --c: #9470da; --ct: #bfa5f4; }
+[data-theme='dark'] .tono-rosa { --c: #dd6b9f; --ct: #f49ac3; }
+[data-theme='dark'] .tono-petroleo { --c: #2c9ea9; --ct: #74ccd5; }
+
+/* ——— Hello ——— */
+.hola { max-width: 27rem; margin-top: 0.5rem; }
+.hola-titulo { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1; text-wrap: balance; overflow-wrap: anywhere; }
+.hola > p + p { margin: 0.9rem 0 1.2rem; font-size: 1.1rem; line-height: 1.4; color: var(--tenue); text-wrap: pretty; }
+.hola .boton { min-height: 52px; padding: 0 28px; }
+[data-estado='invitado'] .portada { display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; min-height: 100svh; }
+[data-estado='invitado'] :is(.grande, .bajada) { display: none; }
+[data-estado='invitado'] .escena { margin-top: 0; }
+[data-estado='invitado'] .portada-texto { width: 100%; }
+@media (min-width: 1160px) {
+  [data-estado='invitado'] .portada-texto { padding-top: clamp(110px, 20vh, 200px); }
+  .hola { max-width: 19.5rem; }
+  .hola > p + p { max-width: 15.5rem; }
+}
+
+/* ——— The way in: it takes the place of the page, and scrolls like one ——— */
+[data-estado='llegando'] :is(main, .barra) { display: none; }
+[data-estado='llegando'], [data-estado='llegando'] .llegada { background: var(--depth-1); }
+.paso { display: flex; flex-direction: column; width: min(100%, 34rem); min-height: 100vh; min-height: 100svh; margin-inline: auto; padding: max(10px, env(safe-area-inset-top)) var(--lado) 0; }
+.paso-cabeza { display: flex; align-items: center; gap: 10px; min-height: 48px; margin-left: -12px; }
+.paso-cabeza svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.paso-avance { display: flex; flex: 1; gap: 6px; }
+.paso-avance i { flex: 1; height: 5px; border-radius: 3px; background: var(--hundido); box-shadow: var(--hundido-sombra); }
+.paso-avance .hecho { background: var(--graphite); box-shadow: none; }
+.paso-cuerpo { flex: 1; padding: clamp(1rem, 4vh, 2.6rem) 0 1rem; }
+.paso h2 { font-size: clamp(2.1rem, 9vw, 3.2rem); line-height: 0.98; overflow-wrap: anywhere; }
+.paso h2:focus-visible { outline: none; }
+.paso .ayuda { margin-top: 0.8rem; }
+.paso .paso-grande { height: 64px; margin-top: 1.5rem; padding: 0 18px; border-radius: 16px; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.03em; }
+.paso .plata { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 1.5rem; }
+.paso .plata input { height: 60px; margin: 0; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.03em; }
+.paso .paso-grande::placeholder { font-weight: 400; }
+.paso .segmentos button { min-height: 52px; }
+.paso [aria-invalid='true'] { box-shadow: var(--hundido-sombra), 0 0 0 2px var(--rojo-texto); }
+.paso-nota { min-height: 1.5em; margin-top: 0.7rem; }
+.quien-ve { margin-top: 0.9rem; font-size: 0.95rem; color: var(--tenue); text-wrap: pretty; }
+.paso-pie { position: sticky; bottom: 0; padding: 8px 0 calc(16px + env(safe-area-inset-bottom)); background: var(--depth-1); }
+.paso-pie .boton { width: 100%; min-height: 56px; font-size: 1.1rem; }
+.paso-pie .aviso { min-height: 0; margin: 0; }
+.paso-pie .aviso:not(:empty) { margin-bottom: 8px; }
+
+.respuesta { min-height: 13.5rem; margin-top: 0.4rem; }
+.respuesta .avance { margin: 2.9rem 0 1.3rem; }
+.respuesta .avance > span { transition-duration: 0.7s; }
+.respuesta-titulo { margin-bottom: 0.3rem; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.respuesta p + p { color: var(--tenue); text-wrap: pretty; }
+.respuesta .boton { margin-top: 0.9rem; }
+
+.resumen { display: grid; grid-template-columns: 8.4rem minmax(0, 1fr); align-items: center; gap: 1rem; margin-top: 1.2rem; }
+.resumen li { gap: 10px; }
+.resumen li:first-child { border-top: 0; }
+@media (max-width: 380px) { .resumen { grid-template-columns: 5.4rem minmax(0, 1fr); gap: 0.8rem; } }
+
+/* ——— Making the monkey ——— */
+.retrato { display: block; width: 100%; height: 100%; overflow: visible; }
+.taller { display: grid; gap: 0.9rem; margin-top: 0.8rem; }
+.taller-mono { position: relative; }
+.taller-dibujo { height: clamp(190px, 31vh, 300px); height: clamp(190px, 31svh, 300px); }
+.taller-dibujo svg { transform-origin: 50% 97%; }
+.taller-mono .boton { position: absolute; right: 0; bottom: 0; }
+.taller-partes { display: grid; gap: 0.7rem; }
+.taller-parte { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); align-items: center; }
+.taller-parte > span { font-size: 0.95rem; color: var(--tenue); }
+.taller-parte > div { display: flex; gap: 6px; }
+.con-textos > div { padding: 3px; gap: 2px; border-radius: 14px; background: var(--hundido); box-shadow: var(--hundido-sombra); }
+.con-textos button { flex: 1 1 auto; min-height: 44px; padding: 0 4px; border-radius: 11px; font-size: 0.95rem; font-weight: 500; letter-spacing: -0.015em; color: var(--tenue); transition: background 0.3s, color 0.3s, box-shadow 0.3s; }
+.con-textos [aria-pressed='true'] { background: var(--depth-3); color: var(--graphite); box-shadow: inset 0 1px 0 var(--edge), 0 2px 6px rgba(0, 0, 0, 0.14); }
+.es-lleva > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.muestra { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; }
+.muestra i { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--f4) 20%, var(--f2) 85%); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--borde), 0 2px 5px rgba(0, 0, 0, 0.16); transition: transform 0.5s var(--ease), box-shadow 0.25s; }
+.muestra [class^='de-'] { background: linear-gradient(135deg, var(--tela) 35%, var(--tela-sombra) 120%); }
+.muestra[aria-pressed='true'] i { transform: scale(0.9); box-shadow: 0 0 0 3px var(--depth-1), 0 0 0 5.500px var(--graphite); }
+.hoja .muestra[aria-pressed='true'] i { box-shadow: 0 0 0 3px var(--depth-2), 0 0 0 5.500px var(--graphite); }
+.hoja .taller-dibujo { height: clamp(170px, 27vh, 240px); }
+
+/* ——— The others ——— */
+.sumados { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: clamp(8px, 1vw, 14px); margin-top: clamp(1.6rem, 3vw, 2.4rem) !important; }
+.sumado { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: clamp(1rem, 2vw, 1.5rem); }
+.sumado > .cara { margin-bottom: 14px; }
+.sumado > div:not(.acciones) { flex: 1 1 8rem; }
+.sumado h3 { overflow-wrap: anywhere; line-height: 1.1; }
+.sumado p { margin-top: 3px; color: var(--tenue); }
+.sumado .acciones { flex: 1 1 100%; margin: 0; }
+.lugar-vacio { flex: none; width: 74px; height: 74px; border: 2px dashed var(--borde-fuerte); border-radius: 50%; }
+.van { display: flex; flex-direction: column; justify-content: center; }
+.van ul { display: grid; gap: 14px; margin-top: 1.4rem; list-style: none; }
+.van li { display: flex; align-items: center; gap: 14px; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; overflow-wrap: anywhere; }
+.sumar { margin-top: 1.4rem; }
+.sumar:not(:has(> :not([hidden]))) { display: none; }
+.solo .barras { grid-template-columns: minmax(0, 40rem); }
+.solo .mes { grid-template-columns: 8rem minmax(0, 1fr) 7.5rem; }
+.solo .quienes { display: none; }
+@media (max-width: 760px) {
+  .solo .mes { grid-template-columns: 1fr 1fr; }
+  .solo .mes .celda { grid-column: 1 / -1; }
+}
+
+#hoja-invitar p { margin-top: 0.9rem; color: var(--tenue); text-wrap: pretty; }
+#invitar-link { font-size: 1rem; text-overflow: ellipsis; text-transform: none; }
+.persona h3 { overflow-wrap: anywhere; }
+
+/* a scarf is wider than the head it goes with */
+.cara { overflow: visible; }
+.mapa-monos .cara { overflow: hidden; }

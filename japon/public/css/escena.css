@@ -136,10 +136,7 @@
 .gota { fill: var(--agua-linea); opacity: 0; }
 .vapor { fill: var(--vapor); opacity: 0; }
 
-.sol { fill: var(--red); transform: translateY(210px); transition: transform 2.6s var(--ease); }
-.con-viaje .sol, .hito-viaje .sol { transform: translateY(-38px); }
 .copo { fill: var(--nieve); opacity: 0.75; }
-.petalo { fill: #e67767; opacity: 0; }
 .avion { opacity: 0; transform: translate(-200px, 96px) rotate(-5deg); }
 .avion-cuerpo { fill: var(--f5); }
 .avion-ala { fill: var(--f2); }
@@ -200,6 +197,133 @@
   .hito-pasajes .avion { animation: vuelo-hito 6.5s cubic-bezier(0.35, 0.1, 0.6, 0.95) both; }
   @keyframes vuelo { 0% { transform: translate(-200px, 150px) rotate(-5deg); } 55%, 100% { transform: translate(1700px, 40px) rotate(-5deg); } }
   @keyframes vuelo-hito { from { transform: translate(-160px, 210px) rotate(-7deg) scale(1.5); } to { transform: translate(1750px, 20px) rotate(-7deg) scale(1.5); } }
-  .hito-viaje .petalo, .con-viaje .petalo:nth-child(3n) { animation: petalo 5.4s linear infinite; }
-  @keyframes petalo { from { opacity: 0; transform: none; } 8%, 85% { opacity: 0.95; } to { opacity: 0; transform: translate(-90px, 720px); } }
+}
+
+/* ——— The day the goal is reached: every grey has its colour, and the wave brings it ——— */
+:root {
+  --c-cielo: #35a0ae;
+  --c-pozo: #17566d;
+  --c-suelo: #fde7df;
+  --c-suelo-hondo: #f7cfca;
+  --c-suelo-filo: #fffaf4;
+  --c-roca: #5b5a8d;
+  --c-roca-luz: #8a87ba;
+  --c-roca-sombra: #393862;
+  --c-nieve: #fff3f0;
+  --c-agua: rgba(58, 196, 199, 0.5);
+  --c-agua-atras: rgba(74, 200, 200, 0.4);
+  --c-agua-linea: #eafffb;
+  --c-poste: #a9502c;
+  --c-poste-luz: #cf7a48;
+  --c-tabla: #fff1d6;
+  --c-vapor: rgba(255, 255, 255, 0.42);
+  --c-f0: #5d3a35;
+  --c-f1: #835747;
+  --c-f2: #aa7d5f;
+  --c-f3: #cca57f;
+  --c-f4: #e8caa4;
+  --c-f5: #fdf0d8;
+  --anillo-0: #f5583f;
+  --anillo-1: #ffb648;
+  --anillo-2: #fff0cc;
+}
+[data-theme='dark'] {
+  --c-cielo: #0d1546;
+  --c-pozo: #0f1a4d;
+  --c-suelo: #4a4a9c;
+  --c-suelo-hondo: #393a85;
+  --c-suelo-filo: rgba(206, 204, 255, 0.6);
+  --c-roca: #3e3b80;
+  --c-roca-luz: #6d68b4;
+  --c-roca-sombra: #252353;
+  --c-nieve: #b9b6f0;
+  --c-agua: rgba(46, 142, 214, 0.46);
+  --c-agua-atras: rgba(46, 142, 214, 0.34);
+  --c-agua-linea: #c0efff;
+  --c-poste: #7a3a52;
+  --c-poste-luz: #a85a6c;
+  --c-tabla: #ffe2b8;
+  --c-vapor: rgba(214, 200, 255, 0.2);
+  --c-f0: #472f45;
+  --c-f1: #6c4a5c;
+  --c-f2: #96706f;
+  --c-f3: #bd9885;
+  --c-f4: #dfc2a6;
+  --c-f5: #fbe9d2;
+  --anillo-0: #b0283c;
+  --anillo-1: #7a2f9a;
+  --anillo-2: #2b2580;
+}
+.c {
+  --pozo: var(--c-pozo);
+  --suelo: var(--c-suelo);
+  --suelo-hondo: var(--c-suelo-hondo);
+  --suelo-filo: var(--c-suelo-filo);
+  --roca: var(--c-roca);
+  --roca-luz: var(--c-roca-luz);
+  --roca-sombra: var(--c-roca-sombra);
+  --nieve: var(--c-nieve);
+  --agua-color: var(--c-agua);
+  --agua-atras: var(--c-agua-atras);
+  --agua-linea: var(--c-agua-linea);
+  --poste: var(--c-poste);
+  --tabla: var(--c-tabla);
+  --vapor: var(--c-vapor);
+  --f0: var(--c-f0);
+  --f1: var(--c-f1);
+  --f2: var(--c-f2);
+  --f3: var(--c-f3);
+  --f4: var(--c-f4);
+  --f5: var(--c-f5);
+}
+.c .poste-luz { fill: var(--c-poste-luz); }
+.c .tabla text { fill: #232327; }
+.con-viaje .c #tabla-viaje text, .con-pasajes .c #tabla-pasajes text, .hito-viaje .c #tabla-viaje text { fill: #a80500; }
+.tinte :is(.roca, .roca-luz, .roca-sombra, .nieve-roca, .pozo, .borde-atras, .agua, .agua-fondo, .poste, .tabla-cara) { transition: fill 0.6s; }
+.monos :is(.f0, .f1, .f2, .f3, .f4, .f5) { transition: fill 0.5s; }
+.monos .brazos *, .monos .brazo-detras * { transition: none; }
+
+.tierra-color, .lienzo { display: none; }
+.tierra-color.visible, .lienzo.visible { display: block; }
+.todo > path { display: none; }
+.todo > .tinte { clip-path: none; }
+.anillo-0 { fill: var(--anillo-0); }
+.anillo-1 { fill: var(--anillo-1); }
+.anillo-2 { fill: var(--anillo-2); }
+/* the ground melts into the page, so the colour has no hard end */
+.funde { opacity: 0; transition: opacity 1.2s; }
+.en-color .funde { opacity: 1; }
+.funde-0 { stop-color: var(--depth-0); stop-opacity: 0; }
+.funde-1 { stop-color: var(--depth-0); }
+.nieve { transition: opacity 0.8s; }
+.en-color .nieve { opacity: 0; }
+
+/* what is written over it: the ink changes first, so it reads while the wave goes by, and then the fields let the colour through */
+.portada.con-tinta {
+  --graphite: #17131a;
+  --tenue: #1b161f;
+  --rojo-texto: #7a0300;
+  color: var(--graphite);
+  transition: color 0.4s;
+}
+.portada.de-color {
+  --depth-3: #fffaf0;
+  --hundido: rgba(255, 243, 222, 0.62);
+  --borde-fuerte: rgba(26, 22, 29, 0.55);
+}
+[data-theme='dark'] .portada.con-tinta {
+  --graphite: #fbf8ff;
+  --tenue: #f1edff;
+  --rojo-texto: #ffd2cc;
+}
+[data-theme='dark'] .portada.de-color {
+  --depth-3: #544c9e;
+  --hundido: rgba(22, 18, 78, 0.6);
+  --borde-fuerte: rgba(251, 248, 255, 0.55);
+}
+.portada :is(h1, .grande, .bajada, .pie p, .enlace) { transition: color 0.6s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lienzo { display: block; opacity: 0; transition: opacity 1.2s; }
+  .lienzo.visible { opacity: 1; }
 }

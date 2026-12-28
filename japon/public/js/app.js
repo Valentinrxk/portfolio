@@ -1,11 +1,28 @@
 import { llamar, nuevoId } from './api.js';
 import { PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
+import { siguiente } from './festejo.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
-const escena = crearEscena($('escena'));
+const escena = crearEscena({
+  el: $('escena'), fondo: $('fondo'), lienzos: [$('color-atras'), $('color-delante')], portada: document.querySelector('.portada'),
+  alFin: () => {
+    festeja({ tipo: 'fin' });
+    alTerminar?.();
+    alTerminar = null;
+  },
+});
+let festejo = 'gris';                  // the big show: see festejo.js
+let alTerminar = null;                 // what waits for it to end
+function festeja(evento) {
+  const { estado: sigue, accion } = siguiente(festejo, evento);
+  festejo = sigue;
+  if (accion === 'vuelve' || accion === 'corta') alTerminar = null;
+  if (accion) escena.color(accion);
+  return accion;
+}
 const REFRESCO = 120_000;
 
 let datos = null;
@@ -55,16 +72,19 @@ let toastTimer;
 let deshacer = null;
 const angosto = matchMedia('(max-width: 760px)');
 /** On a phone the message would land on top of the hug, so it waits for it. */
+let enEspera = null;                   // that message's undo, in case the big show starts meanwhile
 const trasElAbrazo = (...args) => {
   clearTimeout(toastTimer);
+  enEspera = args[1] ?? null;
   if (!angosto.matches) return toast(...args);
   $('toast').classList.remove('visible');
-  toastTimer = setTimeout(() => datos && toast(...args), 2600);
+  toastTimer = setTimeout(() => datos && !escena.jugando && toast(...args), 2600);
 };
 function toast(text, undo = null) {
   const el = $('toast');
   clearTimeout(toastTimer);
   deshacer = undo;
+  if (undo !== enEspera) enEspera = null;
   // over an open sheet the toast has to live inside it, or it would stay underneath
   (document.querySelector('dialog[open]') ?? document.body).append(el);
   el.firstElementChild.textContent = text;
@@ -118,7 +138,8 @@ const alCaer = (error) => {
   if (error.status !== 401) return false;
   datos = null;
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-  $('escena').classList.remove('con-pasajes', 'con-viaje');
+  festeja({ tipo: 'sale' });
+  alTerminar = null;
   escena.pinta({ parte: 0.5, pasajes: 0.44, conPasajes: false, conViaje: false });
   estado('cerrado');
   return true;
@@ -248,7 +269,7 @@ function hitos(r) {
 <article class="placa hito ${r.conViaje ? '' : 'pendiente'}">
 <svg viewBox="0 0 400 190" aria-hidden="true"><circle class="sol-chico" cx="200" cy="74" r="62"/><path class="monte-chico" d="M20 180C100 168 142 124 172 78Q178 70 186 73L193 69L200 73L207 69L214 73Q222 70 228 78C258 124 300 168 380 180Z"/><path class="dibujo" d="M150 108l12-3 9 14 13-16 14 20 13-18 13 15 10-14 16 4"/></svg>
 <h3>todo el viaje</h3>
-<p>${r.conViaje ? '<strong>la pileta está llena.</strong> salió el sol atrás del fuji y se quedan ahí hasta viajar.' : `<strong>faltan ${usd(r.faltaViaje)}.</strong> ${sobra >= 0 ? 'con el plan de hoy llegan a tiempo.' : 'con el plan de hoy no alcanza todavía.'} ese día la pileta se llena y sale el sol atrás del fuji.`}</p>
+<p>${r.conViaje ? '<strong>la pileta está llena.</strong> todo queda de color hasta que viajen.' : `<strong>faltan ${usd(r.faltaViaje)}.</strong> ${sobra >= 0 ? 'con el plan de hoy llegan a tiempo.' : 'con el plan de hoy no alcanza todavía.'} ese día la pileta se llena y todo se pone de color, con fuegos artificiales.`}</p>
 <button type="button" class="boton" id="ver-viaje" data-hito="viaje">${r.conViaje ? 'verlo de nuevo' : 'espiar ese día'}</button></article>`);
 }
 
@@ -261,39 +282,64 @@ const arriba = () => {
   return new Promise((resolve) => setTimeout(resolve, cerca || quieto.matches ? 60 : 700));
 };
 
+/** The big show needs the whole hero: its bottom at the bottom of the window, or its top if it all fits. */
+const portadaEntera = () => {
+  const { bottom } = document.querySelector('.portada').getBoundingClientRect();
+  const top = Math.max(0, Math.round(bottom + scrollY - innerHeight));
+  const cerca = Math.abs(scrollY - top) < 40;
+  scrollTo({ top });
+  return new Promise((resolve) => setTimeout(resolve, cerca || quieto.matches ? 60 : 800));
+};
+
 let espiando;
-async function muestraHito(cual, espiar) {
+async function muestraPasajes(espiar) {
+  if (escena.jugando) return portadaEntera();
   await arriba();
-  escena.hito(cual);
-  if (!espiar) return;
+  escena.pasajes();
+  if (!espiar || escena.jugando) return;
   // peek: the water goes up to the mark and comes back
   const r = resumen();
   const pasajes = (2 * datos.viaje.pasaje) / r.meta;
-  const hasta = cual === 'viaje' ? 1 : Math.max(pasajes, r.ya / r.meta);
+  const hasta = Math.max(pasajes, r.ya / r.meta);
   escena.pinta({ parte: hasta, pasajes, conPasajes: r.conPasajes, conViaje: r.conViaje });
   clearTimeout(espiando);
   espiando = setTimeout(() => datos && pinta(), 6600);
 }
-$('hitos').onclick = (event) => {
+$('hitos').onclick = async (event) => {
   const cual = event.target.closest('[data-hito]')?.dataset.hito;
-  if (cual) muestraHito(cual, true);
+  if (cual === 'pasajes') return muestraPasajes(true);
+  if (!cual) return;
+  await portadaEntera();
+  if (datos) festeja({ tipo: 'pide', listo: resumen().conViaje });
 };
 
 /** Each milestone is celebrated once per device, the first time it shows up done. */
+let porFestejar;
 function revisaHitos() {
   const r = resumen();
-  for (const [cual, listo] of [['viaje', r.conViaje], ['pasajes', r.conPasajes]]) {
-    const visto = recuerdo.lee(`hito.${cual}`) === 'si';
-    if (listo && !visto) {
-      if (cual === 'viaje') recuerdo.guarda('hito.pasajes', 'si');
-      recuerdo.guarda(`hito.${cual}`, 'si');
-      setTimeout(() => {
-        muestraHito(cual, false);
-        toast(cual === 'viaje' ? 'llegaron a japón. ya está todo.' : 'ya tienen los dos pasajes.');
-      }, 1500);
-      return;
-    }
-    if (!listo && visto) recuerdo.guarda(`hito.${cual}`, 'no');
+  const visto = (cual) => recuerdo.lee(`hito.${cual}`) === 'si';
+  clearTimeout(porFestejar);
+  for (const [cual, listo] of [['viaje', r.conViaje], ['pasajes', r.conPasajes]]) if (!listo && visto(cual)) recuerdo.guarda(`hito.${cual}`, 'no');
+  if (!r.conViaje || visto('viaje')) festeja({ tipo: 'datos', listo: r.conViaje, visto: true });
+  if (r.conViaje && !visto('viaje')) {
+    porFestejar = setTimeout(async () => {
+      await portadaEntera();
+      if (!datos || !resumen().conViaje) return;
+      recuerdo.guarda('hito.pasajes', 'si');
+      recuerdo.guarda('hito.viaje', 'si');
+      festeja({ tipo: 'datos', listo: true, visto: false });
+      // the message of what was just saved can still be undone, so it comes back at the end
+      const undo = enEspera;
+      clearTimeout(toastTimer);
+      $('toast').classList.remove('visible');
+      alTerminar = () => datos && resumen().conViaje && toast('llegaron a japón. ya está todo.', undo);
+    }, 1500);
+  } else if (r.conPasajes && !visto('pasajes')) {
+    porFestejar = setTimeout(() => {
+      recuerdo.guarda('hito.pasajes', 'si');
+      muestraPasajes(false);
+      toast('ya tienen los dos pasajes.');
+    }, 1500);
   }
 }
 

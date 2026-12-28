@@ -104,7 +104,7 @@ button { cursor: pointer; touch-action: manipulation; }
 main > section { background: var(--depth-1); box-shadow: inset 0 1px 0 var(--edge); }
 main > section + section { margin-top: clamp(8px, 0.9vw, 14px); padding: clamp(3.5rem, 9vw, 7rem) var(--lado); }
 body:not([data-estado='listo']) .con-datos { display: none; }
-main > section > *:not(.escena) { max-width: 1240px; margin-inline: auto; }
+main > section > *:not(.escena, .lienzo) { max-width: 1240px; margin-inline: auto; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 h2 { font-size: clamp(2.7rem, 7.4vw, 6rem); line-height: 0.92; text-wrap: balance; }
 h3 { font-size: 1.6rem; }
@@ -126,7 +126,9 @@ h1 { font-size: clamp(1.05rem, 1.7vw, 1.35rem); font-weight: 500; letter-spacing
 .grande small { font-size: 0.42em; letter-spacing: -0.03em; }
 .bajada { max-width: 25rem; margin-top: 0.8rem; font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.4; color: var(--tenue); text-wrap: pretty; }
 #reintentar { margin-top: 1rem; }
-.escena { width: 100%; height: min(92vw, 640px); margin-top: -64px; }
+.escena { position: relative; width: 100%; height: min(92vw, 640px); margin-top: -64px; }
+.escena.fondo { position: absolute; inset: auto 0 0; margin: 0; }
+.lienzo { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 [data-estado='cerrado'] .escena { margin-top: 0; }
 [data-estado='cargando'] .grande { animation: espera 0.9s ease-in-out infinite alternate; }
 @keyframes espera { to { opacity: 0.45; } }
@@ -175,7 +177,7 @@ h1 { font-size: clamp(1.05rem, 1.7vw, 1.35rem); font-weight: 500; letter-spacing
   /* never taller than the scene can fill without cutting a monkey */
   .portada { height: clamp(640px, min(100vh, 62vw), 900px); height: clamp(640px, min(100svh, 62vw), 900px); }
   .portada-texto { padding-top: clamp(88px, 13vh, 124px); }
-  .escena { position: absolute; inset: 0; height: 100%; margin: 0; }
+  .escena, .escena.fondo { position: absolute; inset: 0; height: 100%; margin: 0; }
   .grande { font-size: clamp(6rem, 9.4vw, 8.6rem); }
   .bajada { max-width: 18.5rem; }
 }

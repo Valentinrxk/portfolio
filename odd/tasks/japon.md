@@ -95,3 +95,25 @@ Evidence:
 
 ## Customs taken out (2026-12-27)
 Asked by the owner: nothing about customs on the page. What is left after the trip shows whole, shopping set aside counts in the goal as it is, and the explanation and the split are gone. J9 and J10 are live as 3d1b979.
+
+## The day the goal is reached (2026-12-27)
+Asked by the owner: the whole sky and the mountain in colour, and more. Route: the same delegated writer. Uncommitted.
+- [x] J11 The final milestone is a 13 second show, and then the scene stays in colour. The tickets milestone keeps its small version.
+
+How it works:
+- `js/festejo.js`: what to do and when (starts, stays, goes back, is cut), and the timeline. No drawing, all tested.
+- `js/color.js`: two canvases, one behind the pool and one in front. Each picture depends only on the clock, so it can stop, go on and replay.
+- `js/escena.js`: the grey sky is its own layer below. The colour comes out of the pool, and each stone, the ground and the fur take theirs as it passes (class `c`).
+- Order: water and hug, wave of colour, sun behind Fuji, cherry trees, Fuji erupts petals, nine fireworks, koi, cranes by day or lanterns by night, calm.
+- The ink of the hero changes before the wave gets there. By night, what is bright fades near the text.
+- Out of view for 4 seconds, it goes straight to its end. A hidden tab pauses it. Reduced motion fades to a still picture.
+
+Fixed on the way: leaving the screen during a peek left the colour on.
+
+Evidence:
+- `japon` tests: 50 pass (14 new, seen failing first). Portfolio tests: 26 pass. `npm run build` passes.
+- Show flows: 81 checks pass at 360, 390, 768 and 1440 px, light and dark. The earlier flows pass, except the section on the extra: that script still looks for the customs lines, taken out before, and needs updating.
+- Frame times at 390 px, 4x CPU: p95 16.8 ms, worst 33.4 ms.
+- Contrast from the pixels behind each line of the hero, every 0.7 s: 4.9 or more during the show.
+- Not checked: Safari, a physical phone, the live store.
+- RDD: not run. Engram mirror: still pending.

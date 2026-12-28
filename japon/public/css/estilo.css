@@ -278,12 +278,12 @@ h3 + .periodo { margin-top: 1.4rem; }
 .sellar { flex: none; width: 52px; height: 52px; margin: -1px -2px 0 0; border-radius: 50%; }
 .sellar svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hueco { fill: var(--hundido); stroke: var(--borde-fuerte); stroke-width: 1.6; stroke-dasharray: 4 4.4; transition: opacity 0.2s, stroke 0.25s; }
-.tinta { opacity: 0; transform-origin: 24px 24px; transform: rotate(-9deg); }
+.sello-tinta { opacity: 0; transform-origin: 24px 24px; transform: rotate(-9deg); }
 .aro { fill: none; stroke: var(--red); stroke-width: 2.6; }
 .lleno { fill: var(--red); }
 [aria-pressed='true'] .hueco { opacity: 0; }
-[aria-pressed='true'] .tinta { opacity: 1; }
-.sellada .tinta { animation: sella 0.52s cubic-bezier(0.3, 0, 0.2, 1); }
+[aria-pressed='true'] .sello-tinta { opacity: 1; }
+.sellada .sello-tinta { animation: sella 0.52s cubic-bezier(0.3, 0, 0.2, 1); }
 .sellada .rec-dentro { animation: aprieta 0.52s; }
 .sellada .rec-texto { opacity: 0.6; transition: opacity 0.4s 0.3s; }
 @keyframes sella {

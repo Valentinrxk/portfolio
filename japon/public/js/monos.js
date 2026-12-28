@@ -62,7 +62,7 @@ const petalo = (r) =>
   `<g transform="rotate(${r})"><path class="azul" d="M0-3C-13-9-15-25-5-29Q-1-30 0-26Q1-30 5-29C15-25 13-9 0-3Z"/><path class="azul-sombra" d="M0-3C13-9 15-25 5-29C8-20 6-10 0-3Z"/><path class="trazo-azul" d="M0-8V-19"/></g>`;
 const flor = `
 <g class="flor" transform="translate(66 -46) rotate(12)">
-<path class="hoja" d="M8 12C22 14 34 24 34 38C20 38 8 28 4 16Z"/><path class="hoja-sombra" d="M8 12C18 20 28 28 34 38C20 38 8 28 4 16Z"/>
+<path class="hoja-flor" d="M8 12C22 14 34 24 34 38C20 38 8 28 4 16Z"/><path class="hoja-sombra" d="M8 12C18 20 28 28 34 38C20 38 8 28 4 16Z"/>
 ${[0, 72, 144, 216, 288].map(petalo).join('')}<circle class="polen" r="5.500"/><path class="trazo-polen" d="M-2-1.500h.1M2-1h.1M0 2h.1"/></g>`;
 
 /** Short strands that come in over the edge of the face, so it does not look cut out. */

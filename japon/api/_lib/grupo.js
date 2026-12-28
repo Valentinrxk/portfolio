@@ -1,6 +1,7 @@
 // The two owners and whoever joins them. What a newcomer has lives apart, in `invitados`, in the shape
 // { ref, hash, persona?, plan?, aportes?, movidos? }: nothing of theirs is ever next to what is the owners'.
 // Here is also what each one gets to see: only what these views name leaves the server.
+import { desglose } from '../../public/js/partes.js';
 
 /** The places for newcomers. With the owners that makes 4: past that there is no checked price. */
 export const LUGARES = ['c', 'd'];
@@ -11,8 +12,9 @@ const adentro = (datos) => LUGARES.filter((q) => datos.invitados?.[q]?.persona);
 
 /** What the trip costs besides the tickets, for each one, being that many. */
 export const restoPara = (viaje, gente) => viaje[`resto${gente}`] ?? viaje.resto;
-/** What it costs for all of them. What each one sets aside for shopping is their own business. */
-export const costoGrupo = (viaje, gente) => gente * (viaje.pasaje + restoPara(viaje, gente));
+/** What it costs for all of them, `conAbrigo` of them with the warm clothes already. What each one sets aside for shopping is their own business. */
+export const costoGrupo = (viaje, gente, conAbrigo = 0) =>
+  gente * (viaje.pasaje + restoPara(viaje, gente)) - (conAbrigo && conAbrigo * desglose({ viaje, resto: restoPara(viaje, gente), abrigo: true }).menos);
 
 const ahorrado = (personas, aportes) =>
   personas.reduce((sum, p) => sum + p.inicial, 0) + Object.values(aportes ?? {}).reduce((sum, x) => sum + x.usd, 0);
@@ -21,10 +23,12 @@ const ahorrado = (personas, aportes) =>
 export function sumaGrupo(datos, gente = DUENOS + adentro(datos).length) {
   const ya = ahorrado(Object.values(datos.personas), datos.aportes)
     + adentro(datos).reduce((sum, q) => sum + ahorrado([datos.invitados[q].persona], datos.invitados[q].aportes), 0);
-  return { gente, ya: centavos(ya), resto: restoPara(datos.viaje, gente), costo: costoGrupo(datos.viaje, gente) };
+  const conAbrigo = adentro(datos).filter((q) => datos.invitados[q].persona.abrigo).length;
+  return { gente, ya: centavos(ya), resto: restoPara(datos.viaje, gente), costo: conAbrigo ? centavos(costoGrupo(datos.viaje, gente, conAbrigo)) : costoGrupo(datos.viaje, gente) };
 }
 
 const enteros = ({ ya, ...suma }) => ({ ...suma, ya: Math.floor(ya) });
+const parteVista = ({ nombre, usd, abrigo }) => ({ nombre, usd, ...(abrigo && { abrigo }) });
 const desdeSuMes = ({ viaje, invitados }, q) => {
   const desde = invitados[q].persona?.desde ?? viaje.inicio;
   return desde > viaje.viaje ? viaje.viaje : desde;
@@ -50,14 +54,14 @@ export function vistaDe(datos, yo) {
   ]);
   const vista = {
     yo,
-    viaje: { inicio: desdeSuMes(datos, yo), viaje: viaje.viaje, limite: viaje.limite, pasaje: viaje.pasaje, resto: suma.resto, dolar: viaje.dolar },
+    viaje: { inicio: desdeSuMes(datos, yo), viaje: viaje.viaje, limite: viaje.limite, pasaje: viaje.pasaje, resto: suma.resto, dolar: viaje.dolar, ...(viaje.partes && { partes: viaje.partes.map(parteVista) }) },
     grupo: { ...enteros(suma), otros },
   };
   if (!mio.persona) return { ...vista, pendiente: true };
-  const { nombre, inicial, compras, mono } = mio.persona;
+  const { nombre, inicial, compras, mono, abrigo } = mio.persona;
   return {
     ...vista,
-    personas: { [yo]: { nombre, inicial, compras, mono } },
+    personas: { [yo]: { nombre, inicial, compras, mono, ...(abrigo && { abrigo }) } },
     plan: { [yo]: mio.plan },
     aportes: mio.aportes,
     ...(mio.movidos && { movidos: mio.movidos }),

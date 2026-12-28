@@ -51,10 +51,13 @@ export const MONO = {
 };
 const MONO_REGLAS = Object.fromEntries(Object.entries(MONO).map(([parte, valores]) => [parte, unaDe(valores)]));
 const mono = (value, at) => completo(MONO_REGLAS, [], value, at);
+const siONo = (value, at) => (typeof value === 'boolean' ? value : fail(`${at} must be true or false`));
+// they have the warm clothes already. Only for whoever joins: the goal of the owners is what they say it is
+const PERSONA_INVITADO = { ...PERSONA, mono, abrigo: siONo };
 const VIAJE = { inicio: mes, viaje: mes, limite: mes, modo: unaDe(['sep', 'com']), pasaje: positivo, resto: monto, dolar: positivo };
 // what the rest costs when they are more than two, if it is not the same. Null takes it out
 const opcional = (value, at) => (value === null ? null : monto(value, at));
-const VIAJE_GRUPO = { resto3: opcional, resto4: opcional };
+const VIAJE_GRUPO = { resto3: opcional, resto4: opcional, partes: (value) => (value === null ? null : parsePartes(value)) };
 const sinNulos = (value) => {
   for (const name of Object.keys(value)) if (value[name] === null) delete value[name];
   return value;
@@ -182,6 +185,15 @@ const coordenadas = (value, at) => {
 };
 const cuantas = (value, at) => (Number.isInteger(value) && value >= 0 && value <= 99 ? value : fail(`${at} must be a whole number`));
 
+/* ——— What the rest of the trip is made of, in the order it gets covered ——— */
+
+const PARTE = { nombre: conTexto(60), usd: positivo, abrigo: (value, at) => value === true || fail(`${at} can only be true`) };
+export function parsePartes(raw) {
+  const out = lista((item, at) => completo(PARTE, ['abrigo'], item, at), 1, 12)(raw, 'partes');
+  if (out.filter((p) => p.abrigo).length > 1) fail('partes can have a single one with abrigo');
+  return out;
+}
+
 const ENLACE = { texto: conTexto(120), url: direccion };
 const FOTO = { archivo: conForma(ARCHIVO), alt: conTexto(200), autor: conTexto(120), url: direccion, cuando: conTexto(160), licencia: conTexto(40), licenciaUrl: direccion };
 const enlaces = lista((raw, at) => completo(ENLACE, [], raw, at), 0, 8);
@@ -244,11 +256,12 @@ export function parseDatos(raw) {
   // whoever joined comes in by their link, never in a file. Better to stop than to lose them without a word
   if (raw.invitados !== undefined) fail('datos.invitados cannot be loaded');
   if (!isObject(raw.viaje)) fail('viaje must be an object');
-  const { resto3, resto4, ...viajeBase } = raw.viaje;
+  const { resto3, resto4, partes, ...viajeBase } = raw.viaje;
   const viaje = fechas({
     ...campos(VIAJE, viajeBase, 'viaje', true),
     ...(resto3 !== undefined && { resto3: monto(resto3, 'viaje.resto3') }),
     ...(resto4 !== undefined && { resto4: monto(resto4, 'viaje.resto4') }),
+    ...(partes !== undefined && { partes: parsePartes(partes) }),
   });
   const aportes = raw.aportes ?? {};
   if (!isObject(aportes) || Object.keys(aportes).length > MAX_APORTES) fail('aportes must be an object');
@@ -384,8 +397,11 @@ const OPS = {
 
   persona(body, propios) {
     const q = quien(propios)(body.quien, 'quien');
-    const nuevos = campos(propios === PERSONAS ? PERSONA : { ...PERSONA, mono }, body.campos, 'campos');
-    return (datos) => void Object.assign(datos.personas[q], nuevos);
+    const nuevos = campos(propios === PERSONAS ? PERSONA : PERSONA_INVITADO, body.campos, 'campos');
+    return (datos) => {
+      Object.assign(datos.personas[q], nuevos);
+      if (nuevos.abrigo === false) delete datos.personas[q].abrigo;
+    };
   },
 
   viaje(body) {
@@ -446,6 +462,7 @@ export function parseOpInvitado(body, q) {
 /** Coming in, with everything said on the way. The plan starts this month. A retry finds them in already. */
 export function parseUnirse(body) {
   const persona = campos({ ...PERSONA, mono }, { nombre: body.nombre, inicial: body.inicial, compras: 0, mono: body.mono }, 'unirse', true);
+  if (body.abrigo !== undefined && siONo(body.abrigo, 'unirse.abrigo')) persona.abrigo = true;
   const { v, c } = isObject(body.porMes) ? body.porMes : fail('porMes must be an object');
   const porMes = { v: monto(v, 'porMes.v'), c: moneda(c, 'porMes.c') };
   return ({ viaje }, lugarSuyo) => {

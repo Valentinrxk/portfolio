@@ -1,6 +1,7 @@
 // The calculations, with no page around them.
 // datos: { viaje, personas: { a, b }, plan: { a, b }, aportes, grupo? }. Months are 'YYYY-MM', so they compare as text.
 // A newcomer gets the same shape with only themselves in it. The figures of the group come added up from the server.
+import { desglose } from './partes.js';
 
 const MAX_MESES = 60;
 const PASO_EXTRA = 10;
@@ -53,8 +54,11 @@ export function crearCuentas({ viaje, personas, plan, aportes, grupo }, hoy) {
   /** The month a new contribution most likely belongs to. */
   const sugerido = (quien) => libres(quien)[0] ?? meses.find(abierto) ?? meses.at(-1);
 
+  /** What the trip of someone is made of. Only whoever joined can have the warm clothes already. */
+  const suDesglose = (quien) => desglose({ viaje, resto, abrigo: !PERSONAS.includes(quien) && Boolean(personas[quien]?.abrigo) });
+
   function meta(quien) {
-    return viaje.pasaje + resto + (personas[quien]?.compras || 0);
+    return suDesglose(quien).meta + (personas[quien]?.compras || 0);
   }
 
   /** Where someone stands, and where they get to with `extra` dollars more each free month. */
@@ -105,14 +109,20 @@ export function crearCuentas({ viaje, personas, plan, aportes, grupo }, hoy) {
   /**
    * The sum of the trip, for one person or for a common fund (`quienes` as a list, `extra` by person).
    * In whole dollars that always add up: ya + pone = fin, fin - costo = queda.
+   * For whoever joined, the money for the unexpected is told apart: fin - costo - imprevistos = queda.
    */
   function reparto(quienes, extra = 0) {
     const lista = [quienes].flat();
     const llegan = (con) => lista.reduce((sum, q) => sum + persona(q, con ? (extra[q] ?? extra) : 0).fin, 0);
     const fin = Math.round(llegan(true));
     const ya = Math.round(lista.reduce((sum, q) => sum + persona(q).ya, 0));
-    const costo = Math.round(lista.length * (viaje.pasaje + resto));
-    const queda = fin - costo;
+    const suyo = lista.length === 1 && !PERSONAS.includes(lista[0]) ? suDesglose(lista[0]) : null;
+    const costo = Math.round(suyo ? suyo.cuesta : lista.length * (viaje.pasaje + resto));
+    const deImprevistos = Math.round(suyo?.imprevistos ?? 0);
+    const imprevistos = Math.min(deImprevistos, Math.max(0, fin - costo));
+    const queda = fin - costo - imprevistos;
+    // where the extra has to get to: the trip first, and then the unexpected
+    const hasta = fin < costo ? costo : costo + deImprevistos;
     const hay = Math.max(0, queda);
     // what each one set aside comes first; the rest, in equal parts
     const aparte = lista.map((q) => personas[q]?.compras || 0);
@@ -126,7 +136,8 @@ export function crearCuentas({ viaje, personas, plan, aportes, grupo }, hoy) {
       faltaApartado: Math.max(0, Math.round(apartes - hay)),
       falta: Math.max(0, -queda),
       // the extra per month that closes it, counted from today's plan like the slider does
-      alcanza: queda < 0 && meses ? Math.ceil((costo - llegan(false)) / meses / PASO_EXTRA) * PASO_EXTRA : null,
+      alcanza: fin < hasta && meses ? Math.ceil((hasta - llegan(false)) / meses / PASO_EXTRA) * PASO_EXTRA : null,
+      ...(suyo && { imprevistos, deImprevistos }),
     };
   }
 
@@ -136,5 +147,5 @@ export function crearCuentas({ viaje, personas, plan, aportes, grupo }, hoy) {
   /** Tickets are paid: with one fund, between the two; otherwise each with their own. */
   const hayPasajes = (a, b) => (viaje.modo === 'com' ? a + b >= 2 * viaje.pasaje : a >= viaje.pasaje && b >= viaje.pasaje);
 
-  return { resto, meses, lista, previsto, aportado, abierto, libres, sugerido, persona, conExtra, porMes, reparto, pareceDeAntes, hayPasajes };
+  return { resto, desglose: suDesglose, meses, lista, previsto, aportado, abierto, libres, sugerido, persona, conExtra, porMes, reparto, pareceDeAntes, hayPasajes };
 }

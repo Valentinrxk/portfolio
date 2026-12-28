@@ -1,5 +1,6 @@
 // How to talk about the group, and what someone who joins needs to put in. No page in it.
 import { crearCuentas, mesesEntre } from './cuentas.js';
+import { alcance } from './partes.js';
 
 const CUANTOS = ['', 'uno', 'dos', 'tres', 'cuatro'];
 /** How many, in words. */
@@ -20,26 +21,34 @@ const redondo = (n, moneda) => {
 
 /**
  * Where someone gets to by putting in the same every month from `hoy` until the trip.
- * `tiene` and `pone` are { monto, moneda }. `hace` is what it takes each month, in the currency of `pone`.
+ * `tiene` and `pone` are { monto, moneda }. `haceViaje` is what it takes each month to cover the trip, and `hace` the
+ * whole goal with the money for the unexpected, both in the currency of `pone`. `abrigo`: they have the warm clothes.
  */
-export function pronostico({ viaje, tiene, pone, hoy }) {
+export function pronostico({ viaje, tiene, pone, hoy, abrigo = false }) {
   const desde = hoy < viaje.inicio ? viaje.inicio : hoy > viaje.viaje ? viaje.viaje : hoy;
   const meses = mesesEntre(desde, viaje.viaje);
   const inicial = enUsd(tiene, viaje.dolar);
   const cuentas = crearCuentas({
     viaje: { ...viaje, inicio: desde },
-    personas: { yo: { inicial, compras: 0 } },
+    personas: { yo: { inicial, compras: 0, abrigo } },
     plan: { yo: Object.fromEntries(meses.map((mes) => [mes, { v: pone.monto, c: pone.moneda }])) },
     aportes: {},
   }, desde);
   const { fin, meta, pas } = cuentas.persona('yo');
-  const falta = Math.max(0, meta - inicial) / meses.length;
+  const d = cuentas.desglose('yo');
+  const porMes = (hasta) => {
+    const falta = Math.max(0, hasta - inicial) / meses.length;
+    return redondo(pone.moneda === 'ARS' ? falta * viaje.dolar : falta, pone.moneda);
+  };
   return {
     inicial, fin, meta, meses: meses.length,
+    desglose: d,
+    alcance: alcance(d, fin),
     llega: fin >= meta - 0.005,
     listo: inicial >= meta,
     pasaje: pas,
     tarde: Boolean(pas) && pas > viaje.limite,
-    hace: redondo(pone.moneda === 'ARS' ? falta * viaje.dolar : falta, pone.moneda),
+    haceViaje: porMes(d.cuesta),
+    hace: porMes(meta),
   };
 }

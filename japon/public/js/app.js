@@ -1,4 +1,5 @@
 import { llamar, nuevoId } from './api.js';
+import { conTuPlan, crearCobertura, cuantoCubre, enUnaLinea } from './cobertura.js';
 import { PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
 import { siguiente } from './festejo.js';
@@ -6,6 +7,7 @@ import { cuantos, enFila } from './grupo.js';
 import { crearLlegada } from './llegada.js';
 import { crearMapa } from './mapa.js';
 import { cabezaDe, crearFigura } from './monos.js';
+import { alcance } from './partes.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { crearTaller } from './taller.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
@@ -64,6 +66,8 @@ const enGrupo = () => somos() > 2;
 /** Whoever joined, in the order they sit: [{ q, mono }]. */
 const sumados = () => ['c', 'd'].map((q) => ({ q, mono: q === yo ? datos.personas[yo].mono : datos.grupo?.otros[q]?.mono })).filter((x) => x.mono);
 const dosNombres = () => enFila(PERSONAS.map(nombre));
+/** How far the plan of whoever joined goes. */
+const suAlcance = (k) => alcance(cuentas.desglose(yo), k.fin, datos.personas[yo].compras);
 /** The class with the colour of each one. */
 const tono = (q) => (PERSONAS.includes(q) ? q : `tono-${sumados().find((x) => x.q === q).mono.color}`);
 const alSaldo = (q) => (yo ? 'a tu saldo inicial' : `al saldo inicial de ${nombre(q)}`);
@@ -533,7 +537,7 @@ function hitos(r) {
     : enGrupo() ? `con el plan de hoy, ${seguro(dosNombres())} ${pas ? `juntan los suyos en ${mesLargo(pas)}${tarde}` : 'todavía no juntan los suyos antes del viaje'}.`
       : pas ? `con el plan de hoy los juntan en ${mesLargo(pas)}${tarde}.` : 'con el plan de hoy todavía no llegan antes del viaje.';
   const sobra = yo ? r.c[yo].sobra : comun() ? r.c.a.sobra + r.c.b.sobra : Math.min(r.c.a.sobra, r.c.b.sobra);
-  const alcanza = yo ? (sobra >= 0 ? 'con tu plan llegás a tiempo con lo tuyo.' : 'con tu plan de hoy todavía no llegás a lo tuyo.')
+  const alcanza = yo ? `con tu plan de hoy ${cuantoCubre(suAlcance(r.c[yo]))}.`
     : enGrupo() ? `con el plan de hoy, ${seguro(dosNombres())} ${sobra >= 0 ? 'llegan a tiempo con lo suyo' : 'todavía no llegan a lo suyo'}.`
       : sobra >= 0 ? 'con el plan de hoy llegan a tiempo.' : 'con el plan de hoy no alcanza todavía.';
   const van = [...PERSONAS, ...sumados().map((x) => x.q)];
@@ -846,33 +850,60 @@ $('rec-borrar').onclick = async () => {
 /** The others, for whoever joined. */
 const van = () => [...PERSONAS, ...sumados().map((x) => x.q)].filter((q) => q !== yo);
 
-function gente(r) {
+/** The figures under the bar, told to whoever reads them. */
+function renglones(q, k) {
   const { viaje } = datos;
-  // the same lines, told to whoever reads them
   const di = yo ? ['te falta para el pasaje', 'juntás el pasaje', 'al viaje llegás con', 'no llegás con este plan'] : ['falta para el pasaje', 'junta el pasaje', 'al viaje llega con', 'no llega con este plan'];
-  for (const button of $('modo').children) button.setAttribute('aria-pressed', button.dataset.v === viaje.modo);
-  pone($('gente'), mios().map((q) => {
-    const k = r.c[q];
-    const proximo = cuentas.libres(q)[0];
-    const pasaje = k.ya >= viaje.pasaje ? 'listo' : k.pas ? `${mesLargo(k.pas)}${k.pas > viaje.limite ? ', tarde' : ''}` : di[3];
-    const dif = Math.round(k.dif);
-    return `<article class="placa persona ${tono(q)}">
-<div class="persona-cabeza">${cara(q)}<h3>${seguro(nombre(q))}</h3></div>
-<p class="cifra">${usd(k.ya)} <small>de ${usd(k.meta)}</small></p>
-<div class="avance"><span data-vars="--p:${Math.min(100, (k.ya / k.meta) * 100)}"></span><i data-vars="--p:${Math.min(100, (viaje.pasaje / k.meta) * 100)}"></i><b data-vars="--p:${Math.min(92, (viaje.pasaje / k.meta) * 100)}">pasaje</b></div>
-<ul class="datos">
+  const proximo = cuentas.libres(q)[0];
+  const pasaje = k.ya >= viaje.pasaje ? 'listo' : k.pas ? `${mesLargo(k.pas)}${k.pas > viaje.limite ? ', tarde' : ''}` : di[3];
+  const dif = Math.round(k.dif);
+  return `<ul class="datos">
 <li><span>${di[0]}</span><strong>${k.ya >= viaje.pasaje ? 'ya está' : usd(viaje.pasaje - k.ya)}</strong></li>
 <li><span>${di[1]}</span><strong>${pasaje}</strong></li>
 <li><span>próximo aporte</span><strong>${proximo ? `${nombreMes(proximo)}, ${usd(cuentas.previsto(q, proximo))}<small>${pesos(cuentas.previsto(q, proximo) * viaje.dolar)}</small>` : 'no quedan meses'}</strong></li>
 <li><span>contra lo previsto</span><strong>${dif ? `${usd(Math.abs(dif))} ${dif > 0 ? 'arriba' : 'abajo'}` : 'al día'}</strong></li>
-<li><span>${di[2]}</span><strong>${usd(k.fin)}</strong></li></ul></article>`;
-  }).join('') + (yo ? `<article class="placa van"><h3>van con vos</h3><ul>${van().map((q) => `<li>${cara(q)}<span>${seguro(nombre(q))}</span></li>`).join('')}</ul></article>` : ''));
-  tarjetas();
-  if (yo) {
-    const { sobra: n } = r.c[yo];
-    $('veredicto').textContent = `con tu plan de hoy ${n >= 0 ? `cubrís todo tu viaje y te sobran ${usd(n)}` : `te faltan ${usd(-n)} para cubrir tu viaje`}.`;
-    return;
+<li><span>${di[2]}</span><strong>${usd(k.fin)}</strong></li></ul>`;
+}
+
+let cobertura = null;
+/** The card of whoever joined. The bar and the list stay in place, so their changes can be seen. */
+function lotuyo(k) {
+  if (!$('mi-barra')) {
+    $('gente').innerHTML = `<article id="mio"><div class="persona-cabeza" id="mi-cabeza"></div><p class="cifra" id="mi-cifra"></p>
+<h4 class="cubre-titulo">hasta dónde llega tu plan</h4><div id="mi-barra"></div><div id="mi-lista"></div></article>
+<div class="mi-lado"><article class="placa" id="mis-renglones"></article><article class="placa van" id="mis-otros"></article></div>`;
+    cobertura = crearCobertura({
+      barra: $('mi-barra'), lista: $('mi-lista'),
+      async alTener(abrigo) {
+        const op = (v) => ({ type: 'persona', quien: yo, campos: { abrigo: v } });
+        if (await guardar(op(abrigo))) toast(abrigo ? 'listo, esa parte ya no se suma.' : 'listo, esa parte se suma de nuevo.', op(!abrigo));
+      },
+    });
   }
+  $('mio').className = `placa persona ${tono(yo)}`;
+  const d = cuentas.desglose(yo);
+  pone($('mi-cabeza'), `${cara(yo)}<h3>${seguro(nombre(yo))}</h3>`);
+  pone($('mi-cifra'), `${usd(k.ya)} <small>de ${usd(d.cuesta)}</small>`);
+  cobertura(d, suAlcance(k), { ya: k.ya });
+  pone($('mis-renglones'), renglones(yo, k));
+  pone($('mis-otros'), `<h3>van con vos</h3><ul>${van().map((q) => `<li>${cara(q)}<span>${seguro(nombre(q))}</span></li>`).join('')}</ul>`);
+  tarjetas();
+  $('veredicto').textContent = conTuPlan(suAlcance(k));
+}
+
+function gente(r) {
+  const { viaje } = datos;
+  for (const button of $('modo').children) button.setAttribute('aria-pressed', button.dataset.v === viaje.modo);
+  if (yo) return lotuyo(r.c[yo]);
+  pone($('gente'), PERSONAS.map((q) => {
+    const k = r.c[q];
+    return `<article class="placa persona ${tono(q)}">
+<div class="persona-cabeza">${cara(q)}<h3>${seguro(nombre(q))}</h3></div>
+<p class="cifra">${usd(k.ya)} <small>de ${usd(k.meta)}</small></p>
+<div class="avance"><span data-vars="--p:${Math.min(100, (k.ya / k.meta) * 100)}"></span><i data-vars="--p:${Math.min(100, (viaje.pasaje / k.meta) * 100)}"></i><b data-vars="--p:${Math.min(92, (viaje.pasaje / k.meta) * 100)}">pasaje</b></div>
+${renglones(q, k)}</article>`;
+  }).join(''));
+  tarjetas();
   const total = r.c.a.sobra + r.c.b.sobra;
   const sobra = (n) => (n >= 0 ? `le sobran ${usd(n)}` : `le faltan ${usd(-n)}`);
   $('veredicto').textContent = comun()
@@ -934,7 +965,9 @@ function suma(q, r) {
   const junta = q === 'com';
   const n = (campo) => vivo(`suma.${q}.${campo}`, r[campo]);
   const { pasaje } = datos.viaje;
-  const { resto } = cuentas;
+  // for whoever joined, the trip and the money for the unexpected are two different things
+  const { resto } = yo ? { resto: r.costo - pasaje } : cuentas;
+  const { deImprevistos = 0 } = r;
   // told to them, to the two of them, or about one of them
   const [llega, tiene, va, falta, queda, cubre, aparto] = junta
     ? ['llegan', 'tienen', 'van', 'les faltan', 'les quedan', 'cubren', 'apartaron']
@@ -946,15 +979,18 @@ function suma(q, r) {
   const filas = [
     fila(`${llega} al viaje con`, n('fin'), `${r.ya ? `${n('ya')} que ya ${tiene} y ` : ''}${n('pone')} que ${va} a poner hasta el viaje`),
     fila(junta ? `el viaje de ${enGrupo() ? seguro(dosNombres()) : 'los dos'} cuesta` : 'el viaje cuesta', `− ${n('costo')}`, `${junta ? 'por persona, ' : ''}${usd(pasaje)} el pasaje y ${usd(resto)} alojamiento, trenes, comida y demás`),
+    ...(deImprevistos && r.queda > 0 ? [fila('para imprevistos', `− ${n('imprevistos')}`, 'por si algo sale más caro')] : []),
     r.falta
       ? fila(falta, n('falta'), '', 'queda falta')
+      : deImprevistos && !r.queda ? fila(queda, n('imprevistos'), r.imprevistos < deImprevistos ? `para imprevistos, de ${usd(deImprevistos)} que conviene tener` : 'para imprevistos', 'queda')
       : fila(queda, n('queda'), `para gastar en japón${cada}`, 'queda'),
   ];
   const notas = [];
   if (r.falta) {
     notas.push(r.alcanza ? `con un extra de ${usd(r.alcanza)} por mes${junta ? ' cada uno' : ''} ${cubre} el viaje.` : 'ya no quedan meses para sumar.');
-    if (r.apartado) notas.push(`además ${aparto} ${usd(r.apartado)} para compras, que tampoco están cubiertos.`);
+    if (r.apartado && !yo) notas.push(`además ${aparto} ${usd(r.apartado)} para compras, que tampoco están cubiertos.`);
   } else {
+    if (r.imprevistos < deImprevistos) notas.push(`te alcanza para el viaje.${r.alcanza ? ` con un extra de ${usd(r.alcanza)} por mes cubrís también los imprevistos.` : ''}`);
     if (r.faltaApartado) notas.push(`para los ${usd(r.apartado)} de compras que ${aparto} en las metas todavía faltan ${usd(r.faltaApartado)}.`);
     else if (r.apartado) notas.push(`ahí ya están los ${usd(r.apartado)} de compras que ${aparto} en las metas.`);
   }
@@ -1003,7 +1039,7 @@ function cuentaExtra() {
   const dice = (r, quien, llega, falta, queda) => `${quien} ${llega} al viaje con ${usd(r.fin)} y ${r.falta ? `${falta} ${usd(r.falta)}` : `${queda} ${usd(r.queda)}`}.`;
   $('resultado').textContent = comun()
     ? dice(cuentas.reparto(PERSONAS, extra), enGrupo() ? `entre ${dosNombres()}` : 'entre los dos', 'llegan', 'les faltan', 'les quedan')
-    : yo ? dice(cuentas.reparto(yo, extra[yo]), 'con ese extra', 'llegás', 'te faltan', 'te quedan')
+    : yo ? `con ese extra ${enUnaLinea(alcance(cuentas.desglose(yo), cuentas.persona(yo, extra[yo]).fin, datos.personas[yo].compras), true)}`
       : PERSONAS.map((q) => dice(cuentas.reparto(q, extra[q]), nombre(q), 'llega', 'le faltan', 'le quedan')).join(' ');
 }
 $('cero').onclick = () => {
@@ -1393,7 +1429,7 @@ const CAMPOS = [
   ['a', 'nombre', 'nombre del mono de la vincha'],
   ['b', 'nombre', 'nombre de la mona de la flor'],
   ['viaje', 'pasaje', 'pasaje, usd', 'ida y vuelta, por persona'],
-  ['viaje', 'resto', 'resto del viaje, usd', 'alojamiento, trenes, comida, seguro y colchón'],
+  ['viaje', 'resto', 'resto del viaje, usd', 'alojamiento, trenes, comida, seguro e imprevistos'],
   ['a', 'compras', 'compras'],
   ['b', 'compras', 'compras'],
   ['a', 'inicial', 'saldo inicial'],
@@ -1417,8 +1453,11 @@ function metas() {
   const caja = $('metas');
   const lista = camposAca();
   const firma = lista.map(([de, campo]) => `${de}.${campo}`).join();
-  if (yo) $('metas-ayuda').textContent = `tu viaje cuesta ${usd(datos.viaje.pasaje)} de pasaje y ${usd(cuentas.resto)} de alojamiento, trenes, comida y demás. son estimados.`;
-  else $('metas-ayuda').textContent = `los montos del viaje son estimados y por persona. al cambiar uno se recalcula todo para los ${cuantos(somos())}.`;
+  if (yo) {
+    const { pasaje, cuesta, imprevistos } = cuentas.desglose(yo);
+    $('metas-ayuda').textContent = `tu viaje cuesta ${usd(pasaje)} de pasaje y ${usd(cuesta - pasaje)} de alojamiento, trenes, comida y demás.${imprevistos ? ` aparte van ${usd(imprevistos)} para imprevistos.` : ''} son estimados.`;
+  }
+  if (!yo) $('metas-ayuda').textContent = `los montos del viaje son estimados y por persona. al cambiar uno se recalcula todo para los ${cuantos(somos())}.`;
   if (caja.dataset.firma !== firma) {
     caja.dataset.firma = firma;
     const opciones = Array.from({ length: 59 }, (_, i) => sumarMes(datos.viaje.inicio, i + 1));

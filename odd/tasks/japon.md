@@ -189,3 +189,23 @@ Evidence:
 - WebKit at 390 and 1440 px, newcomer and owner, with 4: looks right.
 - Not checked: a physical iPhone and its keyboard, a screen reader, the share sheet, the live store.
 - RDD: not run; nothing is committed. Engram mirror: pending.
+
+## J15 What it covers (2026-12-28)
+Asked by the owner: whoever is invited was told they do not make it when they did cover the trip, only not the money for the unexpected. The page now says what the money covers and what it does not. Route: one delegated writer. Uncommitted.
+- [x] J15 The way in and the newcomer's page tell the ticket, each part, the money for the unexpected and shopping apart, live.
+
+How it works:
+- `viaje.partes` is optional: what `resto` is made of, per person, in the order it gets covered. `scripts/partes.mjs` loads it from a private file. Without it there is one single part and nothing is said about the unexpected.
+- The money for the unexpected is never stored: it is `resto` less the parts, for the size of the group. Parts over `resto` are scaled down.
+- `public/js/partes.js` works out the goal and how far some money goes. The page and `api/_lib/grupo.js` both import it, so the rule is in one place. It imports nothing.
+- `public/js/cobertura.js` has the words, the bar and the list, for both places. The bar fills in order with one animated number, a registered custom property.
+- `persona.abrigo` is only for newcomers: they have the warm clothes, so that part leaves their goal and the cost of the group. Nobody else is told, but whoever sees the total cost drop by that amount can work it out.
+- On screen it is "plata para imprevistos". The word used before was not understood, and a test keeps it out.
+- Less than 2% of the goal left over does not count as money for shopping.
+
+Evidence:
+- `japon` tests: 122 pass (17 new, seen failing first). The privacy sweep covers the parts, the clothes and fields nobody planned.
+- Chrome at 360, 390 and 1440 px, day and night: every level in pesos and usd, with and without parts, the clothes on and off, reload halfway, keyboard only, reduced motion. No overflow, console clean.
+- The owners' page has the same texts and figures as before at 360, 390 and 1440 px, with two and with three people, in both modes, but for the note of `resto` that the owner asked to change.
+- Not checked: a physical phone and its keyboard, Safari, a screen reader, the live store, and the function deployed with its import from `public/js`.
+- RDD: not run; nothing is committed. Engram mirror: pending.

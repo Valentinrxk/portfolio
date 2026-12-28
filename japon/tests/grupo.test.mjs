@@ -292,14 +292,14 @@ test('no answer of any operation carries what someone must not see', async () =>
   const base = { a: 71000, b: 72000, c: 73000, d: 74000 };
   const marca = (q, i) => base[q] + i;
   const inicial = {
-    viaje: { inicio: '2030-01', viaje: '2030-12', limite: '2030-06', modo: 'com', pasaje: 100, resto: 50, dolar: 10 },
+    viaje: { inicio: '2030-01', viaje: '2030-12', limite: '2030-06', modo: 'com', pasaje: 100, resto: 50, dolar: 10, partes: [{ nombre: 'camas', usd: 30 }, { nombre: 'botas', usd: 10, abrigo: true }] },
     personas: { a: { nombre: 'Nombrea', inicial: marca('a', 101), compras: marca('a', 102) }, b: { nombre: 'Nombreb', inicial: marca('b', 101), compras: marca('b', 102) } },
     plan: { a: { '2030-03': { v: marca('a', 103), c: 'USD' } }, b: { '2030-04': { v: marca('b', 103), c: 'ARS' } } },
     aportes: {},
     recordatorios: { [hex(500)]: { texto: 'Secretopasaporte', desde: '2030-01' } },
   };
   const s = await setup(inicial);
-  const c = await s.suma({ nombre: 'Nombrec', inicial: marca('c', 101), porMes: { v: marca('c', 103), c: 'USD' } });
+  const c = await s.suma({ nombre: 'Nombrec', inicial: marca('c', 101), porMes: { v: marca('c', 103), c: 'USD' }, abrigo: true });
   const d = await s.suma({ nombre: 'Nombred', inicial: marca('d', 101), porMes: { v: marca('d', 103), c: 'ARS' } });
   const quienes = { a: s.duenos, b: s.duenos, c, d };
   let i = 0;
@@ -310,6 +310,12 @@ test('no answer of any operation carries what someone must not see', async () =>
     await cliente.op({ type: 'mover', id: ids[q][1] });
     await cliente.op({ type: 'persona', quien: q, campos: { compras: marca(q, 300) } });
   }
+
+  // a field nobody planned, next to the known ones
+  const doc = await s.storage.read(DATOS);
+  doc.value.viaje.partes[0].interno = 'Secretopartes';
+  doc.value.invitados.c.persona.interno = 'Secretopersona';
+  await s.storage.write(DATOS, doc.value, doc.etag);
 
   // now everybody tries everything, on their own things and on those of the rest
   s.respuestas.length = 0;
@@ -324,10 +330,11 @@ test('no answer of any operation carries what someone must not see', async () =>
     { type: 'hecho', id: hex(500), hecho: true },
     ...['a', 'b', 'c', 'd'].flatMap((q) => [
       { type: 'persona', quien: q, campos: {} }, { type: 'persona', quien: q, campos: { compras: 0.5 } }, { type: 'persona', quien: q, campos: { inicial: -1 } },
+      { type: 'persona', quien: q, campos: { abrigo: 'x' } }, { type: 'persona', quien: q, campos: q === 'c' ? { abrigo: true } : { abrigo: false } },
       { type: 'plan', meses: { [q]: {} } }, { type: 'plan', meses: { [q]: { '2030-07': { v: 1, c: 'USD' } } } }, { type: 'plan', meses: { [q]: { x: 1 } } },
       { type: 'invitar', lugar: q, ref: 'x' }, { type: 'sacar', lugar: q, ref: 'x', dentro: true },
     ]),
-    { type: 'viaje', campos: { dolar: 11 } }, { type: 'viaje', campos: { viaje: '2031-05' } }, { type: 'recorrido', recorrido: {} }, { type: 'recordatorios', recordatorios: { x: 1 } },
+    { type: 'viaje', campos: { dolar: 11 } }, { type: 'viaje', campos: { partes: [] } }, { type: 'viaje', campos: { viaje: '2031-05' } }, { type: 'recorrido', recorrido: {} }, { type: 'recordatorios', recordatorios: { x: 1 } },
     { type: 'importar', datos: inicial }, { type: 'invitar' }, alta(), { type: 'nada' }, {}, { type: 'aporte' }, { type: 'mover', id: 'x' },
   ];
   for (const cliente of [s.duenos, c, d]) {
@@ -352,14 +359,24 @@ test('no answer of any operation carries what someone must not see', async () =>
   const anio = { a: '2011-', b: '2012-', c: '2013-', d: '2014-' };
   const hashes = Object.values((await s.crudo()).invitados).map((x) => x.hash);
   for (const { cookie, texto } of s.respuestas) {
+    // random codes can hold any five digits: they are not figures
+    const cifras = texto.replace(/"ref":"[a-f0-9]{8}"|"invitacion":"[\w-]{43}"/g, '');
     for (const q of ajenas(cookie)) {
-      assert.doesNotMatch(texto, new RegExp(`${base[q] / 1000}\\d{3}`), `${q}: ${texto.slice(0, 400)}`);
+      assert.doesNotMatch(cifras, new RegExp(`${base[q] / 1000}\\d{3}`), `${q}: ${texto.slice(0, 400)}`);
       assert.ok(!texto.includes(anio[q]), 'nor the dates');
       for (const id of ids[q]) assert.ok(!texto.includes(id), 'nor the ids');
     }
     for (const hash of hashes) assert.ok(!texto.includes(hash));
+    assert.ok(!texto.includes('Secretopersona'));
+    // who has the clothes already is theirs to know; which part they are, everybody's
+    const { datos: d1 } = JSON.parse(texto);
+    if (d1?.viaje) {
+      const { partes, ...viaje } = d1.viaje;
+      assert.equal(partes.length, 2);
+      if (cookie !== c.cookie) assert.ok(!JSON.stringify({ ...d1, viaje }).includes('abrigo'));
+    }
     if (cookie !== s.duenos.cookie) {
-      assert.doesNotMatch(texto, /Secretopasaporte|recordatorio|compras":(?!0\.5|1\b|73300|74300)|modo|hecho/i);
+      assert.doesNotMatch(texto, /Secretopasaporte|Secretopartes|recordatorio|compras":(?!0\.5|1\b|73300|74300)|modo|hecho/i);
     }
   }
 });

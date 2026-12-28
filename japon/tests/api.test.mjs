@@ -233,3 +233,69 @@ test('the last contribution goes in during the month of the trip', async () => {
   assert.equal((await op({ type: 'viaje', campos: { viaje: '2034-12' } })).status, 200, 'sixty months, the trip included');
   assert.equal((await op({ type: 'viaje', campos: { viaje: '2035-01' } })).status, 400);
 });
+
+test('a contribution moves to the starting balance in one go, and comes back exactly', async () => {
+  const { op, leer, storage } = await setup();
+  await op({ type: 'aporte', id: ID, aporte: aporte({ monto: 1000, moneda: 'ARS', dolar: 3 }) });
+  const antes = await leer();
+  const writes = storage.writes;
+  assert.equal((await op({ type: 'mover', id: ID })).status, 200);
+  assert.equal(storage.writes, writes + 1, 'one write, never half done');
+  const movido = await leer();
+  assert.deepEqual(movido.aportes, {});
+  assert.equal(movido.personas.a.inicial, 338.33);
+  assert.deepEqual(movido.plan, antes.plan);
+
+  await op({ type: 'mover', id: ID });
+  assert.deepEqual(await leer(), movido, 'a retry adds nothing');
+  assert.equal((await op({ type: 'devolver', id: ID })).status, 200);
+  assert.deepEqual(await leer(), antes);
+  assert.equal((await op({ type: 'devolver', id: ID })).status, 200);
+  assert.deepEqual(await leer(), antes, 'a retry of the undo takes nothing');
+});
+
+test('moving takes the values just edited, and a second try replaces the first', async () => {
+  const { op, leer } = await setup();
+  await op({ type: 'aporte', id: ID, aporte: aporte() });
+  const antes = await leer();
+  const mover = (over) => op({ type: 'mover', id: ID, aporte: { quien: 'b', monto: 70, moneda: 'USD', ...over } });
+  assert.equal((await mover()).status, 200);
+  let d = await leer();
+  assert.deepEqual([d.personas.a.inicial, d.personas.b.inicial], [5, 70]);
+  await mover({ quien: 'a', monto: 40 });
+  d = await leer();
+  assert.deepEqual([d.personas.a.inicial, d.personas.b.inicial], [45, 0]);
+  await op({ type: 'devolver', id: ID });
+  assert.deepEqual(await leer(), antes, 'the undo brings back the original, not the edit');
+});
+
+test('odd moves are refused and change nothing', async () => {
+  const { op, leer } = await setup();
+  await op({ type: 'aporte', id: ID, aporte: aporte() });
+  const antes = await leer();
+  for (const over of [{ quien: 'c' }, { monto: 0 }, { monto: '5' }, { moneda: 'EUR' }, { moneda: 'ARS' }]) {
+    assert.equal((await op({ type: 'mover', id: ID, aporte: { quien: 'a', monto: 5, moneda: 'USD', ...over } })).status, 400, JSON.stringify(over));
+  }
+  assert.equal((await op({ type: 'mover', id: 'x' })).status, 400);
+  assert.equal((await op({ type: 'mover', id: ID, aporte: null })).status, 400);
+  assert.equal((await op({ type: 'mover', id: OTRO })).status, 409, 'it is not there any more');
+  assert.equal((await op({ type: 'devolver', id: OTRO })).status, 409);
+  assert.deepEqual(await leer(), antes);
+});
+
+test('two sessions at once: the money is never counted twice', async () => {
+  const { op, leer } = await setup();
+  await op({ type: 'aporte', id: ID, aporte: aporte() });
+  await op({ type: 'aporte', id: OTRO, aporte: aporte({ monto: 10 }) });
+  const all = await Promise.all([op({ type: 'mover', id: ID }), op({ type: 'mover', id: ID }), op({ type: 'mover', id: OTRO }), op({ type: 'persona', quien: 'b', campos: { inicial: 9 } })]);
+  assert.deepEqual(all.map((res) => res.status), [200, 200, 200, 200]);
+  let d = await leer();
+  assert.deepEqual([d.personas.a.inicial, d.personas.b.inicial, d.aportes], [45, 9, {}]);
+  // the other one still had it on screen: neither an edit nor a delete can bring it back
+  assert.equal((await op({ type: 'aporte', id: ID, aporte: aporte({ monto: 31 }) })).status, 409);
+  assert.equal((await op({ type: 'aporte', id: ID, aporte: null })).status, 409);
+  // and the undo respects what changed in the balance since
+  await op({ type: 'devolver', id: ID });
+  d = await leer();
+  assert.deepEqual([d.personas.a.inicial, Object.keys(d.aportes)], [15, [ID]]);
+});

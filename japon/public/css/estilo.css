@@ -264,20 +264,57 @@ input::placeholder { color: var(--tenue); opacity: 1; }
 .datos span { color: var(--tenue); }
 .datos strong { font-weight: 500; text-align: right; }
 .datos small { display: block; font-size: 0.9rem; font-weight: 400; color: var(--tenue); }
-.veredicto, .resultado { font-size: clamp(1.35rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-wrap: pretty; }
+.veredicto { font-size: clamp(1.35rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-wrap: pretty; }
 .veredicto { margin-top: clamp(1.6rem, 3vw, 2.4rem) !important; }
 
 /* ——— Extra ——— */
-.barras { gap: clamp(1.6rem, 4vw, 3.5rem); }
-.barras label span { display: block; margin-bottom: 14px; font-size: 1.05rem; }
-.barras strong { color: var(--ct); font-size: 1.25em; letter-spacing: -0.03em; }
+.barras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.barras article { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+.barras article + article { padding-left: clamp(1.4rem, 3vw, 3rem); border-left: 1px solid var(--borde); }
+.barras article:first-child { padding-right: clamp(1.4rem, 3vw, 3rem); }
+.barras label { display: block; }
+.barras label > span { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin-bottom: 8px; font-size: 1.05rem; }
+.barras label b { font-size: clamp(1.7rem, 3.2vw, 2.6rem); letter-spacing: -0.03em; line-height: 1.1; color: var(--graphite); }
+.barras label strong { color: var(--ct); font-size: 1.25em; letter-spacing: -0.03em; }
+input[type='range']:disabled { opacity: 0.45; cursor: default; }
+/* today and with the extra, side by side and line by line */
+.comparo { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 0.9rem clamp(14px, 2vw, 28px); margin-top: 1.1rem; }
+.comparo h4 { margin-bottom: 0.35rem; font-size: 0.95rem; font-weight: 400; color: var(--tenue); }
+.comparo ul, .suma ul { list-style: none; }
+.comparo li { padding: 3px 0; line-height: 1.35; text-wrap: pretty; }
+.comparo strong { letter-spacing: -0.02em; }
+.comparo .con-extra strong { color: var(--ct); }
+.comparo p { color: var(--tenue); }
+.comparo .efecto { grid-column: 1 / -1; color: var(--graphite); font-weight: 500; }
+/* the sum, read from top to bottom like one done by hand */
+.suma { margin-top: 1.5rem; }
+.suma:empty { display: none; }
+.suma li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; }
+.suma li > span { flex: 1; }
+.suma li > strong { flex: none; font-size: 1.2rem; letter-spacing: -0.02em; white-space: nowrap; }
+.suma small { display: block; margin-top: 1px; font-size: 0.9rem; line-height: 1.35; color: var(--tenue); text-wrap: balance; }
+.suma .compras small { padding-left: 18px; }
+.suma .queda { margin-top: 4px; padding-top: 14px; border-top: 2px solid var(--borde-fuerte); font-weight: 700; }
+.suma .queda > strong { font-size: clamp(1.9rem, 3.4vw, 2.7rem); letter-spacing: -0.04em; line-height: 1; }
+.suma .falta > strong { color: var(--rojo-texto); }
+.suma .reparto { padding: 6px 0 4px; }
+.reparto i { position: relative; flex: 1; height: 14px; border-radius: 7px; background: var(--hundido); box-shadow: var(--hundido-sombra); overflow: hidden; }
+.reparto i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 1%); background: var(--c, var(--graphite)); }
+.suma .compras, .suma .aduana { padding-block: 7px; }
+.suma :is(.compras, .aduana) > span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--c, var(--graphite)); }
+.suma .aduana > span::before { background: var(--hundido); box-shadow: 0 0 0 1px var(--borde-fuerte); }
+.suma > p { margin-top: 0.6rem; font-weight: 500; text-wrap: pretty; }
+.suma.junta { max-width: 40rem; margin-top: 1.8rem; padding-top: 1.8rem; border-top: 1px solid var(--borde); }
+.suma.junta h3 { margin-bottom: 0.8rem; font-size: clamp(1.7rem, 3.2vw, 2.6rem); }
+.regla { max-width: 38rem; margin-top: 1.4rem; color: var(--tenue); text-wrap: pretty; }
+.anotado .pista { flex-basis: 100%; color: var(--tenue); font-size: 0.95rem; }
+.pista .enlace { color: var(--graphite); text-align: left; }
 input[type='range'] { display: block; width: 100%; height: 44px; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }
 input[type='range']::-webkit-slider-runnable-track { height: 14px; border-radius: 7px; background: linear-gradient(var(--c), var(--c)) 0 / calc(var(--v, 0) * 1%) 100% no-repeat, var(--hundido); box-shadow: var(--hundido-sombra); }
 input[type='range']::-moz-range-track { height: 14px; border-radius: 7px; background: var(--hundido); }
 input[type='range']::-moz-range-progress { height: 14px; border-radius: 7px; background: var(--c); }
 input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -9px; border-radius: 50%; background: var(--depth-3); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--borde-fuerte), 0 3px 8px rgba(0, 0, 0, 0.24); }
 input[type='range']::-moz-range-thumb { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--depth-3); box-shadow: 0 0 0 1px var(--borde-fuerte), 0 3px 8px rgba(0, 0, 0, 0.24); }
-.resultado { margin-top: 1.6rem; max-width: 52rem; }
 
 /* ——— Months ——— */
 .anio { margin-top: clamp(6px, 0.7vw, 10px); padding: 0; }
@@ -387,6 +424,10 @@ input[type='range']::-moz-range-thumb { width: 32px; height: 32px; border: 0; bo
 
 @media (max-width: 760px) {
   main .dos { grid-template-columns: minmax(0, 1fr); }
+  .barras { grid-template-columns: minmax(0, 1fr); }
+  .barras article:first-child { padding-right: 0; }
+  .barras label > span > span { flex-basis: 100%; }
+  .barras article + article { margin-top: 2.2rem; padding: 2.2rem 0 0; border-left: 0; border-top: 1px solid var(--borde); }
   .cabecera .segmentos { width: 100%; }
   .mes { grid-template-columns: 1fr 1fr; gap: 10px 18px; padding-block: 14px; }
   .mes .total { grid-row: 1; grid-column: 2; }

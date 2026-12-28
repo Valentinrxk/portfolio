@@ -1,7 +1,7 @@
 import { llamar, nuevoId } from './api.js';
-import { PERSONAS, crearCuentas, enCompras, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
+import { FRANQUICIA, PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
-import { mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
+import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
 const quieto = matchMedia('(prefers-reduced-motion: reduce)');
@@ -101,8 +101,12 @@ function recibe(nuevos, callado = false) {
   estado('listo');
   pinta();
   const suman = Object.keys(datos.aportes).filter((id) => !vistos.has(id));
-  for (const id of suman) vistos.add(id);
-  if (antes && !callado && (suman.length || PERSONAS.some((q) => datos.personas[q].inicial > antes.personas[q].inicial))) escena.abraza();
+  const movidos = Object.entries(datos.movidos ?? {});
+  for (const id of [...suman, ...movidos.map(([id]) => id)]) vistos.add(id);
+  // money that only moved from a month to the starting balance is not new
+  const sube = (q) => datos.personas[q].inicial - antes.personas[q].inicial
+    - movidos.reduce((sum, [id, x]) => sum + (x.quien === q && !antes.movidos?.[id] ? x.usd : 0), 0) > 0.005;
+  if (antes && !callado && (suman.length || PERSONAS.some(sube))) escena.abraza();
   revisaHitos();
   if (!recuerdo.lee('quien') && !$('presentacion').open) {
     pone($('soy'), botones());
@@ -150,13 +154,15 @@ function escribe(op) {
   return turno.then((result) => result.datos);
 }
 
+const YA_NO_ESTA = 'ese aporte ya no está ahí. lo cambiaron desde el otro dispositivo.';
 /** Every change that is not new savings: edits, deletes and undos. */
 async function guardar(op) {
   let nuevos;
   try {
     nuevos = await escribe(op);
   } catch (error) {
-    if (!alCaer(error)) toast(error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
+    if (!alCaer(error)) toast(error.status === 409 ? YA_NO_ESTA : error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
+    if (error.status === 409) carga();
     return false;
   }
   recibe(nuevos, true);
@@ -325,37 +331,138 @@ $('modo').onclick = (event) => {
 
 /* ——— What if we put in more ——— */
 
+/* Figures that move to their new value instead of jumping. Each one has a key, to know where it was. */
+const enPantalla = new Map();
+const FORMAS = { usd, pesos };
+const vivo = (key, n, forma = 'usd') => `<span data-k="${key}" data-n="${n}" data-f="${forma}">${FORMAS[forma](enPantalla.get(key) ?? n)}</span>`;
+let andando = 0;
+function mueveCifras() {
+  cancelAnimationFrame(andando);
+  const lista = [...document.querySelectorAll('.mas [data-k]')].map((el) => {
+    const hasta = Number(el.dataset.n);
+    return { el, hasta, desde: enPantalla.get(el.dataset.k) ?? hasta };
+  });
+  const escribe = (parte) => {
+    for (const { el, desde, hasta } of lista) {
+      const n = desde + (hasta - desde) * parte;
+      enPantalla.set(el.dataset.k, n);
+      if (el.dataset.f === 'parte') el.style.setProperty('--p', n);
+      else el.textContent = FORMAS[el.dataset.f](n);
+    }
+  };
+  if (quieto.matches || document.hidden) return escribe(1);
+  const inicio = performance.now();
+  (function paso(ahora) {
+    const x = Math.min(1, Math.max(0, (ahora - inicio) / 420));
+    escribe(1 - (1 - x) ** 3);
+    if (x < 1) andando = requestAnimationFrame(paso);
+  })(inicio);
+}
+
+/** What someone puts in per month, a line for each stretch of equal months. Pesos bring their dollars. */
+function porMes(q, cual, con) {
+  const grupos = cuentas.porMes(q, con);
+  return grupos.map((g, i) => {
+    const key = `${cual}.${q}.${i}`;
+    const forma = g.c === 'ARS' ? 'pesos' : 'usd';
+    const plata = g.varia
+      ? `entre ${vivo(`${key}.min`, g.min, forma)} y ${vivo(`${key}.max`, g.max, forma)}`
+      : vivo(key, g.v, forma);
+    const dolares = g.c !== 'ARS' ? '' : g.varia
+      ? ` (entre ${vivo(`${key}.usdmin`, g.usdMin)} y ${vivo(`${key}.usdmax`, g.usdMax)})`
+      : ` (${vivo(`${key}.usd`, g.usd)})`;
+    return `<li><strong>${plata}</strong>${dolares} ${cuando(g, grupos)}</li>`;
+  }).join('');
+}
+
+/** The sum of the trip, line by line. `q` is one person, or 'com' for the fund. */
+function suma(q, r) {
+  const junta = q === 'com';
+  const n = (campo) => vivo(`suma.${q}.${campo}`, r[campo]);
+  const { pasaje, resto } = datos.viaje;
+  const fila = (texto, cifra, nota = '', clase = '') =>
+    `<li class="${clase}"><span>${texto}${nota && `<small>${nota}</small>`}</span><strong>${cifra}</strong></li>`;
+  const filas = [
+    fila(junta ? 'llegan al viaje con' : 'llega al viaje con', n('fin'), `${r.ya ? `${n('ya')} que ya ${junta ? 'tienen' : 'tiene'} y ` : ''}${n('pone')} que ${junta ? 'van' : 'va'} a poner hasta el viaje`),
+    fila(junta ? 'el viaje de los dos cuesta' : 'el viaje cuesta', `− ${n('costo')}`, `${junta ? 'por persona, ' : ''}${usd(pasaje)} el pasaje y ${usd(resto)} alojamiento, trenes, comida y demás`),
+    r.falta
+      ? fila(junta ? 'les faltan' : 'le faltan', n('falta'), '', 'queda falta')
+      : fila(junta ? 'les quedan' : 'le quedan', n('queda'), '', 'queda'),
+  ];
+  const notas = [];
+  if (r.falta) {
+    notas.push(r.alcanza ? `con un extra de ${usd(r.alcanza)} por mes${junta ? ' cada uno' : ''} ${junta ? 'cubren' : 'cubre'} el viaje.` : 'ya no quedan meses para sumar.');
+    if (r.apartado) notas.push(`además ${junta ? 'apartaron' : 'apartó'} ${usd(r.apartado)} para compras, que tampoco están cubiertos.`);
+  } else {
+    const [a, b] = PERSONAS.map((p) => r.partes[p]);
+    const cada = !junta ? '' : a === b ? `${usd(a)} cada uno` : `${seguro(nombre('a'))} ${usd(a)} y ${seguro(nombre('b'))} ${usd(b)}`;
+    filas.push(
+      `<li class="reparto" aria-hidden="true"><i data-k="suma.${q}.parte" data-n="${r.queda ? (r.compras / r.queda) * 100 : 0}" data-f="parte"></i></li>`,
+      fila('para comprar en japón', n('compras'), cada, 'compras'),
+      fila('para pagar la aduana', n('aduana'), '', 'aduana'),
+    );
+    if (r.faltaApartado) notas.push(`para los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas todavía faltan ${usd(r.faltaApartado)}, con la aduana incluida.`);
+    else if (r.apartado) notas.push(`ahí ya están los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas.`);
+  }
+  return `<ul>${filas.join('')}</ul>${notas.map((x) => `<p>${x}</p>`).join('')}`;
+}
+
+/** When the tickets are paid, if the extra brings that forward. */
+function pasajeAntes(quien, antes, ahora) {
+  if (!ahora || ahora === antes) return '';
+  if (!antes) return `${quien} en ${mesLargo(ahora)}.`;
+  const mismoAnio = antes.slice(0, 4) === ahora.slice(0, 4);
+  return `${quien} en ${mismoAnio ? nombreMes(ahora) : mesLargo(ahora)} en vez de ${mesLargo(antes)}.`;
+}
+
 function masExtra() {
+  const base = cada((q) => cuentas.persona(q));
+  const con = cada((q) => cuentas.persona(q, extra[q]));
   for (const q of PERSONAS) {
     const range = $(`extra-${q}`);
+    const libres = cuentas.libres(q).length;
     range.value = extra[q];
+    range.disabled = !libres;
     range.style.setProperty('--v', (extra[q] / range.max) * 100);
     range.setAttribute('aria-valuetext', `${usd(extra[q])} más por mes`);
-    pone($(`extra-${q}-texto`), `${seguro(nombre(q))} <strong>+ ${usd(extra[q])}</strong> por mes (${pesos(extra[q] * datos.viaje.dolar)})`);
+    pone($(`extra-${q}-texto`), `<b>${seguro(nombre(q))}</b> <span><strong>+ ${usd(extra[q])}</strong> por mes${extra[q] ? ` (${pesos(extra[q] * datos.viaje.dolar)})` : ''}</span>`);
+    const pasaje = comun() ? '' : pasajeAntes('junta el pasaje', base[q].pas, con[q].pas);
+    pone($(`comparo-${q}`), !libres ? '<p>ya no le quedan meses para poner.</p>' : `
+<div><h4>hoy, según el plan</h4><ul>${porMes(q, 'hoy', 0)}</ul></div>
+<div class="con-extra"><h4>con el extra</h4>${extra[q]
+    ? `<ul>${porMes(q, 'con', extra[q])}</ul>`
+    : '<p>mové la barra y acá ves cuánto sería.</p>'}</div>
+${extra[q] ? `<p class="efecto">son ${vivo(`mas.${q}`, extra[q] * libres)} más en total. ${pasaje}</p>` : ''}`);
+    pone($(`suma-${q}`), comun() ? '' : suma(q, cuentas.reparto(q, extra[q])));
   }
-  const base = cada((q) => cuentas.persona(q));
-  const k = cada((q) => cuentas.persona(q, extra[q]));
-  const suma = PERSONAS.reduce((sum, q) => sum + extra[q] * cuentas.libres(q).length, 0);
-  const total = k.a.sobra + k.b.sobra;
-  const alcanza = (n) => (n >= 0 ? `${usd(enCompras(n))} para compras` : `todavía faltan ${usd(-n)}`);
-  const frases = [];
-  if (suma) frases.push(`suman ${usd(suma)} más hasta el viaje.`);
-  if (comun()) frases.push(total >= 0 ? `entre los dos quedan unos ${usd(enCompras(total / 2))} para compras cada uno.` : `entre los dos todavía faltan ${usd(-total)}.`);
-  else frases.push(...PERSONAS.map((q) => `${nombre(q)}: ${alcanza(k[q].sobra)}.`));
-  for (const q of PERSONAS) if (extra[q] && k[q].pas && k[q].pas !== base[q].pas) frases.push(`${nombre(q)} junta el pasaje en ${mesLargo(k[q].pas)}.`);
-  $('resultado').textContent = frases.join(' ');
-  $('usar').disabled = !suma;
+  if (comun()) {
+    const cuandoHay = (k) => cuentas.meses.find((mes) => cuentas.hayPasajes(k.a.ac[mes], k.b.ac[mes]));
+    const pasajes = pasajeAntes('juntan los dos pasajes', cuandoHay(base), cuandoHay(con));
+    pone($('suma-com'), `<h3>entre los dos</h3>${suma('com', cuentas.reparto(PERSONAS, extra))}${pasajes && `<p>${pasajes}</p>`}`);
+  } else pone($('suma-com'), '');
+  $('regla').textContent = `la aduana argentina deja traer hasta ${usd(FRANQUICIA)} en compras por persona sin pagar. de lo que pase de ahí, cobra la mitad.`;
+  mueveCifras();
+  $('usar').disabled = !PERSONAS.some((q) => extra[q] && cuentas.libres(q).length);
   $('cero').disabled = !extra.a && !extra.b;
+}
+/** For screen readers, once the bar is let go: what changed, in one go. */
+function cuentaExtra() {
+  const dice = (r, quien, llega, falta, queda) => `${quien} ${llega} al viaje con ${usd(r.fin)} y ${r.falta ? `${falta} ${usd(r.falta)}` : `${queda} ${usd(r.queda)}`}.`;
+  $('resultado').textContent = comun()
+    ? dice(cuentas.reparto(PERSONAS, extra), 'entre los dos', 'llegan', 'les faltan', 'les quedan')
+    : PERSONAS.map((q) => dice(cuentas.reparto(q, extra[q]), nombre(q), 'llega', 'le faltan', 'le quedan')).join(' ');
 }
 for (const q of PERSONAS) {
   $(`extra-${q}`).oninput = (event) => {
     extra[q] = Number(event.target.value);
     masExtra();
   };
+  $(`extra-${q}`).onchange = cuentaExtra;
 }
 $('cero').onclick = () => {
   extra = { a: 0, b: 0 };
   masExtra();
+  cuentaExtra();
 };
 
 /** The plan as it is now in those months, to be able to go back. */
@@ -368,7 +475,7 @@ $('usar').onclick = async () => {
     const libres = cuentas.libres(q);
     if (!extra[q] || !libres.length) continue;
     antes[q] = planActual(q, libres);
-    nuevo[q] = Object.fromEntries(Object.entries(antes[q]).map(([mes, { v, c }]) => [mes, { v: Math.round(v + extra[q] * (c === 'ARS' ? datos.viaje.dolar : 1)), c }]));
+    nuevo[q] = Object.fromEntries(Object.entries(antes[q]).map(([mes, entry]) => [mes, cuentas.conExtra(entry, extra[q])]));
   }
   $('usar').disabled = true;
   if (await guardar({ type: 'plan', meses: nuevo })) {
@@ -437,12 +544,23 @@ $('meses').onclick = (event) => {
 function anotados() {
   const lista = cuentas.lista.filter((x) => x.mes === mesAbierto);
   pone($('anotados'), lista.length
-    ? lista.map((x) => `<div class="anotado ${x.quien}"><span><strong>${seguro(nombre(x.quien))}</strong> ${x.moneda === 'ARS' ? `${pesos(x.monto)} (${usd(x.usd)})` : usd(x.usd)}</span><span class="acciones"><button type="button" class="boton" data-corregir="${x.id}">corregir</button><button type="button" class="boton callado" data-borrar="${x.id}">borrar</button></span></div>`).join('')
+    ? lista.map((x) => `<div class="anotado ${x.quien}"><span><strong>${seguro(nombre(x.quien))}</strong> ${x.moneda === 'ARS' ? `${pesos(x.monto)} (${usd(x.usd)})` : usd(x.usd)}</span><span class="acciones"><button type="button" class="boton" data-corregir="${x.id}">corregir</button><button type="button" class="boton callado" data-borrar="${x.id}">borrar</button></span>${cuentas.pareceDeAntes(x) ? `<p class="pista">es mucho más que lo previsto. <button type="button" class="enlace" data-pasar="${x.id}">¿ya lo tenían? pasalo al saldo inicial</button></p>` : ''}</div>`).join('')
     : '<p>todavía no hay aportes anotados en este mes.</p>');
 }
 $('detalle').onclose = () => { mesAbierto = null; };
 $('anotados').onclick = async (event) => {
-  const { corregir, borrar } = event.target.closest('button')?.dataset ?? {};
+  const boton = event.target.closest('button');
+  const { corregir, borrar, pasar } = boton?.dataset ?? {};
+  if (pasar) {
+    const original = datos.aportes[pasar];
+    boton.disabled = true;
+    if (await guardar({ type: 'mover', id: pasar })) {
+      $('detalle').close();
+      avisaMovido(pasar, original);
+    }
+    boton.disabled = false;
+    return;
+  }
   const id = corregir ?? borrar;
   if (!id) return;
   const aporte = datos.aportes[id];
@@ -450,6 +568,11 @@ $('anotados').onclick = async (event) => {
   if (corregir) return abreAporte({ ...aporte, id });
   if (await guardar({ type: 'aporte', id, aporte: null })) toast('aporte borrado.', { type: 'aporte', id, aporte: sinUsd(aporte) });
 };
+function avisaMovido(id, { quien: de, mes }) {
+  const { quien, usd: sumado } = datos.movidos[id];
+  const libre = cuentas.libres(de).includes(mes) ? ` ${nombreMes(mes)} vuelve a lo previsto.` : '';
+  toast(`${usd(sumado)} pasaron al saldo inicial de ${nombre(quien)}.${libre}`, { type: 'devolver', id });
+}
 const sinUsd = ({ usd: _, ...aporte }) => aporte;
 
 $('anotar-mes').onclick = () => {
@@ -480,8 +603,8 @@ $('previsto').onsubmit = async (event) => {
 /* ——— Logging money ——— */
 
 const YA = 'ya';                       // in place of a month: savings from before, for the starting balance
-const opcionesMes = (conYa) =>
-  `${conYa ? `<option value="${YA}">ya lo tenía</option>` : ''}${cuentas.meses.map((m) => `<option value="${m}">${mesLargo(m)}</option>`).join('')}`;
+const opcionesMes = () =>
+  `<option value="${YA}">ya lo tenía</option>${cuentas.meses.map((m) => `<option value="${m}">${mesLargo(m)}</option>`).join('')}`;
 const este = () => (recuerdo.lee('quien') === 'b' ? 'b' : 'a');
 const monedaDe = (q, mes) => datos.plan[q][mes]?.c ?? 'USD';
 
@@ -493,8 +616,9 @@ const aviso = avisaEn('aviso');
 const nota = avisaEn('rapido-nota');
 
 /** What is being typed, in words: its dollars and where it goes. */
-function enPalabras({ quien, mes, monto, moneda, dolar }) {
+function enPalabras({ id, quien, mes, monto, moneda, dolar }) {
   const son = moneda === 'ARS' && monto > 0 && dolar > 0 ? `son ${usd(monto / dolar)}` : '';
+  if (mes === YA && id) return `${son && `${son}. `}sale de ${nombreMes(datos.aportes[id]?.mes ?? form.mesDe)} y pasa al saldo inicial de ${nombre(quien)}.`;
   if (mes === YA) return son ? `${son}, al saldo inicial de ${nombre(quien)}.` : `va al saldo inicial de ${nombre(quien)}.`;
   return son && `${son}.`;
 }
@@ -531,19 +655,22 @@ async function anota({ id, nuevo, ...aporte }, { boton, avisa, campo, alEntrar }
   if (aporte.moneda !== 'ARS') delete aporte.dolar;
   const { quien, mes } = aporte;
   const antes = id && datos.aportes[id];
+  const mueve = id && mes === YA;      // it was logged in a month, and goes to the starting balance
   const conFoco = document.activeElement;
   let sumado;
   let nuevos;
   boton.disabled = true;
   boton.classList.add('guardando');
   try {
-    nuevos = await escribe(mes !== YA ? { type: 'aporte', id: nuevo, aporte } : async () => {
+    const { mes: _, ...plata } = aporte;
+    nuevos = await escribe(mueve ? { type: 'mover', id, aporte: plata } : mes !== YA ? { type: 'aporte', id: nuevo, aporte } : async () => {
       const result = await sumaInicial(aporte);
       sumado = result.sumado;
       return result;
     });
   } catch (error) {
-    if (!alCaer(error)) avisa('no se guardó. revisá la conexión y tocá de nuevo.', true);
+    if (!alCaer(error)) avisa(error.status === 409 ? YA_NO_ESTA : 'no se guardó. revisá la conexión y tocá de nuevo.', true);
+    if (error.status === 409) carga();
     return;
   } finally {
     boton.disabled = false;
@@ -554,7 +681,8 @@ async function anota({ id, nuevo, ...aporte }, { boton, avisa, campo, alEntrar }
   alEntrar();
   // back to the pool first: the best part is seeing the water go up
   await arriba();
-  recibe(nuevos, Boolean(antes));
+  recibe(nuevos, Boolean(id));
+  if (mueve) return avisaMovido(id, nuevos.movidos[id].aporte);
   const avisaListo = antes ? toast : trasElAbrazo;
   if (mes === YA) {
     avisaListo(`${usd(sumado)} más al saldo inicial de ${nombre(quien)}. ahora arranca con ${usd(nuevos.personas[quien].inicial)}.`, async () => {
@@ -587,7 +715,7 @@ function pintaRapido() {
   pone($('rapido-quien'), PERSONAS.map((q) => `<button type="button" id="rapido-${q}" class="${q}" data-v="${q}" aria-pressed="${q === rapido.quien}">${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join(''));
   for (const button of $('rapido-moneda').children) button.setAttribute('aria-pressed', button.dataset.v === rapido.moneda);
   if ($('rapido-mes').dataset.meses !== cuentas.meses.join()) {
-    pone($('rapido-mes'), opcionesMes(true));
+    pone($('rapido-mes'), opcionesMes());
     $('rapido-mes').dataset.meses = cuentas.meses.join();
   }
   $('rapido-mes').value = rapido.mes;
@@ -649,7 +777,7 @@ const enHoja = () => ({
 const equivale = () => aviso(enPalabras(enHoja()));
 
 function abreAporte({ id = null, nuevo, quien, mes, monto, moneda, dolar, deRapido = false } = {}) {
-  form = { id, quien: quien ?? este(), mesFijo: Boolean(mes), deRapido };
+  form = { id, quien: quien ?? este(), mesFijo: Boolean(mes), mesDe: mes, deRapido };
   const elegido = mes ?? cuentas.sugerido(form.quien);
   form.moneda = moneda ?? monedaDe(form.quien, elegido);
   form.nuevo = id ?? nuevo ?? nuevoId();   // the same id on every try: a retry never counts twice
@@ -657,7 +785,7 @@ function abreAporte({ id = null, nuevo, quien, mes, monto, moneda, dolar, deRapi
   $('guardar').textContent = id ? 'guardar cambio' : 'anotar';
   $('monto').value = monto ? numero(monto, 2) : '';
   $('cambio').value = numero(dolar ?? datos.viaje.dolar, 2);
-  pone($('mes'), opcionesMes(!id));
+  pone($('mes'), opcionesMes());
   $('mes').value = elegido;
   pintaAporte();
   $('hoja').showModal();

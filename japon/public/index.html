@@ -78,13 +78,23 @@
 
       <section class="con-datos">
         <h2>¿y si ponemos más?</h2>
-        <p class="ayuda">muevan las barras para sumar un extra en todos los meses que faltan. no cambia nada hasta que lo guarden en el plan.</p>
-        <div class="placa">
-          <div class="dos barras">
-            <label class="a"><span id="extra-a-texto"></span><input type="range" id="extra-a" min="0" max="300" step="10" value="0" /></label>
-            <label class="b"><span id="extra-b-texto"></span><input type="range" id="extra-b" min="0" max="300" step="10" value="0" /></label>
+        <p class="ayuda">muevan una barra para probar qué pasa si ponen más en cada mes que falta. es solo una prueba: nada cambia hasta que lo guarden.</p>
+        <div class="placa mas">
+          <div class="barras">
+            <article class="a">
+              <label><span id="extra-a-texto"></span><input type="range" id="extra-a" min="0" max="300" step="10" value="0" /></label>
+              <div class="comparo" id="comparo-a"></div>
+              <div class="suma" id="suma-a"></div>
+            </article>
+            <article class="b">
+              <label><span id="extra-b-texto"></span><input type="range" id="extra-b" min="0" max="300" step="10" value="0" /></label>
+              <div class="comparo" id="comparo-b"></div>
+              <div class="suma" id="suma-b"></div>
+            </article>
           </div>
-          <p class="resultado" id="resultado" role="status"></p>
+          <div class="suma junta" id="suma-com"></div>
+          <p class="regla" id="regla"></p>
+          <p class="oculto" id="resultado" role="status"></p>
           <div class="acciones">
             <button class="boton fuerte" id="usar" type="button" disabled>guardar en el plan</button>
             <button class="boton suave" id="cero" type="button" disabled>volver a cero</button>

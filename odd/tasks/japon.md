@@ -73,3 +73,22 @@ Evidence:
 - Hug looked at in 8 moments for each of 5 scenes: desktop and phone, light and dark, low, middle and full water.
 - Not checked: Safari, a physical phone and its keyboard, the live store.
 - RDD: not run; nothing is committed.
+
+## The extra explained, and moving a contribution (2026-12-27)
+Asked by the owner: the section did not say what each one puts in today, nor what the shopping figure meant. Route: the same delegated writer. J7 and J8 are live as 17065d6; this is uncommitted.
+- [x] J9 "¿y si ponemos más?": per person, today's plan by stretches of equal months next to the same with the extra, then the sum: what they get to the trip with, minus the trip, equals what is left, split in shopping and customs. Missing money shows the extra per month that closes it. The common fund has one sum for the two. After 3 stretches the rest is summarised as a range.
+- [x] J10 A contribution can move to the starting balance, from the edit sheet ("ya lo tenía") or from a hint when it is over twice that month's plan.
+
+Contract added to `POST /api/ahorro`:
+- `mover {id, aporte?}`: removes the contribution and adds its dollars to the starting balance, in one write. `aporte` carries edited values. The original stays in `movidos[id]` (50 at most), so a retry does not add twice.
+- `devolver {id}`: restores both exactly; safe to retry.
+- Writing to a contribution that was moved answers 409, and the page says so and reloads.
+
+Fixed on the way: the old sentence ignored shopping money already set aside in the goal and applied the customs allowance twice.
+
+Evidence:
+- `japon` tests: 36 pass (15 new, seen failing first). Portfolio tests: 26 pass. `npm run build` passes.
+- Browser flows: 121 checks pass, 0 fail, in the last run.
+- Section at 360, 390, 768 and 1440 px, light and dark, bars at 0, middle and top: no overflow, console clean. A first version overflowed by 8 and 14 px on phones; fixed.
+- Not checked: Safari, a physical phone, the live store, the range summary in the browser (tests only).
+- RDD: not run. Engram mirror: still pending.

@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { DATOS, ConflictError } from './storage.js';
-import { InvalidError, isObject, parseDatos, parseOp } from './validate.js';
+import { GoneError, InvalidError, isObject, parseDatos, parseOp } from './validate.js';
 
 const COOKIE = 'japon_session';
 const YEAR = 60 * 60 * 24 * 365;
@@ -115,6 +115,7 @@ export function createHandlers({ storage, key, wait = pause, log = console.error
       return await run(request);
     } catch (error) {
       if (error instanceof HttpError) return json(error.status, { error: error.message });
+      if (error instanceof GoneError) return json(409, { error: error.message });
       if (error instanceof InvalidError) return json(400, { error: error.message });
       log('japon storage:', error);
       return json(502, { error: 'Storage is not available' });

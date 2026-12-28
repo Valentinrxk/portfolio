@@ -6,7 +6,12 @@ const MAX_MESES = 60;
 const MAX_APORTES = 2000;
 const PERSONAS = ['a', 'b'];
 
+// how many moves are remembered, to undo them or to know a retry from a new one
+const MAX_MOVIDOS = 50;
+
 export class InvalidError extends Error {}
+/** The request is fine, but what it talks about is not there any more. */
+export class GoneError extends Error {}
 
 const fail = (message) => {
   throw new InvalidError(message);
@@ -60,19 +65,26 @@ function plan(raw, at) {
   );
 }
 
-function aporte(raw, viaje, creado) {
+const centavos = (n) => Math.round(n * 100) / 100;
+
+/** Whose money, how much and in what currency. */
+function plata(raw) {
   if (!isObject(raw)) fail('aporte must be an object');
   const out = {
     quien: quien(raw.quien, 'aporte.quien'),
-    mes: mes(raw.mes, 'aporte.mes'),
     monto: positivo(raw.monto, 'aporte.monto'),
     moneda: moneda(raw.moneda, 'aporte.moneda'),
   };
-  if (out.mes < viaje.inicio || out.mes > viaje.viaje) fail('aporte.mes is out of the plan');
   if (out.moneda === 'ARS') out.dolar = positivo(raw.dolar, 'aporte.dolar');
-  if (raw.creado !== undefined && !(typeof raw.creado === 'string' && FECHA.test(raw.creado))) fail('aporte.creado must be an ISO date');
   // worked out here, so the amount and its dollars can never disagree
-  out.usd = Math.round((out.monto / (out.dolar ?? 1)) * 100) / 100;
+  out.usd = centavos(out.monto / (out.dolar ?? 1));
+  return out;
+}
+
+function aporte(raw, viaje, creado) {
+  const out = { ...plata(raw), mes: mes(raw.mes, 'aporte.mes') };
+  if (out.mes < viaje.inicio || out.mes > viaje.viaje) fail('aporte.mes is out of the plan');
+  if (raw.creado !== undefined && !(typeof raw.creado === 'string' && FECHA.test(raw.creado))) fail('aporte.creado must be an ISO date');
   out.creado = creado ?? raw.creado ?? new Date().toISOString();
   return out;
 }
@@ -94,18 +106,65 @@ export function parseDatos(raw) {
   };
 }
 
+/** Takes a moved contribution out of the starting balance again: exactly, or by its amount if the balance changed since. */
+function saca(datos, { quien: q, usd, antes, despues }) {
+  const persona = datos.personas[q];
+  persona.inicial = persona.inicial === despues ? antes : Math.max(0, centavos(persona.inicial - usd));
+}
+
 /** Each operation is checked on arrival and gives back how it changes the document. */
 const OPS = {
   aporte(body) {
     const key = id(body.id);
     if (body.aporte === undefined) fail('aporte is missing');
     return (datos) => {
+      // it is in the starting balance now: whoever still had it on screen cannot count it twice
+      if (datos.movidos?.[key]) throw new GoneError('That contribution was moved');
       if (body.aporte === null) {
         delete datos.aportes[key];
         return;
       }
       if (!datos.aportes[key] && Object.keys(datos.aportes).length >= MAX_APORTES) fail('too many contributions');
       datos.aportes[key] = aporte(body.aporte, datos.viaje, datos.aportes[key]?.creado);
+    };
+  },
+
+  /**
+   * A contribution that was really savings from before: out of its month and into the starting balance.
+   * `aporte` brings edited values. A retry finds it moved already and leaves the same result.
+   */
+  mover(body) {
+    const key = id(body.id);
+    const editado = body.aporte === undefined ? null : plata(body.aporte);
+    return (datos) => {
+      const previo = datos.movidos?.[key];
+      const original = previo?.aporte ?? datos.aportes[key];
+      if (!original) throw new GoneError('That contribution is not there');
+      if (previo && !editado) return;
+      if (previo) saca(datos, previo);
+      const { quien: q, usd } = editado ?? original;
+      const antes = datos.personas[q].inicial;
+      const despues = monto(centavos(antes + usd), 'inicial');
+      datos.personas[q].inicial = despues;
+      delete datos.aportes[key];
+      const { [key]: _, ...otros } = datos.movidos ?? {};
+      datos.movidos = Object.fromEntries([...Object.entries(otros), [key, { quien: q, usd, antes, despues, aporte: original }]].slice(-MAX_MOVIDOS));
+    };
+  },
+
+  /** The undo of `mover`. */
+  devolver(body) {
+    const key = id(body.id);
+    return (datos) => {
+      const previo = datos.movidos?.[key];
+      if (!previo) {
+        if (datos.aportes[key]) return;
+        throw new GoneError('That contribution is not there');
+      }
+      saca(datos, previo);
+      datos.aportes[key] = previo.aporte;
+      delete datos.movidos[key];
+      if (!Object.keys(datos.movidos).length) delete datos.movidos;
     };
   },
 

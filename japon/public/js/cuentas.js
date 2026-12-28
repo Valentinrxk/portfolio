@@ -3,8 +3,10 @@
 
 const MAX_MESES = 60;
 // Argentine customs: 500 dollars per person free, half of the rest on top
-const FRANQUICIA = 500;
+export const FRANQUICIA = 500;
 const RECARGO = 0.5;
+const PASO_EXTRA = 10;
+const MAX_GRUPOS = 3;
 
 export const PERSONAS = ['a', 'b'];
 
@@ -25,6 +27,9 @@ export const mesDe = (date) => `${date.getFullYear()}-${String(date.getMonth() +
 
 /** What is left to buy things with, once customs took its part. */
 export const enCompras = (sobra) => (sobra <= FRANQUICIA ? Math.max(0, sobra) : FRANQUICIA + (sobra - FRANQUICIA) / (1 + RECARGO));
+
+/** What it takes to buy `compras` worth of things, customs included. */
+const conAduana = (compras) => compras + Math.max(0, (compras - FRANQUICIA) * RECARGO);
 
 /** A starting balance with more savings in it (or less, to undo), in dollars and cents. */
 export const sumarInicial = (inicial, { monto, moneda, dolar }) =>
@@ -56,7 +61,7 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
 
   function meta(quien) {
     const compras = personas[quien]?.compras || 0;
-    return viaje.pasaje + viaje.resto + compras + Math.max(0, (compras - FRANQUICIA) * RECARGO);
+    return viaje.pasaje + viaje.resto + conAduana(compras);
   }
 
   /** Where someone stands, and where they get to with `extra` dollars more each free month. */
@@ -79,8 +84,66 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
     return { ya, fin: total, dif, pas, ac, meta: meta(quien), sobra: total - meta(quien) };
   }
 
+  /** A month of the plan with `extra` dollars more, in its own currency. */
+  const conExtra = ({ v, c }, extra) => ({ v: extra ? Math.round(v + extra * (c === 'ARS' ? viaje.dolar : 1)) : v, c });
+
+  /** What someone puts in each month still to come, with equal months in a row told together. */
+  function porMes(quien, extra = 0) {
+    const grupos = [];
+    for (const mes of libres(quien)) {
+      const entry = conExtra(plan[quien]?.[mes] ?? { v: 0, c: 'USD' }, extra);
+      const last = grupos.at(-1);
+      if (last && last.v === entry.v && last.c === entry.c) Object.assign(last, { hasta: mes, n: last.n + 1 });
+      else grupos.push({ ...entry, usd: enUsd(entry), desde: mes, hasta: mes, n: 1 });
+    }
+    if (grupos.length <= MAX_GRUPOS) return grupos;
+    // too many to read: the next ones as they are, and the rest from the lowest to the highest
+    const resto = grupos.splice(MAX_GRUPOS - 1);
+    const c = resto.every((g) => g.c === resto[0].c) ? resto[0].c : 'USD';
+    const valores = resto.map((g) => (c === 'ARS' ? g.v : g.usd));
+    const dolares = resto.map((g) => g.usd);
+    grupos.push({
+      varia: true, c, min: Math.min(...valores), max: Math.max(...valores), usdMin: Math.min(...dolares), usdMax: Math.max(...dolares),
+      desde: resto[0].desde, hasta: resto.at(-1).hasta, n: resto.reduce((sum, g) => sum + g.n, 0),
+    });
+    return grupos;
+  }
+
+  /**
+   * The sum of the trip, for one person or for a common fund (`quienes` as a list, `extra` by person).
+   * In whole dollars that always add up: ya + pone = fin, fin - costo = queda, compras + aduana = queda.
+   */
+  function reparto(quienes, extra = 0) {
+    const lista = [quienes].flat();
+    const llegan = (con) => lista.reduce((sum, q) => sum + persona(q, con ? (extra[q] ?? extra) : 0).fin, 0);
+    const fin = Math.round(llegan(true));
+    const ya = Math.round(lista.reduce((sum, q) => sum + persona(q).ya, 0));
+    const costo = Math.round(lista.length * (viaje.pasaje + viaje.resto));
+    const queda = fin - costo;
+    const hay = Math.max(0, queda);
+    // what each one set aside comes first; the rest, in equal parts
+    const aparte = lista.map((q) => conAduana(personas[q]?.compras || 0));
+    const apartes = aparte.reduce((sum, n) => sum + n, 0);
+    const plata = aparte.map((n) => (hay >= apartes ? n + (hay - apartes) / lista.length : (hay * n) / apartes));
+    const aduana = Math.round(plata.reduce((sum, n) => sum + n - enCompras(n), 0));
+    const meses = lista.reduce((sum, q) => sum + libres(q).length, 0);
+    return {
+      fin, ya, pone: fin - ya, costo, queda,
+      compras: hay - aduana, aduana,
+      partes: Object.fromEntries(lista.map((q, i) => [q, lista.length === 1 ? hay - aduana : Math.round(enCompras(plata[i]))])),
+      apartado: lista.reduce((sum, q) => sum + (personas[q]?.compras || 0), 0),
+      faltaApartado: Math.max(0, Math.round(apartes - hay)),
+      falta: Math.max(0, -queda),
+      // the extra per month that closes it, counted from today's plan like the slider does
+      alcanza: queda < 0 && meses ? Math.ceil((costo - llegan(false)) / meses / PASO_EXTRA) * PASO_EXTRA : null,
+    };
+  }
+
+  /** Way over what that month had planned: it looks like savings from before. */
+  const pareceDeAntes = ({ quien, mes, usd }) => previsto(quien, mes) > 0 && usd > 2 * previsto(quien, mes);
+
   /** Tickets are paid: with one fund, between the two; otherwise each with their own. */
   const hayPasajes = (a, b) => (viaje.modo === 'com' ? a + b >= 2 * viaje.pasaje : a >= viaje.pasaje && b >= viaje.pasaje);
 
-  return { meses, lista, previsto, aportado, abierto, libres, sugerido, persona, hayPasajes };
+  return { meses, lista, previsto, aportado, abierto, libres, sugerido, persona, conExtra, porMes, reparto, pareceDeAntes, hayPasajes };
 }

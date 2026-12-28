@@ -120,3 +120,24 @@ Evidence:
 
 ## Home screen icon (2026-12-27)
 Asked by the owner: an icon when the page is added to the iPhone home screen. `scripts/icono.mjs` draws it from the same monkeys as the page and writes `public/iconos/`; `app.webmanifest` gives the short name and opens it as an app. Not checked on a physical iPhone. An app on the home screen keeps its own session, so it may ask for the key once.
+
+## Reminders (2026-12-28)
+Asked by the owner: the things not to forget before the trip, on the page. Route: the same delegated writer. Uncommitted. J11 is live.
+- [x] J12 A shared list of reminders, "para no olvidarnos", with its line in the hero and a script to load them.
+
+How it works:
+- The document has an optional `recordatorios`. Data without it stays valid, so there is nothing to migrate. The real ones live only in the store, never here.
+- Three operations: `recordatorio` adds, edits and deletes; `hecho` ticks and unticks, and nothing else; `recordatorios` adds many and leaves the ones already there as they are, in a single write.
+- An edit never changes whether one is done, so a tick and an edit from two phones both stay.
+- `js/recordatorios.js`: periods in words, what is for now and what comes. No page in it, all tested. The day is the one of the device; the date of a tick is the one of Buenos Aires.
+- `scripts/recordatorios.mjs` checks the whole file before it sends anything. It shares `scripts/sesion.mjs` with `importar.mjs`.
+- Ticks are written one after the other, so an older answer never lands last.
+
+Fixed on the way: a day such as 32 crashed the check of dates; two ticks at once could undo each other on screen; the hero line was unreadable over the coloured Fuji.
+
+Evidence:
+- `japon` tests: 67 pass (17 new, seen failing first). Portfolio tests: 26 pass. `npm run build` passes.
+- Reminder flows in Chrome pass: add, edit, tick, undo, delete, failed writes, the other session, long text, nothing for now, all done, keyboard, reduced motion, and the script against a local server, twice. No overflow at 360, 390, 768 and 1440 px, light and dark; console clean.
+- The earlier flows and the show pass. The check of the extra no longer looks for the customs lines.
+- Not checked: Safari and its date picker, a physical phone, the live store.
+- RDD: not run. Engram mirror: still pending.

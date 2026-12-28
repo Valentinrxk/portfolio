@@ -60,7 +60,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   overflow-x: clip;
 }
-button, input, select { font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; border: 0; background: none; border-radius: 0; }
+button, input, select, textarea { font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; border: 0; background: none; border-radius: 0; }
 button { cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--graphite); outline-offset: 3px; }
 .a { --c: var(--red); --ct: var(--rojo-texto); }
@@ -177,7 +177,8 @@ h1 { font-size: clamp(1.05rem, 1.7vw, 1.35rem); font-weight: 500; letter-spacing
   /* never taller than the scene can fill without cutting a monkey */
   .portada { height: clamp(640px, min(100vh, 62vw), 900px); height: clamp(640px, min(100svh, 62vw), 900px); }
   .portada-texto { padding-top: clamp(88px, 13vh, 124px); }
-  .escena, .escena.fondo { position: absolute; inset: 0; height: 100%; margin: 0; }
+  .escena:not(.fondo), .escena.fondo { position: absolute; inset: 0; height: 100%; margin: 0; }
+  .portada .para-ahora { max-width: 320px; }
   .grande { font-size: clamp(6rem, 9.4vw, 8.6rem); }
   .bajada { max-width: 18.5rem; }
 }
@@ -206,7 +207,7 @@ h1 { font-size: clamp(1.05rem, 1.7vw, 1.35rem); font-weight: 500; letter-spacing
 .acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1.4rem; }
 
 label { font-size: 0.95rem; color: var(--tenue); }
-input:not([type='range'], [type='checkbox']), select {
+input:not([type='range'], [type='checkbox']), select, textarea {
   display: block;
   width: 100%;
   height: 48px;
@@ -222,6 +223,8 @@ input:not([type='range'], [type='checkbox']), select {
 }
 select { padding-right: 34px; background-image: none; }
 input:not([type='range']):focus-visible, select:focus-visible { outline-offset: 0; }
+textarea { height: auto; min-height: 92px; padding-block: 11px; line-height: 1.4; resize: vertical; }
+input:not([type='range']):focus-visible, textarea:focus-visible { outline-offset: 0; }
 input::placeholder { color: var(--tenue); opacity: 1; }
 .entrar input { flex: 1; margin: 0; }
 .elige { position: relative; display: block; }
@@ -250,6 +253,72 @@ input::placeholder { color: var(--tenue); opacity: 1; }
 .pendiente .sol-chico { fill: none; stroke: var(--borde-fuerte); stroke-width: 2; stroke-dasharray: 6 6; }
 .hito .monte-chico { fill: var(--depth-3); stroke: var(--borde-fuerte); stroke-width: 2; stroke-linejoin: round; }
 .pendiente .monte-chico { fill: var(--depth-2); }
+
+/* ——— Reminders: an agenda, with the period on one side and the seal on the other ——— */
+.recordatorios h2:focus-visible, .hoja h3:focus-visible { outline: none; }
+.recordatorios .cabecera .boton { margin-bottom: 0.3rem; }
+#agenda { margin-top: clamp(1.8rem, 4vw, 3rem); }
+#agenda ul { list-style: none; }
+#agenda h3 { font-size: clamp(1.7rem, 3.2vw, 2.6rem); }
+.adelante { margin-top: clamp(2.4rem, 5vw, 4rem); }
+.adelante, .hechos { padding-inline: clamp(0rem, 2.6vw, 2.25rem); }
+.periodo { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 0 clamp(20px, 4vw, 56px); padding-top: 6px; border-top: 1px solid var(--borde); }
+h3 + .periodo { margin-top: 1.4rem; }
+.periodo h4 { padding: 14px 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.35; text-wrap: balance; }
+.periodo h4 small { display: block; margin-top: 1px; font-size: 0.95rem; font-weight: 400; letter-spacing: 0; color: var(--tenue); }
+.periodo:is(.hoy, .ahora) h4 small { color: var(--rojo-texto); font-weight: 500; }
+.rec { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 0.38s var(--ease), opacity 0.25s; }
+.rec + .rec { border-top: 1px solid var(--borde); }
+.rec-dentro { display: flex; align-items: flex-start; gap: clamp(10px, 2vw, 24px); min-height: 0; padding: 6px 0; }
+.rec-texto { flex: 1; min-height: 48px; padding: 8px 0; text-align: left; overflow-wrap: anywhere; }
+.rec-texto b { display: block; font-size: 1.15rem; font-weight: 500; letter-spacing: -0.015em; line-height: 1.3; text-wrap: pretty; }
+.ahora .rec-texto b, .placa.ahora .rec-texto b { font-size: clamp(1.25rem, 2vw, 1.5rem); font-weight: 700; letter-spacing: -0.025em; }
+.rec-texto span { display: block; max-width: 40rem; margin-top: 3px; color: var(--tenue); white-space: pre-line; text-wrap: pretty; }
+.rec-texto small { display: block; margin-top: 2px; font-size: 0.95rem; color: var(--tenue); }
+.sellar { flex: none; width: 52px; height: 52px; margin: -1px -2px 0 0; border-radius: 50%; }
+.sellar svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.hueco { fill: var(--hundido); stroke: var(--borde-fuerte); stroke-width: 1.6; stroke-dasharray: 4 4.4; transition: opacity 0.2s, stroke 0.25s; }
+.tinta { opacity: 0; transform-origin: 24px 24px; transform: rotate(-9deg); }
+.aro { fill: none; stroke: var(--red); stroke-width: 2.6; }
+.lleno { fill: var(--red); }
+[aria-pressed='true'] .hueco { opacity: 0; }
+[aria-pressed='true'] .tinta { opacity: 1; }
+.sellada .tinta { animation: sella 0.52s cubic-bezier(0.3, 0, 0.2, 1); }
+.sellada .rec-dentro { animation: aprieta 0.52s; }
+.sellada .rec-texto { opacity: 0.6; transition: opacity 0.4s 0.3s; }
+@keyframes sella {
+  0% { opacity: 0; transform: translateY(-26px) rotate(5deg) scale(1.75); }
+  45% { opacity: 1; transform: rotate(-9deg) scale(0.9); }
+  65% { transform: rotate(-9deg) scale(0.9); }
+  100% { transform: rotate(-9deg) scale(1); }
+}
+@keyframes aprieta { 0%, 40% { transform: none; } 55% { transform: translateY(2px); } 100% { transform: none; } }
+.se-va { grid-template-rows: 0fr; opacity: 0; }
+.se-va .rec-dentro { overflow: hidden; padding-block: 0; transition: padding 0.38s var(--ease); }
+.recien .rec-texto b { animation: recien 1.6s var(--ease); }
+@keyframes recien { from { color: var(--rojo-texto); } }
+.calma { max-width: 34rem; font-size: clamp(1.35rem, 2.7vw, 2.1rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-wrap: pretty; }
+.hechos { margin-top: clamp(1.8rem, 4vw, 3rem); }
+.hechos > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: 1px solid var(--borde); cursor: pointer; list-style: none; }
+.hechos > summary::-webkit-details-marker { display: none; }
+.hechos > summary b { font-weight: 700; letter-spacing: -0.02em; }
+.hechos > summary span { color: var(--tenue); }
+.hechos > summary::after { content: ''; width: 9px; height: 9px; margin: 0 4px 0 auto; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); transition: transform 0.4s var(--ease); }
+.hechos[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+.hechos .rec-texto b { color: var(--tenue); font-size: 1.05rem; }
+.campo { display: block; margin-top: 1rem; }
+.segmentos.campo { display: flex; margin-top: 1.2rem; }
+
+/* and its line in the hero: over the sky between the form and the two of them, so nothing moves */
+.para-ahora { display: flex; align-items: center; gap: 8px; width: fit-content; max-width: 100%; min-height: 44px; color: var(--graphite); font-size: 0.95rem; text-decoration: none; }
+.para-ahora b { flex: none; }
+.para-ahora b::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--red); }
+.para-ahora span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--borde-fuerte); text-underline-offset: 4px; }
+/* in colour, what passes behind can be snow or a red sun: it gets the surface of the form */
+.con-tinta .para-ahora { padding: 0 14px 0 12px; border-radius: 14px; background: var(--depth-3); }
+@media (max-width: 1159px) {
+  [data-estado='listo'] .con-linea .escena:not(.fondo) { margin-top: -108px; }
+}
 
 /* ——— Each one ——— */
 .persona-cabeza { display: flex; align-items: center; gap: 14px; }
@@ -384,7 +453,10 @@ input[type='range']::-moz-range-thumb { width: 32px; height: 32px; border: 0; bo
 #anotados { margin-top: 0.8rem; }
 #anotados > p { color: var(--tenue); }
 .tilde { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 0.6rem; font-size: 1rem; color: var(--graphite); cursor: pointer; }
-.tilde input { flex: none; width: 24px; height: 24px; accent-color: var(--boton-rojo); }
+.tilde input { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; appearance: none; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: var(--hundido); cursor: pointer; transition: background 0.2s, border-color 0.2s; }
+.tilde input::after { content: ''; width: 6px; height: 11px; margin-top: -3px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) scale(0); transition: transform 0.25s var(--ease); }
+.tilde input:checked { border-color: var(--boton-rojo); background: var(--boton-rojo); }
+.tilde input:checked::after { transform: rotate(45deg); }
 
 /* ——— Toast ——— */
 .toast {
@@ -424,6 +496,9 @@ input[type='range']::-moz-range-thumb { width: 32px; height: 32px; border: 0; bo
   .barras label > span > span { flex-basis: 100%; }
   .barras article + article { margin-top: 2.2rem; padding: 2.2rem 0 0; border-left: 0; border-top: 1px solid var(--borde); }
   .cabecera .segmentos { width: 100%; }
+  .periodo { grid-template-columns: minmax(0, 1fr); }
+  .periodo h4 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 12px 0 0; }
+  .periodo h4 small { margin: 0; }
   .mes { grid-template-columns: 1fr 1fr; gap: 10px 18px; padding-block: 14px; }
   .mes .total { grid-row: 1; grid-column: 2; }
 }

@@ -254,7 +254,7 @@ export function crearEscena({ el, fondo, lienzos, portada, alFin }) {
   const tierra = el.querySelector('.tierra-color');
   let real = null;                     // the water as it is, while the show has it full
 
-  const texto = () => [...portada.querySelectorAll('h1, .grande, .bajada, #rapido-nota')].flatMap((x) => {
+  const texto = () => [...portada.querySelectorAll('h1, .grande, .bajada, #rapido-nota, #para-ahora')].flatMap((x) => {
     const range = document.createRange();
     range.selectNodeContents(x);
     return [...range.getClientRects()];

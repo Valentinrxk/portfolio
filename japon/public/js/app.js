@@ -2,6 +2,7 @@ import { llamar, nuevoId } from './api.js';
 import { PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
 import { siguiente } from './festejo.js';
+import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
@@ -34,6 +35,7 @@ const vistos = new Set();              // contributions seen so far: only a new 
 let mesAbierto = null;                 // the month in the detail sheet
 const abiertos = new Set();            // years unfolded in the list
 let mostrado = null;                   // the big number on screen
+let dia = null;                        // the day of what is on screen
 
 /* ——— This device ——— */
 
@@ -47,6 +49,12 @@ const recuerdo = {
 const nombre = (q) => datos.personas[q].nombre;
 const comun = () => datos.viaje.modo === 'com';
 const cada = (fn) => ({ a: fn('a'), b: fn('b') });
+
+/** A line that tells how a form is going. */
+const avisaEn = (id) => (text, mal = false) => {
+  $(id).textContent = text;
+  $(id).classList.toggle('mal', mal);
+};
 
 /** Puts markup in place. Widths travel in data attributes: the policy allows no inline styles. */
 function pone(el, html) {
@@ -107,8 +115,9 @@ function estado(name) {
 /** New data on screen. The first time it just shows; after that, new savings get a hug. `callado`: it was an edit or an undo. */
 function recibe(nuevos, callado = false) {
   const antes = datos;
-  if (nuevos && antes && JSON.stringify(nuevos) === JSON.stringify(antes) && cuentas.hoy === mesDe(new Date())) return;
+  if (nuevos && antes && JSON.stringify(nuevos) === JSON.stringify(antes) && dia === diaDe(new Date())) return;
   datos = nuevos;
+  dia = diaDe(new Date());
   if (!datos) {
     estado('vacio');
     $('grande').textContent = 'usd –';
@@ -176,13 +185,14 @@ function escribe(op) {
 }
 
 const YA_NO_ESTA = 'ese aporte ya no está ahí. lo cambiaron desde el otro dispositivo.';
+const RECORDATORIO_BORRADO = 'ese recordatorio ya no está. lo borraron desde el otro dispositivo.';
 /** Every change that is not new savings: edits, deletes and undos. */
 async function guardar(op) {
   let nuevos;
   try {
     nuevos = await escribe(op);
   } catch (error) {
-    if (!alCaer(error)) toast(error.status === 409 ? YA_NO_ESTA : error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
+    if (!alCaer(error)) toast(error.status === 409 ? (op.type === 'hecho' ? RECORDATORIO_BORRADO : YA_NO_ESTA) : error.status === 400 ? 'ese dato no se puede guardar así.' : 'no se guardó. revisá la conexión y probá otra vez.');
     if (error.status === 409) carga();
     return false;
   }
@@ -239,6 +249,7 @@ function pinta() {
   escena.pinta({ parte: r.ya / r.meta, pasajes: (2 * viaje.pasaje) / r.meta, conPasajes: r.conPasajes, conViaje: r.conViaje });
   pintaRapido();
   hitos(r);
+  agenda();
   gente(r);
   masExtra();
   meses(r);
@@ -342,6 +353,217 @@ function revisaHitos() {
     }, 1500);
   }
 }
+
+/* ——— Reminders ——— */
+
+const sellando = new Set();            // being stamped right now: the list waits for them
+let enOrden = Promise.resolve();       // one write after the other, so an older answer never lands last
+let verHechos = false;
+// our own seal: the sun and the mountain, pressed by hand
+const SELLO = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle class="hueco" cx="24" cy="24" r="20"/><g class="tinta"><circle class="aro" cx="24" cy="24" r="20.500"/><path class="lleno" fill-rule="evenodd" d="M24 7.500a16.500 16.500 0 1 0 0 33a16.500 16.500 0 1 0 0-33ZM20.800 16.500H27.200C28.300 19.800 29.700 22.600 31.600 25L28.600 23.800 26.300 27.600 24 24.200 21.700 27.600 19.400 23.800 16.400 25C18.300 22.600 19.700 19.800 20.800 16.500ZM32.600 26.200C34.400 28.200 36.600 30 39.200 31.300L38.400 32.800C35.400 31.300 33 29.300 31.200 27.100ZM15.400 26.200C13.600 28.200 11.400 30 8.800 31.300L9.600 32.800C12.600 31.300 15 29.300 16.800 27.100Z"/></g></svg>';
+
+const sello = (r) => `<button type="button" class="sellar" id="sello-${r.id}" data-sello="${r.id}" aria-pressed="${Boolean(r.hecho)}" aria-label="${r.hecho ? 'sacarle el sello a' : 'ya está hecho'}: ${seguro(r.texto)}">${SELLO}</button>`;
+const renglon = (r, cuandoFue = '') => `<li class="rec" data-id="${r.id}"><div class="rec-dentro">
+<button type="button" class="rec-texto" id="rec-${r.id}" data-cambiar="${r.id}"><b>${seguro(r.texto)}</b>${r.nota ? `<span>${seguro(r.nota)}</span>` : ''}${cuandoFue && `<small>${cuandoFue}</small>`}</button>${sello(r)}</div></li>`;
+const periodo = (g) => `<div class="periodo ${g.estado}"><h4>${g.cuando}${g.plazo && `<small>${g.plazo}</small>`}</h4><ul>${g.items.map((r) => renglon(r)).join('')}</ul></div>`;
+
+function agenda() {
+  const { ahora, viene, hechos } = ordena(datos.recordatorios, dia);
+  const faltan = ahora.flatMap((g) => g.items);
+  const linea = $('para-ahora');
+  linea.hidden = !faltan.length;
+  document.querySelector('.portada').classList.toggle('con-linea', Boolean(faltan.length));
+  if (faltan.length) pone(linea, `<b>${faltan.length} para ahora</b><span>${seguro(faltan[0].texto)}</span>`);
+  if (sellando.size) return;
+  $('recordatorios-ayuda').hidden = !faltan.length && !viene.length && !hechos.length;
+
+  const nada = faltan.length ? '' : viene.length
+    ? `<p class="calma">por ahora no hay nada que hacer. lo próximo es ${/^del? /.test(viene[0].cuando) ? '' : esDia(viene[0].items[0].desde) ? 'el ' : 'en '}${viene[0].cuando}.</p>`
+    : hechos.length ? '<p class="calma">está todo hecho.</p>' : '<p class="calma">todavía no hay nada anotado. empiecen por lo que más miedo les dé olvidarse.</p>';
+  pone($('agenda'), `
+${faltan.length ? `<div class="placa ahora"><h3>para ahora</h3>${ahora.map(periodo).join('')}</div>` : nada}
+${viene.length ? `<div class="adelante"><h3>más adelante</h3>${viene.map(periodo).join('')}</div>` : ''}
+${hechos.length ? `<details class="hechos"${verHechos ? ' open' : ''}><summary id="ver-hechos"><b>ya hechos</b><span>${hechos.length}</span></summary><ul>${hechos.map((r) => renglon(r, cuandoEs(r))).join('')}</ul></details>` : ''}`);
+}
+$('agenda').addEventListener('toggle', ({ target }) => {
+  if (target.isConnected && target.matches('.hechos')) verHechos = target.open;
+}, true);
+
+const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The stamp comes down, stays a moment to be seen, and the line folds away into the done ones. */
+async function pasaSello(id) {
+  const boton = $(`sello-${id}`);
+  const fila = boton.closest('.rec');
+  if (sellando.has(id)) return;
+  const texto = datos.recordatorios[id].texto;
+  const foco = document.activeElement === boton;
+  const botones = [...$('agenda').querySelectorAll('.periodo .sellar')];
+  const proximo = botones[botones.indexOf(boton) + 1] ?? botones[botones.indexOf(boton) - 1];
+  sellando.add(id);
+  boton.setAttribute('aria-pressed', 'true');
+  fila.classList.add('sellada');
+  let nuevos;
+  try {
+    const escrito = enOrden.then(() => escribe({ type: 'hecho', id, hecho: true })).then((saved) => {
+      nuevos = saved;
+      recibe(saved, true);
+    });
+    enOrden = escrito.catch(() => {});
+    await Promise.all([escrito, espera(quieto.matches ? 500 : 950)]);
+    if (!quieto.matches) {
+      fila.classList.add('se-va');
+      await espera(380);
+    }
+  } catch (error) {
+    fila.classList.remove('sellada');
+    boton.setAttribute('aria-pressed', 'false');
+    if (!alCaer(error)) toast(error.status === 409 ? RECORDATORIO_BORRADO : 'no se guardó, así que le sacamos el sello. revisá la conexión y probá otra vez.');
+    if (error.status === 409) carga();
+  } finally {
+    sellando.delete(id);
+  }
+  if (!datos) return;
+  agenda();
+  if (!nuevos) return;
+  // whoever goes with the keyboard stays in the list
+  if (foco) ((proximo && $(proximo.id)?.closest('.periodo') && $(proximo.id)) || $('agregar')).focus({ preventScroll: true });
+  toast(`hecho: ${texto}.`, { type: 'hecho', id, hecho: false });
+}
+
+$('agenda').onclick = async (event) => {
+  const { sello: id, cambiar } = event.target.closest('button')?.dataset ?? {};
+  if (cambiar && !sellando.has(cambiar)) return abreRecordatorio(cambiar);
+  if (!id) return;
+  if (!datos.recordatorios[id].hecho) return pasaSello(id);
+  if (await guardar({ type: 'hecho', id, hecho: false })) toast('volvió a la lista.', { type: 'hecho', id, hecho: true });
+};
+
+/* its sheet */
+
+let rec = { id: null, nuevo: null, forma: 'mes' };
+const avisaRec = avisaEn('rec-aviso');
+const NOMBRES_MES = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
+
+/** The controls of a date: month and year, or a day. */
+function pideFecha(cual, valor) {
+  const caja = $(`rec-${cual}`);
+  const nombreCaja = cual === 'desde' ? '' : 'hasta, ';
+  if (rec.forma === 'dia') {
+    pone(caja, `<label class="ancho">${nombreCaja}día<input type="date" id="rec-${cual}-dia" value="${valor}" /></label>`);
+    return;
+  }
+  const este = Number(dia.slice(0, 4));
+  const anio = Number(valor.slice(0, 4));
+  const desde = Math.min(este, anio);
+  const largo = Math.max(este + 5, anio, Number(datos.viaje.viaje.slice(0, 4))) - desde + 1;
+  const opcion = (value, texto, elegida) => `<option value="${value}"${elegida ? ' selected' : ''}>${texto}</option>`;
+  pone(caja, `<label class="ancho">${nombreCaja}mes<span class="elige"><select id="rec-${cual}-mes">${NOMBRES_MES.map((m) => opcion(m, nombreMes(`2000-${m}`), m === valor.slice(5, 7))).join('')}</select></span></label>
+<label class="ancho">año<span class="elige"><select id="rec-${cual}-anio">${Array.from({ length: largo }, (_, i) => opcion(desde + i, desde + i, desde + i === anio)).join('')}</select></span></label>`);
+}
+const fechaPuesta = (cual) => (rec.forma === 'dia' ? $(`rec-${cual}-dia`).value : `${$(`rec-${cual}-anio`).value}-${$(`rec-${cual}-mes`).value}`);
+
+function pintaForma(desde, hasta) {
+  for (const button of $('rec-forma').children) button.setAttribute('aria-pressed', button.dataset.v === rec.forma);
+  pideFecha('desde', desde);
+  pideFecha('hasta', hasta);
+  $('rec-hasta').hidden = !$('rec-con-fin').checked;
+}
+
+function abreRecordatorio(id = null) {
+  const r = id ? datos.recordatorios[id] : { texto: '', desde: dia.slice(0, 7) };
+  rec = { id, nuevo: id ?? nuevoId(), forma: esDia(r.desde) || (r.hasta && esDia(r.hasta)) ? 'dia' : 'mes' };
+  $('recordatorio-titulo').textContent = id ? 'cambiar un recordatorio' : 'agregar un recordatorio';
+  $('rec-guardar').textContent = id ? 'guardar cambio' : 'agregar';
+  $('rec-borrar').hidden = !id;
+  $('rec-texto').value = r.texto;
+  $('rec-nota').value = r.nota ?? '';
+  $('rec-texto').removeAttribute('aria-invalid');
+  $('rec-con-fin').checked = Boolean(r.hasta);
+  avisaRec('');
+  if (rec.forma === 'dia') pintaForma(primero(r), ultimo(r));
+  else pintaForma(r.desde, r.hasta ?? r.desde);
+  $('hoja-recordatorio').showModal();
+  // to change one, the keyboard of the phone can wait
+  if (id) $('recordatorio-titulo').focus();
+  else $('rec-texto').focus();
+}
+$('agregar').onclick = () => abreRecordatorio();
+$('rec-forma').onclick = (event) => {
+  const forma = event.target.closest('button')?.dataset.v;
+  if (!forma || forma === rec.forma) return;
+  const [desde, hasta] = ['desde', 'hasta'].map((cual) => fechaPuesta(cual) || dia);
+  rec.forma = forma;
+  if (forma === 'mes') pintaForma(desde.slice(0, 7), hasta.slice(0, 7));
+  else pintaForma(primero({ desde }), ultimo({ desde: hasta }));
+  avisaRec('');
+};
+$('rec-con-fin').onchange = () => {
+  const con = $('rec-con-fin').checked;
+  if (con && fechaPuesta('hasta') <= fechaPuesta('desde')) {
+    const desde = fechaPuesta('desde') || dia;
+    pideFecha('hasta', rec.forma === 'mes' ? sumarMes(desde, 1) : desde);
+  }
+  $('rec-hasta').hidden = !con;
+  avisaRec('');
+};
+$('recordatorio').oninput = () => {
+  $('rec-texto').removeAttribute('aria-invalid');
+  if ($('rec-aviso').classList.contains('mal')) avisaRec('');
+};
+
+$('recordatorio').onsubmit = async (event) => {
+  event.preventDefault();
+  const boton = $('rec-guardar');
+  if (boton.disabled) return;
+  const { id, nuevo } = rec;
+  const texto = $('rec-texto').value.trim();
+  const nota = $('rec-nota').value.trim();
+  const desde = fechaPuesta('desde');
+  const hasta = $('rec-con-fin').checked ? fechaPuesta('hasta') : desde;
+  const falla = !texto ? ['escribí qué hay que hacer.', 'rec-texto']
+    : !desde ? ['elegí el día.', 'rec-desde-dia']
+      : !hasta ? ['elegí hasta qué día.', 'rec-hasta-dia']
+        : hasta < desde ? ['el final quedó antes que el principio.', rec.forma === 'dia' ? 'rec-hasta-dia' : 'rec-hasta-mes']
+          : !id && Object.keys(datos.recordatorios ?? {}).length >= 100 ? ['ya hay 100. borren alguno para agregar otro.', 'rec-texto'] : null;
+  if (falla) {
+    avisaRec(falla[0], true);
+    if (!texto) $('rec-texto').setAttribute('aria-invalid', 'true');
+    $(falla[1]).focus();
+    return;
+  }
+  const antes = id && datos.recordatorios[id];
+  const recordatorio = { texto, desde, ...(nota && { nota }), ...(hasta !== desde && { hasta }) };
+  let nuevos;
+  boton.disabled = true;
+  boton.classList.add('guardando');
+  try {
+    nuevos = await escribe({ type: 'recordatorio', id: nuevo, recordatorio });
+  } catch (error) {
+    if (!alCaer(error)) avisaRec('no se guardó. revisá la conexión y tocá de nuevo.', true);
+    return;
+  } finally {
+    boton.disabled = false;
+    boton.classList.remove('guardando');
+  }
+  $('hoja-recordatorio').close();
+  recibe(nuevos, true);
+  toast(id ? 'recordatorio cambiado.' : `anotado: ${cuandoEs(recordatorio)}.`, { type: 'recordatorio', id: nuevo, recordatorio: antes || null });
+  const fila = $(`rec-${nuevo}`);
+  if (!fila) return;
+  fila.focus({ preventScroll: true });
+  fila.closest('.rec').classList.add('recien');
+  fila.scrollIntoView({ block: 'nearest' });
+};
+$('rec-borrar').onclick = async () => {
+  const { id } = rec;
+  const recordatorio = datos.recordatorios[id];
+  $('hoja-recordatorio').close();
+  if (await guardar({ type: 'recordatorio', id, recordatorio: null })) {
+    $('agregar').focus({ preventScroll: true });
+    toast('recordatorio borrado.', { type: 'recordatorio', id, recordatorio });
+  }
+};
 
 /* ——— Each one ——— */
 
@@ -647,10 +869,6 @@ const opcionesMes = () =>
 const este = () => (recuerdo.lee('quien') === 'b' ? 'b' : 'a');
 const monedaDe = (q, mes) => datos.plan[q][mes]?.c ?? 'USD';
 
-const avisaEn = (id) => (text, mal = false) => {
-  $(id).textContent = text;
-  $(id).classList.toggle('mal', mal);
-};
 const aviso = avisaEn('aviso');
 const nota = avisaEn('rapido-nota');
 

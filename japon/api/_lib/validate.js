@@ -4,6 +4,7 @@ const FECHA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 const MAX_MONTO = 1e10;
 const MAX_MESES = 60;
 const MAX_APORTES = 2000;
+const MAX_RECORDATORIOS = 100;
 const PERSONAS = ['a', 'b'];
 
 // how many moves are remembered, to undo them or to know a retry from a new one
@@ -91,6 +92,46 @@ function aporte(raw, viaje, creado) {
 
 const id = (value) => (typeof value === 'string' && ID.test(value) ? value : fail('id must be 16 lowercase hex characters'));
 
+/* ——— Reminders ——— */
+
+const texto = (max) => (value, at) => {
+  const limpio = typeof value === 'string' ? value.trim() : fail(`${at} must be text`);
+  return limpio.length <= max ? limpio : fail(`${at} must have at most ${max} characters`);
+};
+const dia = (value, at) => {
+  const [, m, d] = (typeof value === 'string' && value.match(/^(\d{4}-\d{2})-(\d{2})$/)) || [];
+  const dias = m && MES.test(m) ? new Date(Date.UTC(m.slice(0, 4), m.slice(5), 0)).getUTCDate() : 0;
+  return d >= 1 && d <= dias ? value : fail(`${at} must be a day, YYYY-MM-DD`);
+};
+const mesODia = (value, at) => (String(value).length === 7 ? mes(value, at) : dia(value, at));
+const creadoEn = (value, at) => (typeof value === 'string' && FECHA.test(value) ? value : fail(`${at} must be an ISO date`));
+const RECORDATORIO = { texto: texto(120), nota: texto(400), desde: mesODia, hasta: mesODia, hecho: dia, creado: creadoEn };
+
+/** `previo`: the one it replaces. When it was made and whether it is done are never up to an edit. */
+function recordatorio(raw, previo, at = 'recordatorio') {
+  const { hecho, creado, ...out } = campos(RECORDATORIO, raw, at);
+  if (!out.texto) fail(`${at}.texto is empty`);
+  if (!out.desde) fail(`${at}.desde is missing`);
+  // a month ends after any of its days
+  if (out.hasta && out.hasta.padEnd(10, '-99') < out.desde.padEnd(10, '-01')) fail(`${at}.hasta is before desde`);
+  if (out.hasta === out.desde) delete out.hasta;
+  if (!out.nota) delete out.nota;
+  const listo = previo ? previo.hecho : hecho;
+  if (listo) out.hecho = listo;
+  out.creado = previo?.creado ?? creado ?? new Date().toISOString();
+  return out;
+}
+
+export function parseRecordatorios(raw) {
+  if (!isObject(raw)) fail('recordatorios must be an object');
+  const entries = Object.entries(raw);
+  if (entries.length > MAX_RECORDATORIOS) fail('too many reminders');
+  return Object.fromEntries(entries.map(([key, value]) => [id(key), recordatorio(value, null, `recordatorios.${key}`)]));
+}
+
+// the day it was ticked, where they live
+const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+
 /** The whole document, for the first load. */
 export function parseDatos(raw) {
   if (!isObject(raw)) fail('datos must be an object');
@@ -103,6 +144,7 @@ export function parseDatos(raw) {
     personas: cada((q) => campos(PERSONA, raw.personas?.[q], `personas.${q}`, true)),
     plan: cada((q) => plan(raw.plan?.[q], `plan.${q}`)),
     aportes: Object.fromEntries(Object.entries(aportes).map(([key, value]) => [id(key), aporte(value, viaje)])),
+    ...(raw.recordatorios !== undefined && { recordatorios: parseRecordatorios(raw.recordatorios) }),
   };
 }
 
@@ -165,6 +207,42 @@ const OPS = {
       datos.aportes[key] = previo.aporte;
       delete datos.movidos[key];
       if (!Object.keys(datos.movidos).length) delete datos.movidos;
+    };
+  },
+
+  recordatorio(body) {
+    const key = id(body.id);
+    const nuevo = body.recordatorio === null ? null : recordatorio(body.recordatorio);
+    return (datos) => {
+      if (!nuevo) {
+        delete datos.recordatorios?.[key];
+        return;
+      }
+      datos.recordatorios ??= {};
+      const previo = datos.recordatorios[key];
+      if (!previo && Object.keys(datos.recordatorios).length >= MAX_RECORDATORIOS) fail('too many reminders');
+      datos.recordatorios[key] = previo ? recordatorio(body.recordatorio, previo) : nuevo;
+    };
+  },
+
+  /** Ticks or unticks one, and nothing else of it: the text may be changing on the other phone. */
+  hecho(body) {
+    const key = id(body.id);
+    if (typeof body.hecho !== 'boolean') fail('hecho must be true or false');
+    return (datos) => {
+      const actual = datos.recordatorios?.[key];
+      if (!actual) throw new GoneError('That reminder is not there');
+      if (body.hecho) actual.hecho ??= hoy();
+      else delete actual.hecho;
+    };
+  },
+
+  /** Many at once, from the loading script. The ones already there are left as they are. */
+  recordatorios(body) {
+    const nuevos = parseRecordatorios(body.recordatorios);
+    return (datos) => {
+      datos.recordatorios = { ...nuevos, ...datos.recordatorios };
+      if (Object.keys(datos.recordatorios).length > MAX_RECORDATORIOS) fail('too many reminders');
     };
   },
 

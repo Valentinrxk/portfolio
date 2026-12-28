@@ -59,6 +59,7 @@
               <button class="enlace" id="rapido-dolar" type="button" hidden>cambiar el dólar</button>
             </div>
           </form>
+          <a id="para-ahora" class="para-ahora con-datos" href="#recordatorios-titulo" hidden></a>
         </div>
         <svg id="fondo" class="escena fondo" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
         <canvas id="color-atras" class="lienzo" width="0" height="0" aria-hidden="true"></canvas>
@@ -69,6 +70,15 @@
       <section class="con-datos">
         <h2>lo que se viene</h2>
         <div class="dos" id="hitos"></div>
+      </section>
+
+      <section class="con-datos recordatorios" id="recordatorios">
+        <div class="cabecera">
+          <h2 id="recordatorios-titulo" tabindex="-1">para no olvidarnos</h2>
+          <button id="agregar" class="boton" type="button">agregar recordatorio</button>
+        </div>
+        <p class="ayuda" id="recordatorios-ayuda">cuando algo esté hecho, pónganle el sello. para cambiarlo, toquen el texto.</p>
+        <div id="agenda"></div>
       </section>
 
       <section class="con-datos">
@@ -156,6 +166,26 @@
           <button class="boton fuerte">guardar lo previsto</button>
           <button class="boton suave" type="button" id="anotar-mes">anotar aporte</button>
           <button class="boton callado" type="button" data-cerrar>cerrar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="hoja-recordatorio" class="hoja" aria-labelledby="recordatorio-titulo">
+      <form id="recordatorio" autocomplete="off" novalidate>
+        <h3 id="recordatorio-titulo"></h3>
+        <label class="campo">qué hay que hacer<input id="rec-texto" maxlength="120" enterkeyhint="next" aria-describedby="rec-aviso" /></label>
+        <label class="campo">nota, si hace falta<textarea id="rec-nota" maxlength="400" rows="3"></textarea></label>
+        <div class="segmentos campo" id="rec-forma" role="group" aria-label="cuándo">
+          <button type="button" data-v="mes">en un mes</button><button type="button" data-v="dia">un día exacto</button>
+        </div>
+        <div class="fila" id="rec-desde"></div>
+        <label class="tilde"><input type="checkbox" id="rec-con-fin" />hay tiempo hasta más adelante</label>
+        <div class="fila hasta" id="rec-hasta"></div>
+        <p class="aviso" id="rec-aviso" role="status"></p>
+        <div class="acciones">
+          <button class="boton fuerte" id="rec-guardar">guardar</button>
+          <button class="boton suave" type="button" data-cerrar>cancelar</button>
+          <button class="boton callado" type="button" id="rec-borrar">borrar</button>
         </div>
       </form>
     </dialog>

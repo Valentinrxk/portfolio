@@ -141,3 +141,26 @@ Evidence:
 - The earlier flows and the show pass. The check of the extra no longer looks for the customs lines.
 - Not checked: Safari and its date picker, a physical phone, the live store.
 - RDD: not run. Engram mirror: still pending.
+
+## The map of the trip (2026-12-28)
+Asked by the owner: a realistic map, interactive, with the detail of each place. Route: a delegated writer. Uncommitted.
+- [x] J13 "por dónde vamos": a relief map with the route, and next to it each stop, train and day.
+
+How it works:
+- The document has an optional `recorrido`: the stops with their days and what they do in each, and the trains in between. `recorrido` replaces it whole, null takes it out, and `importar` accepts it. The real one lives only in the store and in `japon/privado/`, which git and Vercel ignore.
+- `scripts/recorrido.mjs <address> <file>` checks the file before it sends anything. Running it twice is safe.
+- `js/recorrido.js` has no page in it, all tested: projection, lines, the way between two stops, the walk day by day, dates in words, the limits of the camera and the place of each name.
+- The trip is one line with a branch for each day out. The monkeys are a position on it, so a ride can be cut anywhere and go on from there.
+- `js/mapa.js` draws. The image moves with a transform; the lines are SVG with a width that does not scale; names and marks are real buttons placed on top. In a flight, names are placed for where it ends.
+- One finger down scrolls the page, sideways it moves the map; two fingers move and zoom it. The wheel zooms only with ctrl or cmd.
+- What to know of a place (summary, train, days out) goes with its first day, the one it opens on.
+- A refresh with the same route touches nothing: place, day, camera and scroll stay.
+- Images in `public/viaje/`, with their credits in `CREDITOS.md`.
+
+Evidence:
+- `japon` tests: 85 pass (17 new, seen failing first). Portfolio tests: 26 pass. `npm run build` passes.
+- Chrome flows, 39 checks pass with real touch, mouse, wheel and keys: page scroll from the map, pinch, two-finger and sideways pan, double tap, tap on a train, a ride cut by another, a refresh at rest and in mid ride, a changed route, reduced motion, focus and Escape.
+- The whole trip walked at 360, 390, 768 and 1440 px, light and dark: no name cut or over another, no overflow, targets of 44 px or more, console clean. The same walk passes in WebKit at 360, 390 and 1440 px.
+- Frame times of a ride at 390 px, 4x CPU, headless: p95 33 ms.
+- Not checked: a physical iPhone (pinch, scroll and frame rate), a screen reader, the live store.
+- RDD: not run; nothing is committed. Engram mirror: still pending.

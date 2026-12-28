@@ -2,6 +2,7 @@ import { llamar, nuevoId } from './api.js';
 import { PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
 import { siguiente } from './festejo.js';
+import { crearMapa } from './mapa.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
@@ -72,6 +73,8 @@ function pone(el, html) {
 // the same monkeys of the scene, seen up close
 const cara = (q) =>
   `<svg class="cara" viewBox="${q === 'a' ? '-130 -352 236 212' : '-114 -342 236 212'}" aria-hidden="true"><use href="#mono-${q}-cabeza"/></svg>`;
+
+const recorrido = crearMapa({ pone, cara, quieto });
 
 const botones = (elegido) =>
   PERSONAS.map((q) => `<button type="button" id="${elegido === undefined ? 'soy' : 'es'}-${q}" class="${q}" data-v="${q}"${elegido === undefined ? '' : ` aria-pressed="${q === elegido}"`}>${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join('');
@@ -249,6 +252,7 @@ function pinta() {
   escena.pinta({ parte: r.ya / r.meta, pasajes: (2 * viaje.pasaje) / r.meta, conPasajes: r.conPasajes, conViaje: r.conViaje });
   pintaRapido();
   hitos(r);
+  recorrido(datos.recorrido);
   agenda();
   gente(r);
   masExtra();

@@ -1,0 +1,183 @@
+/* The map of the trip. Its names and buttons are small pieces of the page's own silver, by day and by night. */
+.ruta {
+  --papel: #dcdee1;
+  --papel-tinta: #232327;
+  --papel-tenue: #42434b;
+  --papel-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 1px rgba(35, 35, 39, 0.16), 0 3px 9px rgba(20, 24, 22, 0.28);
+}
+[data-theme='dark'] .ruta { --papel: #bcbec4; --papel-tinta: #18181b; --papel-tenue: #38393f; --papel-sombra: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 3px 10px rgba(0, 0, 0, 0.45); }
+
+.ruta-cuerpo { display: grid; gap: 1.5rem clamp(24px, 3.4vw, 48px); margin-top: clamp(1.8rem, 4vw, 3rem) !important; }
+/* what slides in from a side is cut, but not the shadows of the cards */
+.ruta-detalle { margin-inline: -14px; padding-inline: 14px; overflow-x: clip; }
+.ruta-nota { margin-top: 2rem !important; font-size: 0.95rem; color: var(--tenue); text-wrap: pretty; }
+
+/* ——— The map ——— */
+.mapa {
+  position: relative;
+  overflow: hidden;
+  overflow: clip;
+  aspect-ratio: 1.32;
+  border-radius: 18px;
+  background: #8ca296;
+  box-shadow: var(--sombra-chica);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.mapa::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(35, 35, 39, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35); pointer-events: none; }
+.mapa-relieve { position: absolute; left: 0; top: 0; width: 2400px; height: 1631px; max-width: none; transform-origin: 0 0; pointer-events: none; }
+[data-theme='dark'] .mapa { background: #46514c; }
+[data-theme='dark'] .mapa-relieve { filter: brightness(0.56) saturate(0.8); }
+[data-theme='dark'] .mapa::after { box-shadow: inset 0 0 0 1px rgba(231, 231, 236, 0.1); }
+.mapa-lineas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapa.en-mano, .mapa.en-mano * { cursor: grabbing; }
+
+.mapa-lineas path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: opacity 0.35s, stroke-width 0.35s; }
+.mapa-lineas .ruta-borde { stroke: #eef0f2; stroke-width: 8; }
+.mapa-lineas .ruta-borde.fino { stroke-width: 6; }
+.mapa-lineas .ruta-linea { stroke: var(--red); stroke-width: 4; }
+.mapa-lineas .ruta-rama { stroke: var(--red); stroke-width: 3; stroke-dasharray: 1 6.5; }
+.mapa-lineas .ruta-flecha { fill: var(--red); stroke: #eef0f2; stroke-width: 2; paint-order: stroke; }
+.mapa-lineas .ruta-linea.callada { opacity: 0.45; }
+.mapa-lineas .ruta-borde.callada { opacity: 0.35; }
+.mapa-lineas .ruta-flecha.callada, .mapa:not(.cerca) .ruta-flecha.de-cerca { opacity: 0; }
+.mapa-lineas .ruta-toque { stroke: transparent; stroke-width: 30; pointer-events: stroke; cursor: pointer; }
+[data-theme='dark'] .mapa-lineas :is(.ruta-borde, .ruta-flecha) { stroke: #c9cbd0; }
+
+.mapa-marca { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; }
+.mapa-marca::before { content: ''; position: absolute; inset: 14px; border-radius: 50%; border: 3px solid #eef0f2; background: #232327; box-shadow: 0 1px 4px rgba(20, 24, 22, 0.45); transition: transform 0.4s var(--ease), background 0.25s; }
+.mapa-marca.lejos, .mapa-marca.lejos > span { visibility: hidden; }
+.mapa-marca.de-paso::before { inset: 16px; }
+.mapa-marca[aria-current]::before { background: var(--red); transform: scale(1.2); }
+.mapa-marca[aria-current] { z-index: 1; }
+.mapa-marca > span {
+  position: absolute;
+  left: 22px;
+  top: 22px;
+  padding: 4px 9px 5px;
+  border-radius: 9px;
+  background: var(--papel);
+  box-shadow: var(--papel-sombra);
+  color: var(--papel-tinta);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-align: left;
+  white-space: nowrap;
+  transition: transform 0.45s var(--ease), opacity 0.25s;
+}
+.mapa-marca small { display: none; font-size: 0.875rem; font-weight: 400; letter-spacing: 0; color: var(--papel-tenue); }
+.cerca .mapa-marca small { display: block; }
+.mapa-marca.de-paso > span { font-weight: 500; }
+.mapa-marca.sin-nombre > span { opacity: 0; visibility: hidden; }
+.mapa-fuji.sin-nombre svg { opacity: 0; }
+.mapa-marca:focus-visible { outline: none; }
+.mapa-marca:focus-visible::before { outline: 3px solid #232327; outline-offset: 1px; box-shadow: 0 0 0 7px #eef0f2; }
+.mapa-dura, .mapa-fuji { pointer-events: none; }
+.mapa-dura::before, .mapa-fuji::before { display: none; }
+.mapa-fuji svg { position: absolute; left: 13px; top: 15px; width: 18px; height: 13px; fill: #f4f6f8; stroke: #232327; stroke-width: 1.6; stroke-linejoin: round; overflow: visible; transition: opacity 0.25s; }
+.mapa-fuji > span { padding: 2px 7px 3px; font-size: 0.875rem; font-weight: 400; }
+
+/* the two of them, on a pin that rides the line */
+.mapa-monos { position: absolute; left: 0; top: 0; width: 58px; height: 36px; pointer-events: none; transition: opacity 0.2s; }
+.mapa-monos.fuera { opacity: 0; }
+.mapa-monos > div { position: relative; display: flex; justify-content: center; align-items: center; height: 36px; border-radius: 18px; background: var(--papel); box-shadow: var(--papel-sombra); }
+.mapa-monos::before { content: ''; position: absolute; left: var(--cola, 29px); bottom: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 0 0 3px; background: var(--papel); box-shadow: 0 0 0 1px rgba(35, 35, 39, 0.16); transform: rotate(45deg); }
+.mapa-monos .cara { width: 31px; height: 28px; margin-inline: -2.5px; }
+.viajando .cara { animation: traqueteo 0.34s ease-in-out infinite alternate; }
+.viajando .cara + .cara { animation-delay: -0.17s; }
+@keyframes traqueteo { from { transform: translateY(1px) rotate(-4deg); } to { transform: translateY(-1.5px) rotate(4deg); } }
+
+.mapa-controles { position: absolute; z-index: 2; right: 10px; bottom: 10px; display: flex; border-radius: 14px; background: var(--papel); box-shadow: var(--papel-sombra); color: var(--papel-tinta); }
+.mapa-controles button { display: grid; place-items: center; min-width: 44px; height: 44px; border-radius: 14px; font-weight: 500; letter-spacing: -0.01em; transition: opacity 0.25s, transform 0.5s var(--ease); }
+.mapa-controles button:active { transform: scale(0.92); }
+.mapa-controles [aria-disabled='true'] { opacity: 0.35; }
+.mapa-controles svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.mapa-controles :focus-visible { outline-color: var(--papel-tinta); outline-offset: -3px; }
+#mapa-todo { display: none; padding: 0 6px 0 14px; }
+.con-todo #mapa-todo { display: block; }
+
+/* ——— Walking it ——— */
+.ruta-punta { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ruta-pasos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.ruta-pasos .boton { gap: 10px; padding: 0 14px; }
+.ruta-pasos .boton span:not(.oculto) { overflow: hidden; text-overflow: ellipsis; }
+#ruta-atras { justify-content: flex-start; }
+#ruta-adelante { justify-content: flex-end; }
+.en-total #ruta-atras { display: none; }
+.en-total #ruta-adelante { grid-column: 1 / -1; justify-content: center; }
+
+/* ——— The detail ——— */
+.ruta-detalle h3 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); text-wrap: balance; }
+.ruta-detalle :is(h3, h4):focus:not(:focus-visible) { outline: none; }
+.ruta-cuando { margin-top: 0.5rem; font-size: 1.05rem; color: var(--tenue); }
+.ruta-resumen { margin-top: 1rem; text-wrap: pretty; }
+.ruta-volver { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin: -10px 0 2px; color: var(--tenue); }
+.ruta-volver svg { transform: scaleX(-1); }
+.ruta-veces { margin-top: 1rem; }
+.ruta-veces button { min-height: 44px; }
+.ruta-filas { margin-top: 1rem; list-style: none; border-bottom: 1px solid var(--borde); }
+.ruta-filas li { border-top: 1px solid var(--borde); }
+.ruta-fila { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; padding: 9px 2px; text-align: left; line-height: 1.35; color: var(--tenue); }
+.ruta-fila b { display: block; font-weight: 500; letter-spacing: -0.01em; color: var(--graphite); }
+.ruta-fila svg { margin-right: 4px; transition: transform 0.4s var(--ease); }
+
+/* the index is the route again, straightened */
+.indice { margin-top: 1.3rem; list-style: none; }
+.indice li { position: relative; padding-left: 32px; }
+.indice li::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 4px; background: var(--red); }
+.indice li:first-child::before { top: 22px; border-radius: 2px 2px 0 0; }
+.indice .indice-parada.ultima::before { bottom: auto; height: 22px; }
+.indice .indice-salida.ultima::before { display: none; }
+.indice-parada::after, .indice-salida::after { content: ''; position: absolute; left: 2px; top: 14px; width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--depth-1); background: var(--graphite); }
+.indice-salida::after { left: 34px; top: 17px; width: 11px; height: 11px; border-width: 0; }
+.indice .indice-salida { padding-left: 58px; }
+.indice-parada b { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.25; }
+
+.ruta-dias { display: flex; gap: 6px; margin: 1rem -4px 0; padding: 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ruta-dias::-webkit-scrollbar { display: none; }
+.ruta-dias button { flex: 1 0 52px; max-width: 76px; min-height: 58px; padding: 6px 4px; border-radius: 13px; background: var(--depth-2); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--borde); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; transition: background 0.3s, color 0.3s, transform 0.5s var(--ease); }
+.ruta-dias button:active { transform: scale(0.95); }
+.ruta-dias small { display: block; font-size: 0.875rem; font-weight: 400; letter-spacing: 0; color: var(--tenue); transition: color 0.3s; }
+.ruta-dias [aria-pressed='true'] { background: var(--graphite); color: var(--depth-2); }
+.ruta-dias [aria-pressed='true'] small { color: inherit; }
+
+.ruta-fecha { margin-top: 1.5rem; color: var(--tenue); }
+.ruta-detalle h4 { font-size: clamp(1.45rem, 2.2vw, 1.8rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; }
+.ruta-aparte { margin-top: 0.7rem; color: var(--tenue); white-space: pre-line; text-wrap: pretty; }
+.ruta-cosas { display: grid; align-items: start; gap: 12px; margin-top: 1.2rem; }
+.ruta-cosa { overflow: hidden; border-radius: 18px; background: var(--depth-2); box-shadow: inset 0 1px 0 var(--edge), var(--sombra-chica); }
+.ruta-cosa > div { padding: 14px 18px 18px; }
+.ruta-cosa.sola > div { padding-top: 18px; }
+.ruta-cosa img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--hundido); }
+[data-theme='dark'] .ruta-cosa img { filter: brightness(0.88); }
+.ruta-cosa figcaption { padding: 9px 18px 0; font-size: 0.875rem; line-height: 1.4; color: var(--tenue); }
+.ruta-cosa h5 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; text-wrap: balance; }
+.ruta-cosa h5 + p { margin-top: 0.4rem; text-wrap: pretty; }
+.ruta-dato { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px solid var(--borde); color: var(--tenue); text-wrap: pretty; }
+.ruta-detalle a { color: inherit; text-decoration: underline; text-decoration-color: var(--borde-fuerte); text-underline-offset: 3px; }
+.ruta-sigue { justify-content: space-between; width: 100%; min-height: 64px; margin-top: 12px; padding: 10px 18px; text-align: left; white-space: normal; font-weight: 700; line-height: 1.25; }
+.ruta-sigue small { display: block; font-size: 0.95rem; font-weight: 400; letter-spacing: 0; color: var(--tenue); }
+
+@media (hover: hover) {
+  .ruta-fila:hover svg { transform: translateX(3px); }
+  .ruta-volver:hover, .ruta-fila:hover { color: var(--graphite); }
+  .ruta-detalle a:hover { text-decoration-color: currentColor; }
+  .mapa-marca:hover::before { transform: scale(1.2); }
+}
+/* edge to edge on the phone: every pixel of map counts */
+@media (max-width: 639px) {
+  .ruta-lado .mapa { margin-inline: calc(-1 * var(--lado)); border-radius: 0; aspect-ratio: 1.3; }
+  .mapa::after { box-shadow: inset 0 1px 0 rgba(35, 35, 39, 0.16), inset 0 -1px 0 rgba(35, 35, 39, 0.16); }
+}
+@media (min-width: 640px) and (max-width: 999px) {
+  .ruta-cosas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .ruta-cuerpo { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); align-items: start; }
+  .ruta-lado { position: sticky; top: 76px; }
+  .ruta-lado .mapa { max-height: calc(100vh - 160px); width: 100%; }
+}

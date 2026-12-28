@@ -129,6 +129,88 @@ export function parseRecordatorios(raw) {
   return Object.fromEntries(entries.map(([key, value]) => [id(key), recordatorio(value, null, `recordatorios.${key}`)]));
 }
 
+/* ——— The route: the stops of the trip, their days, and the trains in between ——— */
+
+/** What the image of the map covers, in degrees. The same as MAPA in public/js/recorrido.js. */
+export const MARCO = { oeste: 134.95, este: 140.75, sur: 34.15, norte: 37.35 };
+const PARADA_ID = /^[a-z0-9-]{1,40}$/;
+const ARCHIVO = /^[a-z0-9]{1,40}$/;
+
+/** Every field of `rules` has to be there but the `opcionales`, and nothing else. */
+function completo(rules, opcionales, raw, at) {
+  const out = campos(rules, raw, at);
+  for (const name of Object.keys(rules)) if (out[name] === undefined && !opcionales.includes(name)) fail(`${at}.${name} is missing`);
+  return out;
+}
+const lista = (de, min, max) => (value, at) => {
+  if (!Array.isArray(value) || value.length < min || value.length > max) fail(`${at} must be a list of ${min} to ${max}`);
+  return value.map((item, i) => de(item, `${at}[${i}]`));
+};
+const conTexto = (max) => (value, at) => texto(max)(value, at) || fail(`${at} is empty`);
+const conForma = (forma) => (value, at) => (typeof value === 'string' && forma.test(value) ? value : fail(`${at} has characters it cannot have`));
+const direccion = (value, at) => {
+  const url = typeof value === 'string' && value.length <= 500 && /^https:\/\/\S+$/.test(value) && URL.canParse(value);
+  return url ? value : fail(`${at} must be an https address`);
+};
+const coordenadas = (value, at) => {
+  const [lat, lon] = Array.isArray(value) && value.length === 2 && value.every(Number.isFinite) ? value : fail(`${at} must be [lat, lon]`);
+  return lat >= MARCO.sur && lat <= MARCO.norte && lon >= MARCO.oeste && lon <= MARCO.este ? [lat, lon] : fail(`${at} is out of the map`);
+};
+const cuantas = (value, at) => (Number.isInteger(value) && value >= 0 && value <= 99 ? value : fail(`${at} must be a whole number`));
+
+const ENLACE = { texto: conTexto(120), url: direccion };
+const FOTO = { archivo: conForma(ARCHIVO), alt: conTexto(200), autor: conTexto(120), url: direccion, cuando: conTexto(160), licencia: conTexto(40), licenciaUrl: direccion };
+const enlaces = lista((raw, at) => completo(ENLACE, [], raw, at), 0, 8);
+const foto = (raw, at) => completo(FOTO, ['licenciaUrl'], raw, at);
+
+/** A link is a piece of one of the texts next to it: if it is in none, it would never be seen. */
+function conSusEnlaces(out, textos, at) {
+  for (const { texto: pieza } of out.enlaces ?? []) if (!textos.some((t) => t?.includes(pieza))) fail(`${at}.enlaces: "${pieza}" is not in the text`);
+  return out;
+}
+const COSA = { nombre: conTexto(80), texto: conTexto(700), dato: conTexto(500), enlaces, foto };
+const cosa = (raw, at) => {
+  const out = completo(COSA, ['dato', 'enlaces', 'foto'], raw, at);
+  return conSusEnlaces(out, [out.texto, out.dato], at);
+};
+const DIA = { fecha: dia, titulo: conTexto(120), nota: conTexto(700), enlaces, cosas: lista(cosa, 0, 20) };
+const unDia = (raw, at) => {
+  const out = completo(DIA, ['nota', 'enlaces'], raw, at);
+  return conSusEnlaces(out, [out.nota], at);
+};
+const PARADA = {
+  id: conForma(PARADA_ID), nombre: conTexto(60), en: coordenadas, desde: dia, hasta: dia, noches: cuantas,
+  resumen: conTexto(400), salida: conForma(PARADA_ID), dias: lista(unDia, 1, 40),
+};
+const parada = (raw, at) => {
+  const out = completo(PARADA, ['salida'], raw, at);
+  if (out.hasta < out.desde) fail(`${at}.hasta is before desde`);
+  const fechas = out.dias.map((d) => d.fecha);
+  if (fechas.some((fecha) => fecha < out.desde || fecha > out.hasta)) fail(`${at}.dias has a day out of the stay`);
+  if (new Set(fechas).size !== fechas.length) fail(`${at}.dias has a day twice`);
+  return out;
+};
+const TRAMO = { de: conForma(PARADA_ID), a: conForma(PARADA_ID), fecha: dia, dura: conTexto(60), como: conTexto(300), via: lista(coordenadas, 2, 100) };
+const RECORRIDO = { paradas: lista(parada, 1, 30), tramos: lista((raw, at) => completo(TRAMO, [], raw, at), 0, 30) };
+
+export function parseRecorrido(raw) {
+  const out = completo(RECORRIDO, [], raw, 'recorrido');
+  const porId = new Map(out.paradas.map((p) => [p.id, p]));
+  if (porId.size !== out.paradas.length) fail('recorrido.paradas has an id twice');
+  for (const { id: suyo, salida } of out.paradas) {
+    if (salida !== undefined && (!porId.has(salida) || porId.get(salida).salida !== undefined)) fail(`recorrido: ${suyo} has to leave from a stay`);
+  }
+  const estadias = out.paradas.filter((p) => p.salida === undefined).sort((x, y) => (x.desde < y.desde ? -1 : x.desde > y.desde ? 1 : 0));
+  if (!estadias.length) fail('recorrido has no stay');
+  const pares = new Set();
+  for (const { de, a } of out.tramos) {
+    const i = estadias.findIndex((p) => p.id === de);
+    if (i < 0 || estadias[i + 1]?.id !== a || pares.has(de)) fail(`recorrido: the train from ${de} to ${a} has to join a stay with the next one, once`);
+    pares.add(de);
+  }
+  return out;
+}
+
 // the day it was ticked, where they live
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
 
@@ -145,6 +227,7 @@ export function parseDatos(raw) {
     plan: cada((q) => plan(raw.plan?.[q], `plan.${q}`)),
     aportes: Object.fromEntries(Object.entries(aportes).map(([key, value]) => [id(key), aporte(value, viaje)])),
     ...(raw.recordatorios !== undefined && { recordatorios: parseRecordatorios(raw.recordatorios) }),
+    ...(raw.recorrido !== undefined && { recorrido: parseRecorrido(raw.recorrido) }),
   };
 }
 
@@ -243,6 +326,15 @@ const OPS = {
     return (datos) => {
       datos.recordatorios = { ...nuevos, ...datos.recordatorios };
       if (Object.keys(datos.recordatorios).length > MAX_RECORDATORIOS) fail('too many reminders');
+    };
+  },
+
+  /** The whole route at once, from the loading script. */
+  recorrido(body) {
+    const nuevo = body.recorrido === null ? null : parseRecorrido(body.recorrido);
+    return (datos) => {
+      if (nuevo) datos.recorrido = nuevo;
+      else delete datos.recorrido;
     };
   },
 

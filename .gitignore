@@ -35,4 +35,5 @@ yarn-error.log*
 Thumbs.db
 nul
 
-
+# Private data of japon, loaded with its scripts
+/japon/privado/

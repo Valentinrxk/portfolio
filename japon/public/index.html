@@ -15,6 +15,7 @@
     <script src="/js/tema.js"></script>
     <link rel="stylesheet" href="/css/estilo.css" />
     <link rel="stylesheet" href="/css/escena.css" />
+    <link rel="stylesheet" href="/css/mapa.css" />
     <script type="module" src="/js/app.js"></script>
   </head>
   <body data-estado="cargando">
@@ -70,6 +71,37 @@
       <section class="con-datos">
         <h2>lo que se viene</h2>
         <div class="dos" id="hitos"></div>
+      </section>
+
+      <section class="con-datos ruta" id="ruta" aria-labelledby="ruta-titulo" hidden>
+        <h2 id="ruta-titulo">por dónde vamos</h2>
+        <p class="ayuda">toquen un lugar o un tren y los monos los llevan.</p>
+        <div class="ruta-cuerpo" id="ruta-cuerpo">
+          <div class="ruta-lado" id="ruta-lado">
+            <div class="mapa" id="mapa" role="group" aria-label="mapa del viaje">
+              <img id="mapa-relieve" class="mapa-relieve" src="/viaje/relieve-1200.webp" srcset="/viaje/relieve-1200.webp 1200w, /viaje/relieve-2400.webp 2400w" sizes="(min-width: 1000px) 60vw, 113vw" width="2400" height="1631" loading="lazy" decoding="async" draggable="false" alt="" />
+              <svg class="mapa-lineas" aria-hidden="true"><g id="mapa-camara"></g></svg>
+              <div id="mapa-marcas"></div>
+              <div id="mapa-monos" class="mapa-monos" aria-hidden="true"></div>
+              <div id="mapa-controles" class="mapa-controles">
+                <button type="button" id="mapa-todo">ver todo</button>
+                <button type="button" id="mapa-menos" aria-label="alejar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8H13" /></svg></button>
+                <button type="button" id="mapa-mas" aria-label="acercar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8H13M8 3V13" /></svg></button>
+              </div>
+            </div>
+            <div class="ruta-pasos">
+              <button type="button" class="boton" id="ruta-atras"><svg class="ruta-punta" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1.500L3.500 6L8 10.500" /></svg><span class="oculto">anterior: </span><span></span></button>
+              <button type="button" class="boton" id="ruta-adelante"><span></span><svg class="ruta-punta" viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1.500L8.500 6L4 10.500" /></svg></button>
+            </div>
+          </div>
+          <div class="ruta-detalle" id="ruta-detalle">
+            <div id="ruta-cabeza"></div>
+            <div class="ruta-dias" id="ruta-dias" role="group" hidden></div>
+            <div id="ruta-dia"></div>
+          </div>
+        </div>
+        <p class="ruta-nota">trazado del tren y tiempos aproximados. es una propuesta, no hay nada reservado. fotos recortadas. relieve: terrain tiles, aws open data.</p>
+        <p class="oculto" id="ruta-voz" role="status"></p>
       </section>
 
       <section class="con-datos recordatorios" id="recordatorios">

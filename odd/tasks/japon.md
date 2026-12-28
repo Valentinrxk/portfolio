@@ -117,3 +117,6 @@ Evidence:
 - Contrast from the pixels behind each line of the hero, every 0.7 s: 4.9 or more during the show.
 - Not checked: Safari, a physical phone, the live store.
 - RDD: not run. Engram mirror: still pending.
+
+## Home screen icon (2026-12-27)
+Asked by the owner: an icon when the page is added to the iPhone home screen. `scripts/icono.mjs` draws it from the same monkeys as the page and writes `public/iconos/`; `app.webmanifest` gives the short name and opens it as an app. Not checked on a physical iPhone. An app on the home screen keeps its own session, so it may ask for the key once.

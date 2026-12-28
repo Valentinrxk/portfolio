@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "japón",
+  "short_name": "japón",
+  "lang": "es-AR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#b5b8bc",
+  "theme_color": "#b5b8bc",
+  "icons": [
+    {
+      "src": "/iconos/japon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/iconos/japon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

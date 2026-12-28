@@ -15,7 +15,7 @@ const key = process.env.JAPON_KEY ?? 'clave-de-prueba';
 const root = fileURLToPath(new URL('../public', import.meta.url));
 const config = JSON.parse(await readFile(new URL('../vercel.json', import.meta.url), 'utf8'));
 const headers = Object.fromEntries(config.headers[0].headers.map((h) => [h.key, h.value]));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 const storage = createMemoryStorage();
 if (values.datos) await storage.write(DATOS, parseDatos(JSON.parse(await readFile(values.datos, 'utf8'))), null);

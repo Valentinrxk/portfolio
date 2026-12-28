@@ -110,7 +110,8 @@ h2 { font-size: clamp(2.7rem, 7.4vw, 6rem); line-height: 0.92; text-wrap: balanc
 h3 { font-size: 1.6rem; }
 .ayuda { max-width: 38rem; margin-top: 1.5rem; font-size: clamp(1rem, 1.4vw, 1.15rem); line-height: 1.5; color: var(--tenue); }
 main > section > .ayuda { max-width: 1240px; }
-main > section > .ayuda { padding-right: max(0px, calc(100% - 38rem)); }
+/* measured on the column, not on the screen: on a wide one the padding would eat the text */
+main > section > .ayuda { padding-right: max(0px, calc(min(100%, 1240px) - 38rem)); }
 .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 1vw, 14px); }
 section > .dos, section > .placa, #meses { margin-top: clamp(1.8rem, 4vw, 3rem); }
 .placa { padding: clamp(1.25rem, 2.6vw, 2.25rem); border-radius: 18px; background: var(--depth-2); box-shadow: inset 0 1px 0 var(--edge), var(--sombra-chica); }

@@ -1,5 +1,5 @@
 import { llamar, nuevoId } from './api.js';
-import { FRANQUICIA, PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
+import { PERSONAS, crearCuentas, leerNumero, mesDe, sumarInicial, sumarMes } from './cuentas.js';
 import { crearEscena } from './escena.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
@@ -346,8 +346,7 @@ function mueveCifras() {
     for (const { el, desde, hasta } of lista) {
       const n = desde + (hasta - desde) * parte;
       enPantalla.set(el.dataset.k, n);
-      if (el.dataset.f === 'parte') el.style.setProperty('--p', n);
-      else el.textContent = FORMAS[el.dataset.f](n);
+      el.textContent = FORMAS[el.dataset.f](n);
     }
   };
   if (quieto.matches || document.hidden) return escribe(1);
@@ -382,26 +381,21 @@ function suma(q, r) {
   const { pasaje, resto } = datos.viaje;
   const fila = (texto, cifra, nota = '', clase = '') =>
     `<li class="${clase}"><span>${texto}${nota && `<small>${nota}</small>`}</span><strong>${cifra}</strong></li>`;
+  const [a, b] = PERSONAS.map((p) => r.partes[p]);
+  const cada = !junta ? '' : a === b ? `, ${usd(a)} cada uno` : `: ${seguro(nombre('a'))} ${usd(a)} y ${seguro(nombre('b'))} ${usd(b)}`;
   const filas = [
     fila(junta ? 'llegan al viaje con' : 'llega al viaje con', n('fin'), `${r.ya ? `${n('ya')} que ya ${junta ? 'tienen' : 'tiene'} y ` : ''}${n('pone')} que ${junta ? 'van' : 'va'} a poner hasta el viaje`),
     fila(junta ? 'el viaje de los dos cuesta' : 'el viaje cuesta', `− ${n('costo')}`, `${junta ? 'por persona, ' : ''}${usd(pasaje)} el pasaje y ${usd(resto)} alojamiento, trenes, comida y demás`),
     r.falta
       ? fila(junta ? 'les faltan' : 'le faltan', n('falta'), '', 'queda falta')
-      : fila(junta ? 'les quedan' : 'le quedan', n('queda'), '', 'queda'),
+      : fila(junta ? 'les quedan' : 'le quedan', n('queda'), `para gastar en japón${cada}`, 'queda'),
   ];
   const notas = [];
   if (r.falta) {
     notas.push(r.alcanza ? `con un extra de ${usd(r.alcanza)} por mes${junta ? ' cada uno' : ''} ${junta ? 'cubren' : 'cubre'} el viaje.` : 'ya no quedan meses para sumar.');
     if (r.apartado) notas.push(`además ${junta ? 'apartaron' : 'apartó'} ${usd(r.apartado)} para compras, que tampoco están cubiertos.`);
   } else {
-    const [a, b] = PERSONAS.map((p) => r.partes[p]);
-    const cada = !junta ? '' : a === b ? `${usd(a)} cada uno` : `${seguro(nombre('a'))} ${usd(a)} y ${seguro(nombre('b'))} ${usd(b)}`;
-    filas.push(
-      `<li class="reparto" aria-hidden="true"><i data-k="suma.${q}.parte" data-n="${r.queda ? (r.compras / r.queda) * 100 : 0}" data-f="parte"></i></li>`,
-      fila('para comprar en japón', n('compras'), cada, 'compras'),
-      fila('para pagar la aduana', n('aduana'), '', 'aduana'),
-    );
-    if (r.faltaApartado) notas.push(`para los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas todavía faltan ${usd(r.faltaApartado)}, con la aduana incluida.`);
+    if (r.faltaApartado) notas.push(`para los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas todavía faltan ${usd(r.faltaApartado)}.`);
     else if (r.apartado) notas.push(`ahí ya están los ${usd(r.apartado)} de compras que ${junta ? 'apartaron' : 'apartó'} en las metas.`);
   }
   return `<ul>${filas.join('')}</ul>${notas.map((x) => `<p>${x}</p>`).join('')}`;
@@ -440,7 +434,6 @@ ${extra[q] ? `<p class="efecto">son ${vivo(`mas.${q}`, extra[q] * libres)} más 
     const pasajes = pasajeAntes('juntan los dos pasajes', cuandoHay(base), cuandoHay(con));
     pone($('suma-com'), `<h3>entre los dos</h3>${suma('com', cuentas.reparto(PERSONAS, extra))}${pasajes && `<p>${pasajes}</p>`}`);
   } else pone($('suma-com'), '');
-  $('regla').textContent = `la aduana argentina deja traer hasta ${usd(FRANQUICIA)} en compras por persona sin pagar. de lo que pase de ahí, cobra la mitad.`;
   mueveCifras();
   $('usar').disabled = !PERSONAS.some((q) => extra[q] && cuentas.libres(q).length);
   $('cero').disabled = !extra.a && !extra.b;
@@ -839,14 +832,13 @@ for (const dialog of document.querySelectorAll('.hoja')) {
 
 /* ——— Goals and data ——— */
 
-const COMPRAS = 'si pasa de usd 500, se suma la aduana';
 const CAMPOS = [
   ['a', 'nombre', 'nombre del mono de la vincha'],
   ['b', 'nombre', 'nombre de la mona de la flor'],
   ['viaje', 'pasaje', 'pasaje, usd', 'ida y vuelta, por persona'],
   ['viaje', 'resto', 'resto del viaje, usd', 'alojamiento, trenes, comida, seguro y colchón'],
-  ['a', 'compras', 'compras', COMPRAS],
-  ['b', 'compras', 'compras', COMPRAS],
+  ['a', 'compras', 'compras'],
+  ['b', 'compras', 'compras'],
   ['a', 'inicial', 'saldo inicial'],
   ['b', 'inicial', 'saldo inicial'],
   ['viaje', 'dolar', 'dólar mep, en pesos', 'actualícenlo cuando se mueva'],

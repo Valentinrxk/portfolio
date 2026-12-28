@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { crearCuentas, enCompras, leerNumero, mesesEntre, sumarInicial, sumarMes } from '../public/js/cuentas.js';
+import { crearCuentas, leerNumero, mesesEntre, sumarInicial, sumarMes } from '../public/js/cuentas.js';
 import { cuando } from '../public/js/formato.js';
 
-// The old page's formulas, as they were: S trip, G people, PL plan, AP contributions.
+// The old page's formulas, as they were except for customs, which the owner took out: S trip, G people, PL plan, AP contributions.
 function viejas({ S, G, PL, AP }, hoy) {
   const mesesL = () => { const r = []; for (let m = S.inicio; m <= S.viaje && r.length < 60; m = sumarMes(m, 1)) r.push(m); return r; };
   const usd = (e) => (e ? (e.c === 'ARS' ? e.v / (S.dolar || 1) : e.v) : 0);
   const prev = (q, m) => usd(PL[q]?.m?.[m]);
   const real = (q, m) => AP.filter((x) => x.quien === q && x.mes === m).reduce((s, x) => s + x.usd, 0);
-  const meta = (q) => { const c = G[q]?.compras || 0; return S.pasaje + S.resto + c + Math.max(0, (c - 500) * 0.5); };
+  const meta = (q) => S.pasaje + S.resto + (G[q]?.compras || 0);
   const abierto = (m) => m >= hoy;
   return (q, x = 0) => {
     let t = G[q]?.inicial || 0, dif = 0, pas = t >= S.pasaje ? S.inicio : null;
@@ -42,14 +42,11 @@ test('every figure matches the old page, on made-up plans', () => {
   }
 });
 
-test('customs take half of what goes over 500, both ways', () => {
-  assert.equal(enCompras(-3), 0);
-  assert.equal(enCompras(500), 500);
-  assert.equal(enCompras(800), 700);
+test('shopping set aside goes into the goal as it is', () => {
   const viaje = { inicio: '2030-01', viaje: '2030-03', pasaje: 10, resto: 5, dolar: 1 };
   const meta = (compras) => crearCuentas({ viaje, personas: { a: { inicial: 0, compras }, b: {} }, plan: { a: {}, b: {} }, aportes: {} }, '2030-01').persona('a').meta;
   assert.equal(meta(500), 515);
-  assert.equal(meta(700), 815);
+  assert.equal(meta(700), 715);
 });
 
 test('numbers are read as people write them here', () => {
@@ -130,11 +127,11 @@ test('the year shows up only when it changes', () => {
 
 test('the sum: what they get to the trip with, less the trip, is what is left', () => {
   const justo = armar({ a: { inicial: 200 }, planA: usd(200, 200, 200, 200, 200, 200) }).reparto('a');
-  assert.deepEqual(justo, { fin: 1400, ya: 200, pone: 1200, costo: 1000, queda: 400, compras: 400, aduana: 0, partes: { a: 400 }, apartado: 0, faltaApartado: 0, falta: 0, alcanza: null });
+  assert.deepEqual(justo, { fin: 1400, ya: 200, pone: 1200, costo: 1000, queda: 400, partes: { a: 400 }, apartado: 0, faltaApartado: 0, falta: 0, alcanza: null });
   const pasado = armar({ a: { inicial: 600 }, planA: usd(200, 200, 200, 200, 200, 200) }).reparto('a');
-  assert.deepEqual([pasado.queda, pasado.compras, pasado.aduana], [800, 700, 100], 'half of what goes over 500');
+  assert.deepEqual([pasado.queda, pasado.partes], [800, { a: 800 }], 'all of it, with nothing taken off');
   const extra = armar({ a: { inicial: 600 }, planA: usd(200, 200, 200, 200, 200, 200) }).reparto('a', 50);
-  assert.deepEqual([extra.fin, extra.pone, extra.queda, extra.compras, extra.aduana], [2100, 1500, 1100, 900, 200]);
+  assert.deepEqual([extra.fin, extra.pone, extra.queda], [2100, 1500, 1100]);
 });
 
 test('the figures on screen always add up, whatever the cents', () => {
@@ -143,15 +140,13 @@ test('the figures on screen always add up, whatever the cents', () => {
     for (const r of [cuentas.reparto('a'), cuentas.reparto('b', 10), cuentas.reparto(['a', 'b'], { a: 20, b: 0 })]) {
       assert.equal(r.fin - r.costo, r.queda);
       assert.equal(r.ya + r.pone, r.fin);
-      if (r.queda >= 0) assert.equal(r.compras + r.aduana, r.queda);
-      if (r.compras < 500) assert.equal(r.aduana, 0);
     }
   }
 });
 
 test('with money missing it says how much, and the extra that closes it', () => {
   const r = armar({ planA: usd(100, 100, 100, 100, 100, 100) }).reparto('a');
-  assert.deepEqual([r.queda, r.falta, r.compras, r.aduana, r.alcanza], [-400, 400, 0, 0, 70], '400 in 6 months, in steps of 10');
+  assert.deepEqual([r.queda, r.falta, r.partes, r.alcanza], [-400, 400, { a: 0 }, 70], '400 in 6 months, in steps of 10');
   assert.equal(armar({ planA: usd(100, 100, 100, 100, 100, 100) }).reparto('a', 70).falta, 0);
   assert.equal(armar({ planA: usd(100, 100, 100, 100, 100, 100) }).reparto('a', 30).alcanza, 70, 'counted from today, as the slider shows it');
   assert.equal(armar({ hoy: '2031-01' }).reparto('a').alcanza, null, 'no months left to put more in');
@@ -159,17 +154,17 @@ test('with money missing it says how much, and the extra that closes it', () => 
 
 test('shopping already set aside is part of what is left, not on top', () => {
   const con = (inicial) => armar({ a: { inicial, compras: 700 } }).reparto('a');
-  assert.deepEqual([con(1800).queda, con(1800).compras, con(1800).aduana, con(1800).apartado, con(1800).faltaApartado], [800, 700, 100, 700, 0]);
-  assert.deepEqual([con(1500).compras, con(1500).faltaApartado, con(1500).falta], [500, 300, 0], 'the trip is paid, the shopping is not');
+  assert.deepEqual([con(1800).queda, con(1800).apartado, con(1800).faltaApartado], [800, 700, 0]);
+  assert.deepEqual([con(1500).queda, con(1500).faltaApartado, con(1500).falta], [500, 200, 0], 'the trip is paid, the shopping is not');
   assert.equal(con(900).falta, 100);
-  assert.equal(con(900).faltaApartado, 800);
+  assert.equal(con(900).faltaApartado, 700);
 });
 
-test('a common fund is one sum for the two, with the shopping of each', () => {
+test('a common fund is one sum for the two, with the part of each', () => {
   const r = armar({ viaje: { modo: 'com' }, a: { inicial: 2900 }, b: { inicial: 300 } }).reparto(['a', 'b']);
-  assert.deepEqual([r.fin, r.costo, r.queda, r.compras, r.aduana, r.partes], [3200, 2000, 1200, 1133, 67, { a: 567, b: 567 }]);
+  assert.deepEqual([r.fin, r.costo, r.queda, r.partes], [3200, 2000, 1200, { a: 600, b: 600 }]);
   const apartado = armar({ viaje: { modo: 'com' }, a: { inicial: 3250, compras: 1000 } }).reparto(['a', 'b']);
-  assert.deepEqual([apartado.compras, apartado.aduana, apartado.partes, apartado.faltaApartado], [1000, 250, { a: 1000, b: 0 }, 0], 'what each set aside comes first');
+  assert.deepEqual([apartado.queda, apartado.partes, apartado.faltaApartado], [1250, { a: 1125, b: 125 }, 0], 'what each set aside comes first');
   const falta = armar({ viaje: { modo: 'com' }, planA: usd(100, 100, 100, 100, 100, 100) }).reparto(['a', 'b']);
   assert.deepEqual([falta.falta, falta.alcanza], [1400, 120], 'each of the two');
 });

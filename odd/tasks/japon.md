@@ -76,7 +76,7 @@ Evidence:
 
 ## The extra explained, and moving a contribution (2026-12-27)
 Asked by the owner: the section did not say what each one puts in today, nor what the shopping figure meant. Route: the same delegated writer. J7 and J8 are live as 17065d6; this is uncommitted.
-- [x] J9 "¿y si ponemos más?": per person, today's plan by stretches of equal months next to the same with the extra, then the sum: what they get to the trip with, minus the trip, equals what is left, split in shopping and customs. Missing money shows the extra per month that closes it. The common fund has one sum for the two. After 3 stretches the rest is summarised as a range.
+- [x] J9 "¿y si ponemos más?": per person, today's plan by stretches of equal months next to the same with the extra, then the sum: what they get to the trip with, minus the trip, equals what is left, split in shopping and customs (customs were taken out later, see below). Missing money shows the extra per month that closes it. The common fund has one sum for the two. After 3 stretches the rest is summarised as a range.
 - [x] J10 A contribution can move to the starting balance, from the edit sheet ("ya lo tenía") or from a hint when it is over twice that month's plan.
 
 Contract added to `POST /api/ahorro`:
@@ -92,3 +92,6 @@ Evidence:
 - Section at 360, 390, 768 and 1440 px, light and dark, bars at 0, middle and top: no overflow, console clean. A first version overflowed by 8 and 14 px on phones; fixed.
 - Not checked: Safari, a physical phone, the live store, the range summary in the browser (tests only).
 - RDD: not run. Engram mirror: still pending.
+
+## Customs taken out (2026-12-27)
+Asked by the owner: nothing about customs on the page. What is left after the trip shows whole, shopping set aside counts in the goal as it is, and the explanation and the split are gone. J9 and J10 are live as 3d1b979.

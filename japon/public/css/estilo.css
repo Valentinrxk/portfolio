@@ -293,20 +293,13 @@ input[type='range']:disabled { opacity: 0.45; cursor: default; }
 .suma li > span { flex: 1; }
 .suma li > strong { flex: none; font-size: 1.2rem; letter-spacing: -0.02em; white-space: nowrap; }
 .suma small { display: block; margin-top: 1px; font-size: 0.9rem; line-height: 1.35; color: var(--tenue); text-wrap: balance; }
-.suma .compras small { padding-left: 18px; }
 .suma .queda { margin-top: 4px; padding-top: 14px; border-top: 2px solid var(--borde-fuerte); font-weight: 700; }
 .suma .queda > strong { font-size: clamp(1.9rem, 3.4vw, 2.7rem); letter-spacing: -0.04em; line-height: 1; }
+.suma .queda small { font-weight: 400; }
 .suma .falta > strong { color: var(--rojo-texto); }
-.suma .reparto { padding: 6px 0 4px; }
-.reparto i { position: relative; flex: 1; height: 14px; border-radius: 7px; background: var(--hundido); box-shadow: var(--hundido-sombra); overflow: hidden; }
-.reparto i::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--p, 0) * 1%); background: var(--c, var(--graphite)); }
-.suma .compras, .suma .aduana { padding-block: 7px; }
-.suma :is(.compras, .aduana) > span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--c, var(--graphite)); }
-.suma .aduana > span::before { background: var(--hundido); box-shadow: 0 0 0 1px var(--borde-fuerte); }
 .suma > p { margin-top: 0.6rem; font-weight: 500; text-wrap: pretty; }
 .suma.junta { max-width: 40rem; margin-top: 1.8rem; padding-top: 1.8rem; border-top: 1px solid var(--borde); }
 .suma.junta h3 { margin-bottom: 0.8rem; font-size: clamp(1.7rem, 3.2vw, 2.6rem); }
-.regla { max-width: 38rem; margin-top: 1.4rem; color: var(--tenue); text-wrap: pretty; }
 .anotado .pista { flex-basis: 100%; color: var(--tenue); font-size: 0.95rem; }
 .pista .enlace { color: var(--graphite); text-align: left; }
 input[type='range'] { display: block; width: 100%; height: 44px; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; touch-action: pan-y; }

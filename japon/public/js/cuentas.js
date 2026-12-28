@@ -2,9 +2,6 @@
 // datos: { viaje, personas: { a, b }, plan: { a, b }, aportes }. Months are 'YYYY-MM', so they compare as text.
 
 const MAX_MESES = 60;
-// Argentine customs: 500 dollars per person free, half of the rest on top
-export const FRANQUICIA = 500;
-const RECARGO = 0.5;
 const PASO_EXTRA = 10;
 const MAX_GRUPOS = 3;
 
@@ -24,12 +21,6 @@ export function mesesEntre(desde, hasta) {
 }
 
 export const mesDe = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-
-/** What is left to buy things with, once customs took its part. */
-export const enCompras = (sobra) => (sobra <= FRANQUICIA ? Math.max(0, sobra) : FRANQUICIA + (sobra - FRANQUICIA) / (1 + RECARGO));
-
-/** What it takes to buy `compras` worth of things, customs included. */
-const conAduana = (compras) => compras + Math.max(0, (compras - FRANQUICIA) * RECARGO);
 
 /** A starting balance with more savings in it (or less, to undo), in dollars and cents. */
 export const sumarInicial = (inicial, { monto, moneda, dolar }) =>
@@ -60,8 +51,7 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
   const sugerido = (quien) => libres(quien)[0] ?? meses.find(abierto) ?? meses.at(-1);
 
   function meta(quien) {
-    const compras = personas[quien]?.compras || 0;
-    return viaje.pasaje + viaje.resto + conAduana(compras);
+    return viaje.pasaje + viaje.resto + (personas[quien]?.compras || 0);
   }
 
   /** Where someone stands, and where they get to with `extra` dollars more each free month. */
@@ -111,7 +101,7 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
 
   /**
    * The sum of the trip, for one person or for a common fund (`quienes` as a list, `extra` by person).
-   * In whole dollars that always add up: ya + pone = fin, fin - costo = queda, compras + aduana = queda.
+   * In whole dollars that always add up: ya + pone = fin, fin - costo = queda.
    */
   function reparto(quienes, extra = 0) {
     const lista = [quienes].flat();
@@ -122,16 +112,14 @@ export function crearCuentas({ viaje, personas, plan, aportes }, hoy) {
     const queda = fin - costo;
     const hay = Math.max(0, queda);
     // what each one set aside comes first; the rest, in equal parts
-    const aparte = lista.map((q) => conAduana(personas[q]?.compras || 0));
+    const aparte = lista.map((q) => personas[q]?.compras || 0);
     const apartes = aparte.reduce((sum, n) => sum + n, 0);
     const plata = aparte.map((n) => (hay >= apartes ? n + (hay - apartes) / lista.length : (hay * n) / apartes));
-    const aduana = Math.round(plata.reduce((sum, n) => sum + n - enCompras(n), 0));
     const meses = lista.reduce((sum, q) => sum + libres(q).length, 0);
     return {
       fin, ya, pone: fin - ya, costo, queda,
-      compras: hay - aduana, aduana,
-      partes: Object.fromEntries(lista.map((q, i) => [q, lista.length === 1 ? hay - aduana : Math.round(enCompras(plata[i]))])),
-      apartado: lista.reduce((sum, q) => sum + (personas[q]?.compras || 0), 0),
+      partes: Object.fromEntries(lista.map((q, i) => [q, Math.round(plata[i])])),
+      apartado: apartes,
       faltaApartado: Math.max(0, Math.round(apartes - hay)),
       falta: Math.max(0, -queda),
       // the extra per month that closes it, counted from today's plan like the slider does

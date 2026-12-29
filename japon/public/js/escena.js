@@ -1,13 +1,13 @@
 // The onsen: a pit cut open in the snow. The water level is the savings.
 import { ANILLOS, ORIGEN, ancho as anchoDe, borde, crearColor } from './color.js';
-import { brazoEn, cabezaDe, crearFigura, cuerpo, encimaDelCuerpo, loQueFlota, manoAbraza, pelucaDetras, vestido } from './monos.js';
+import { brazoEn, cabezaDe, crearFigura, cuerpo, encimaDelCuerpo, loQueFlota, MANO_ABRAZA, manoAbraza, pelucaDetras, vestido } from './monos.js';
 import { azar } from './pelaje.js';
 
 const FONDO = 548;            // water at zero
 const LLENO = 388;            // water at the goal, up to the shoulders
-const HOMBROS = 168;          // from where they sit up to the shoulders
+const HOMBROS = 138;          // from where they sit up to the shoulders
 const PERIODO = 120;
-const CUELLO = -175;
+const CUELLO = -120;
 /*
  * How they sit, by how many they are. `k`: their size; the smaller they are the higher they sit, so the water at the
  * goal gets to the shoulders of everybody. `abre`: how much wider the pool is to each side, and `lejos` how much further
@@ -17,19 +17,19 @@ const CUELLO = -175;
  */
 const PLANOS = {
   2: { k: 1, abre: 0, lejos: 0, poste: 0, puestos: {
-    a: { x: 447, dx: 77, cuerpo: 2, cabeza: 6, corre: -8, baja: 0, flota: 346, aire: -1 },
-    b: { x: 753, dx: -78, cuerpo: -2, cabeza: -7, corre: 17, baja: 7, flota: 856, aire: 1 },
+    a: { x: 439, dx: 58, cuerpo: 3, cabeza: 7, corre: -6, baja: 0, flota: 346, aire: -1 },
+    b: { x: 770, dx: -65, cuerpo: -3, cabeza: 1, corre: 6, baja: 4, flota: 838, aire: 1 },
   } },
-  3: { k: 0.84, abre: 44, lejos: 0.05, poste: -95, puestos: {
-    a: { x: 368, dx: 104, cuerpo: 2, cabeza: 6, corre: -12, baja: 0, flota: 294, aire: -1 },
-    b: { x: 646, dx: -42, cuerpo: -1, cabeza: -5, corre: 2, baja: 3, flota: 582, aire: -1 },
-    der: { x: 815, dx: -83, cuerpo: -2, cabeza: -7, corre: 18, baja: 7, flota: 886, aire: 1 },
+  3: { k: 0.84, abre: 44, lejos: 0.05, poste: -91, puestos: {
+    a: { x: 368, dx: 70, cuerpo: 3, cabeza: 6, corre: -6, baja: 0, flota: 294, aire: -1 },
+    b: { x: 646, dx: -34, cuerpo: -1, cabeza: 1, corre: 2, baja: 3, flota: 582, aire: -1 },
+    der: { x: 815, dx: -42, cuerpo: -3, cabeza: -3, corre: 6, baja: 4, flota: 874, aire: 1 },
   } },
   4: { k: 0.74, abre: 78, lejos: 0.13, poste: 0, puestos: {
-    izq: { x: 323, dx: 100, cuerpo: 2, cabeza: 6, corre: -20, baja: 7, flota: 258, aire: -1 },
-    a: { x: 473, dx: 69, cuerpo: 1, cabeza: 4, corre: -7, baja: 0, flota: 540, aire: 1 },
-    b: { x: 727, dx: -68, cuerpo: -1, cabeza: -5, corre: 6, baja: 3, flota: 660, aire: -1 },
-    der: { x: 877, dx: -99, cuerpo: -2, cabeza: -7, corre: 20, baja: 7, flota: 942, aire: 1 },
+    izq: { x: 311, dx: 66, cuerpo: 3, cabeza: 2, corre: -6, baja: 4, flota: 258, aire: -1 },
+    a: { x: 463, dx: 62, cuerpo: 2, cabeza: 3, corre: -3, baja: 0, flota: 540, aire: 1 },
+    b: { x: 739, dx: -62, cuerpo: -1, cabeza: 1, corre: 3, baja: 3, flota: 678, aire: -1 },
+    der: { x: 889, dx: -64, cuerpo: -3, cabeza: -3, corre: 6, baja: 4, flota: 928, aire: 1 },
   } },
 };
 const LADOS = ['der', 'izq'];         // the places of whoever joins, in order
@@ -113,7 +113,7 @@ const lejos = () => `
 <path class="fuji-nieve" d="M760 118Q774 104 790 108L806 102L824 108L842 101L862 107Q878 104 892 118Q918 147 944 173L920 168L904 190L882 164L858 200L836 170L812 206L792 168L766 192L750 166L716 176Q738 145 760 118Z"/>
 <path class="lomas" d="M-200 336C-60 268 60 256 190 290S420 326 560 314S860 292 1010 300S1230 270 1400 336V400H-200Z"/>`;
 
-/** The step they sit on when they are more than two: flat stones under the water. */
+/** The step they sit on: flat stones under the water. */
 function escalon(asiento, w) {
   const n = 6;
   const paso = (560 + 2 * w) / n;
@@ -143,15 +143,14 @@ ${corrido('<path class="poste" d="M592 300Q600 295 608 300V566H592Z"/><path clas
 ${tierra}
 <g class="tierra-color">${ANILLOS.map((_, i) => `<clipPath id="ola-${i}"><path/></clipPath><path class="anillo-${i}" clip-path="url(#ola-${i})" d="${abierto(SUELO_D, w)}"/>`).join('')}<clipPath id="ola-color"><path/></clipPath><g class="tinte c" clip-path="url(#ola-color)">${tierra}</g></g>
 <linearGradient id="funde" x2="0" y2="1"><stop class="funde-0" offset="0"/><stop class="funde-1" offset="0.74"/></linearGradient><path class="funde" fill="url(#funde)" d="M-900 556H2100V640H-900Z"/>
-${piedra(361, x(240), 356, 52, 34, true)}${k === 1 ? '' : escalon(asiento, w)}
-${tinte(...ORIGEN, `${tabla('tabla-pasajes', 'pasajes')}${tabla('tabla-viaje', 'japón')}
-<g class="monos">
+${piedra(361, x(240), 356, 52, 34, true)}${escalon(asiento, w)}
+${tinte(...ORIGEN, `<g class="monos">
 ${[...gente].reverse().map(({ q, pelo }) => parte(q, '<g class="brazo-detras"></g>', 'de-cuerpo', pelo)).join('')}
 ${de((fig) => `<g class="cuerpo">${cuerpo(fig)}</g>`)}
 ${de(() => '<g class="cuerpo"><g class="brazos"></g></g>')}
-${de((fig, q) => `${manoSobre(q, gente) && `<g class="mano-abraza">${manoSobre(q, gente)}</g>`}<g class="cuerpo">${encimaDelCuerpo(fig, k !== 1)}</g>`)}
+${de((fig, q) => `${manoSobre(q, gente) && `<g class="mano-abraza">${manoSobre(q, gente)}</g>`}<g class="cuerpo">${encimaDelCuerpo(fig)}</g>`)}
 ${gente.some(({ fig }) => pelucaDetras(fig)) ? `
-${de(pelucaDetras, 'de-cabeza')}` : ''}${de((fig) => cabezaDe(fig), 'de-cabeza')}
+${de(pelucaDetras, 'de-cabeza')}` : ''}<g class="carteles">${tabla('tabla-pasajes', 'pasajes')}${tabla('tabla-viaje', 'japón')}</g>${de((fig) => cabezaDe(fig), 'de-cabeza')}
 </g>`)}
 <clipPath id="pozo-forma"><path d="${abierto('M284 300H918C900 344 900 372 900 412S914 508 896 560S800 598 600 598S320 590 304 560S306 454 300 412S300 344 284 332Z', w)}"/></clipPath>
 ${tinte(...ORIGEN, `<g clip-path="url(#pozo-forma)"><g class="nivel">
@@ -225,7 +224,6 @@ export function crearEscena({ el, fondo, lienzos, portada, alFin }) {
   let ola;
   let tierra;
   let dibujado = null;
-  const medio = () => gente.length > 3;
   let llegando = null;                 // someone on their way to the water: see `llega`
 
   /** Draws the pool for whoever is in it. */
@@ -284,12 +282,12 @@ export function crearEscena({ el, fondo, lienzos, portada, alFin }) {
     const agarra = Math.min(1, Math.max(0, (p - 0.76) / 0.2));
     for (const { q, fig } of gente) {
       const dentro = brazoEn(fig, 'dentro', p, pasa && p > 0.6);
-      frente[q].innerHTML = (pasa ? '' : dentro) + brazoEn(fig, 'fuera', p, false, medio());
+      frente[q].innerHTML = (pasa ? '' : dentro) + brazoEn(fig, 'fuera', p);
       detras[q].innerHTML = pasa ? dentro : '';
       estelas[q].setAttribute('transform', `translate(${n(puestoDe(q).dx * p)} 0)`);
       if (!manos[q]) continue;
       manos[q].setAttribute('opacity', agarra ? 1 : 0);
-      const [x, y] = q === 'a' ? [-98, -58] : [96, -140];
+      const [x, y] = MANO_ABRAZA[q];
       manos[q].setAttribute('transform', `translate(${x} ${y}) scale(${agarra.toFixed(2)}) translate(${-x} ${-y})`);
     }
   }

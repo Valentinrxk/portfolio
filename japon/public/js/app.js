@@ -7,7 +7,7 @@ import { cuantos, enFila } from './grupo.js';
 import { crearLlegada } from './llegada.js';
 import { crearMapa } from './mapa.js';
 import { ganadas, llevaPuesto, prendaDe } from './monedas.js';
-import { cabezaDe, crearFigura, pelucaDetras } from './monos.js';
+import { cabezaDe, crearFigura, marcoDeCara, pelucaDetras } from './monos.js';
 import { alcance } from './partes.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { crearTaller } from './taller.js';
@@ -104,9 +104,7 @@ function pone(el, html) {
 const ALTAS = ['conejo', 'gato', 'brote', 'pollito', 'monio'];
 function cara(q) {
   const { peluca, cabeza } = llevaEn(q);
-  // with tall ears or a wig, seen from a bit further away
-  const caja = peluca || ALTAS.includes(cabeza) ? { a: '-148 -424 296 270', b: '-134 -412 296 270' }[q] ?? '-142 -418 296 270'
-    : { a: '-130 -352 236 212', b: '-114 -342 236 212' }[q] ?? '-122 -354 244 226';
+  const caja = marcoDeCara(q, { peluca, alto: ALTAS.includes(cabeza) });
   return `<svg class="cara" viewBox="${caja}" aria-hidden="true">${porLlegar.includes(q) ? sueltaDe(q) : `${peluca === 'coletas' ? `<use href="#mono-${q}-atras"/>` : ''}<use href="#mono-${q}-cabeza"/>`}</svg>`;
 }
 // whoever is still on the way has no figure in the scene to copy: theirs is drawn apart

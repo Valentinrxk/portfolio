@@ -18,7 +18,7 @@ export function sorpresa(antes) {
 /** The whole monkey, alone. `id` has to be its own: two drawings with one id would share their insides. */
 export const retrato = (id, mono, puesto) => {
   const fig = crearFigura({ id, mono, puesto });
-  return `<svg class="a-solas retrato" viewBox="${puesto ? '-176 -430 352 446' : '-150 -376 300 388'}" aria-hidden="true">${enteroDe(fig)}</svg>`;
+  return `<svg class="a-solas retrato" viewBox="${puesto ? '-176 -422 352 440' : '-142 -340 284 358'}" aria-hidden="true">${enteroDe(fig)}</svg>`;
 };
 
 /** It blinks and gives a little jump, so it is clear that it liked it. */

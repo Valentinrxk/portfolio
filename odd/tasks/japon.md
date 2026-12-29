@@ -211,7 +211,7 @@ Evidence:
 - RDD: not run. Committed and published in 3152487. Engram mirror: pending.
 
 ## J16 The little shop (2026-12-29)
-Asked by the owner: saving on the page earns money to buy clothes and accessories for one's monkey, as a reason to keep going. Cute things, not souvenirs of the trip, and wigs. Route: one delegated writer. Uncommitted.
+Asked by the owner: saving on the page earns money to buy clothes and accessories for one's monkey, as a reason to keep going. Cute things, not souvenirs of the trip, and wigs. Route: one delegated writer. Published in d436514.
 - [x] J16 "la tiendita": coins for saving, 22 things to buy, and the monkeys wear them everywhere.
 
 How it works:
@@ -232,4 +232,29 @@ Evidence:
 - Frame times at 390 px, 4x CPU, headless, everything worn. With 2: p95 16.7 ms at rest and in the hug, 16.8 ms in the big show. With 4: 16.7 ms at rest, 33.3 ms in the hug (16.8 ms undressed) and 33.3 ms in the show.
 - WebKit at 390 px: buying works and it looks right, seen behind the question of who uses the device.
 - Not checked: a physical phone, a screen reader, the live store, and the deployed function with its new import from `public/js`.
+- RDD: not run. Engram mirror: pending.
+
+## J17 Cuter monkeys (2026-12-29)
+Asked by the owner: nicer, more kawaii monkeys that suit the clothes better. They approved a prototype first. Route: one delegated writer. Uncommitted.
+- [x] J17 The two of them and the newcomers drawn again, everywhere they appear, with all 30 things refitted.
+
+How it works:
+- Big heads, short bodies, dot eyes low and wide apart, no blush. Fur is a few large soft shapes in three close tones with some tufts on the edge, instead of hundreds of locks. `public/js/pelaje.js` has the shapes; each tone has a line of its own colour that rounds the tips.
+- `a` is still broader, with the red headband, which now goes down behind the ear. `b` is finer and lighter, with her head tilted, the flower and the lashes.
+- The hug leaves each face whole, with 2, 3 and 4. The front arm reaches the other's body.
+- A sleeve is as thin as the hand at the wrist, and its cuff is a ring along the same curve.
+- Shoulders are lower, so everybody sits higher (`HOMBROS`), also the two of them, on a step of stones. With a full pool the water stays under the mouth.
+- The signs go over the long hair, so they can be read with any wig, and fade during the hug.
+- `marcoDeCara` works out the crop of a face from the size of the head.
+- In the dark theme the two lightest tones of the light furs are a bit lower.
+
+Evidence:
+- `japon` tests: 139 pass. None depended on the old markup, so none changed.
+- Every thing looked at on the monkeys in both themes, 36 combinations, the four furs with the free things, groups of 2, 3 and 4 at rest and hugging, an empty and a full pool, the big show, shop, cards and map.
+- Walkthrough in Chrome as owner and newcomer: buying, wearing, keyboard, reduced motion, no overflow at 360, 390, 768, 1440 and 1920 px, console clean.
+- WebKit at 390 and 1440 px: pool, hug and shop.
+- Frame times at 390 px, headless, everything worn, against d436514 in the same run. 4x CPU, with 4: p95 in the hug from 33.3 to 16.7 ms, in the show from 33.3 to 16.8 ms. With 2, both are at the limit of the screen at 4x; at 8x, in matching positions of the run, the hug draws 300 frames in 5 s against 235. The third page opened in a run is always slower, whichever version it is.
+- The app icon comes from `scripts/icono.mjs`, with positions for the new heads: running it again gives the same files.
+- Not checked: a physical phone, a screen reader, and the live page.
+- Not good enough yet: the bib and straps of the overalls hide under the head and the arms.
 - RDD: not run; nothing is committed. Engram mirror: pending.

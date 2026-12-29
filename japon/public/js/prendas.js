@@ -5,6 +5,8 @@
 // `extra` (over the fur), and for the body `espalda`, `torso(w)`, `falda(w)` and `manga`. `flota` goes on the water and
 // `vuela` in the air, behind. `caja` is what to look at when it is shown alone.
 
+import { cortes, manguito, orilla, suave } from './pelaje.js';
+
 const p = (fill, d, mas = '') => `<path fill="${fill}" d="${d}"${mas && ` ${mas}`}/>`;
 const l = (stroke, ancho, d, mas = '') => `<path fill="none" stroke="${stroke}" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" d="${d}"${mas && ` ${mas}`}/>`;
 const o = (fill, cx, cy, r, ry = r) => `<ellipse fill="${fill}" cx="${cx}" cy="${cy}" rx="${r}" ry="${ry}"/>`;
@@ -98,7 +100,7 @@ ${l('#dcf7c4', 3, 'M-32-45Q-24-43-18-39M14-43Q22-50 32-51')}`, 0, 1.08)}</g>`, c
 };
 
 const pollito = {
-  extra: en(3, -92, `<g class="duerme">
+  extra: en(3, -95, `${o('#8a5a10', 0, 9, 33, 8).replace('/>', ' opacity=".4"/>')}<g class="duerme">${l('#c98618', 5, 'M-35-6C-38-24-24-44 0-45S37-26 36-7C35 8 20 13 0 13S-34 8-35-6Z')}
 ${p('#ffd95e', 'M-35-6C-38-24-24-44 0-45S37-26 36-7C35 8 20 13 0 13S-34 8-35-6Z')}
 ${p('#dc9a1d', 'M36-7C35 8 20 13 0 13C-16 13-28 11-33 3C-8 10 20 2 25-32C33-26 37-17 36-7Z', 'opacity=".45"')}
 ${l('#ffd95e', 5, 'M-3-44Q-8-54-2-57M2-44Q8-52 9-52')}
@@ -109,70 +111,68 @@ ${l('#fff3c0', 4.5, 'M-24-26Q-19-35-11-38')}</g>`, 0, 1.05), caja: [-54, -160, 1
 
 /* ——— On the face ——— */
 
-const lente = (x) => en(x, -5, `<path fill="#ffd3e2" opacity=".22" d="${CORAZON}" transform="scale(1.22)"/>${l('#c23a70', 6.5, CORAZON, 'transform="scale(1.22)"')}${l('#ff77a8', 3.6, CORAZON, 'transform="scale(1.22)"')}`);
-const corazones = { puesto: `${l('#c23a70', 7, 'M-3-13Q0-16 3-13M-42-13L-58-17M42-13L58-17')}${l('#ff77a8', 4, 'M-3-13Q0-16 3-13M-42-13L-58-17M42-13L58-17')}${lente(-22)}${lente(22)}`, caja: [-62, -36, 124, 60] };
-const estrellita = { extra: en(-44, 19, `${estrella('#fff', 15, 13)}${estrella('#ffcf3f', 14, 5)}${p('#e0a010', 'M0 0L13-4L6 3L9 13L0 7Z', 'opacity=".45"')}`, -10), caja: [-68, -4, 48, 46] };
+const MARCO = 'transform="scale(1.4 1.36)"';
+const lente = (x) => en(x, 12, `<path fill="#ffd3e2" opacity=".22" d="${CORAZON}" ${MARCO}/>${l('#c23a70', 5.4, CORAZON, MARCO)}${l('#ff77a8', 3, CORAZON, MARCO)}`);
+const PATAS = 'M-11 4Q0 0 11 4M-59 4L-68 0M59 4L68 0';
+const corazones = { puesto: `${l('#c23a70', 7, PATAS)}${l('#ff77a8', 4, PATAS)}${lente(-35)}${lente(35)}`, caja: [-74, -20, 148, 62] };
+const estrellita = { extra: en(-53, 36, `${estrella('#fff', 15, 13)}${estrella('#ffcf3f', 14, 5)}${p('#e0a010', 'M0 0L13-4L6 3L9 13L0 7Z', 'opacity=".45"')}`, -10, 0.9), caja: [-76, 14, 46, 44] };
 
 /* ——— Round the neck ——— */
 
+/** Under the big heads there is little neck: what goes there is a bit smaller. */
+export const cuello = (dentro) => `<g transform="translate(0 14) scale(.86)">${dentro}</g>`;
+
 const babero = {
-  detras: `
+  detras: cuello(`
 ${p('#dcaebd', 'M-60 66C-60 96-56 138-42 148Q-34 158-22 152Q-12 162 0 155Q12 162 22 152Q34 158 42 148C56 138 60 96 60 66C40 100-40 100-60 66Z')}
 ${p('#fff7ef', 'M-56 66C-56 94-52 130-39 141Q-32 150-21 145Q-11 154 0 148Q11 154 21 145Q32 150 39 141C52 130 56 94 56 66C38 98-38 98-56 66Z')}
 ${p('#d7bdb4', 'M56 66C56 94 52 130 39 141Q32 150 21 145Q11 154 0 148C30 142 44 116 45 82Q52 76 56 66Z', 'opacity=".45"')}
-${en(-1, 121, `${p('#ff7fa9', CORAZON)}${p('#cf4478', 'M17-6C17 3 7 9 0 15Q-3 13-6 10C4 6 11-3 9-17C14-16 17-12 17-6Z', 'opacity=".5"')}`, -6, 0.9)}`, caja: [-66, 74, 132, 86],
+${en(-1, 121, `${p('#ff7fa9', CORAZON)}${p('#cf4478', 'M17-6C17 3 7 9 0 15Q-3 13-6 10C4 6 11-3 9-17C14-16 17-12 17-6Z', 'opacity=".5"')}`, -6, 0.9)}`), caja: [-58, 74, 116, 80],
 };
 const cascabel = {
-  detras: `
+  detras: cuello(`
 ${l('#a92f5c', 17, 'M-66 66C-44 116 44 116 66 66')}${l('#ee5f8f', 12, 'M-66 65C-44 115 44 115 66 65')}${l('#ffb7cf', 3, 'M-52 86Q-40 97-26 100')}
-${en(0, 119, `${o('#f3c13c', 0, 0, 18)}${p('#b67c12', 'M14-11A18 18 0 0 1-13 12.500C4 14 15 4 14-11Z', 'opacity=".55"')}${l('#8a5a0c', 3, 'M-17-1H17')}${o('#6b430a', 0, 7, 3.6)}${l('#6b430a', 3, 'M0 9V16')}${l('#fff0b0', 4, 'M-11-7Q-7-12-1-13')}`)}`, caja: [-76, 58, 152, 84],
+${en(0, 119, `${o('#f3c13c', 0, 0, 18)}${p('#b67c12', 'M14-11A18 18 0 0 1-13 12.500C4 14 15 4 14-11Z', 'opacity=".55"')}${l('#8a5a0c', 3, 'M-17-1H17')}${o('#6b430a', 0, 7, 3.6)}${l('#6b430a', 3, 'M0 9V16')}${l('#fff0b0', 4, 'M-11-7Q-7-12-1-13')}`)}`), caja: [-68, 60, 136, 76],
 };
 
 /* ——— Clothes ——— */
 
-/** Half the width of the body, by height: the same line the fur follows. */
-export const torso = (w) => (t) => (40 + Math.sin(Math.min(1, t * 1.05) * Math.PI * 0.56) * 48) * w;
-const ALTO = 174;
-const alturaDe = (y) => (y + 188) / ALTO;
-/** The body from one height to another, `aire` wider than the fur. `desde` a fraction of the width, for the side in shadow. */
-function tronco(w, y0, y1, aire = 6, desde = null, vuelo = 0) {
-  const medio = torso(w);
-  const alturas = Array.from({ length: 11 }, (_, i) => y0 + ((y1 - y0) * i) / 10);
-  const ancho = (y, k = 1) => (medio(alturaDe(y)) + aire + (vuelo * (y - y0)) / (y1 - y0) - 15 * Math.max(0, (y - y0) / (y1 - y0) - 0.8) / 0.2) * k;
-  const der = alturas.map((y) => `${n(ancho(y))} ${n(y)}`);
-  const izq = alturas.map((y) => `${n(desde === null ? -ancho(y) : ancho(y, desde))} ${n(y)}`).reverse();
-  const base = desde === null ? 0 : ancho(y1, (1 + desde) / 2);
-  return `M${der.join('L')}Q${n(base)} ${n(y1 + 11)} ${izq.join('L')}Z`;
-}
-const enSombra = (color, w, y0, y1) => p(color, tronco(w, y0, y1, 6, 0.52), 'opacity=".45"');
+/** A top as wide as the body and a bit more, open below for the legs. */
+const chaleco = (w) => `M${n(-54 * w)}-152C${n(-82 * w)}-134 ${n(-98 * w)}-84 ${n(-93 * w)}-46Q${n(-92 * w)}-30 ${n(-78 * w)}-27Q0-14 ${n(78 * w)}-27Q${n(92 * w)}-30 ${n(93 * w)}-46C${n(98 * w)}-84 ${n(82 * w)}-134 ${n(54 * w)}-152Z`;
+const chalecoSombra = (w) => `M${n(54 * w)}-152C${n(82 * w)}-134 ${n(98 * w)}-84 ${n(93 * w)}-46Q${n(92 * w)}-30 ${n(78 * w)}-27Q${n(56 * w)}-22 ${n(30 * w)}-20C${n(62 * w)}-60 ${n(66 * w)}-110 ${n(54 * w)}-152Z`;
+const ruedo = (w) => `M${n(-80 * w)}-30Q0-16 ${n(80 * w)}-30`;
 
-const TEJIDO = (w) => [-30, 0, 30].map((x) => `M${n(x * w * 1.6)}-112Q${n(x * w * 2)}-80 ${n(x * w * 1.9)}-50`).join('');
 const corazon = (x, y, s, giro = 0) => en(x, y, `${p('#fff6ee', CORAZON)}${p('#e4b9b9', 'M17-6C17 3 7 9 0 15Q-3 13-6 10C4 6 11-3 9-17C14-16 17-12 17-6Z', 'opacity=".5"')}`, giro, s);
 const pulover = {
-  torso: (w) => `${p('#f7a9bf', tronco(w, -186, -40))}${enSombra('#c65f82', w, -186, -40)}${l('#d97b99', 2.4, TEJIDO(w), 'opacity=".5"')}${corazon(-1, -110, 0.92, -4)}`,
-  manga: { color: '#f7a9bf', sombra: '#c65f82', punio: '#fff1ea', hasta: 0.8, motivo: corazon(0, 0, 0.5), donde: [0.5] }, caja: [-138, -198, 276, 184],
+  torso: (w) => `${p('#f7a9bf', chaleco(w))}${p('#c65f82', chalecoSombra(w), 'opacity=".45"')}${l('#fff1ea', 9, ruedo(w))}${corazon(0, -86, 0.95, -4)}`,
+  manga: { color: '#f7a9bf', sombra: '#c65f82', punio: '#fff1ea', hasta: 0.97, motivo: corazon(0, 0, 0.45), donde: [0.42] }, caja: [-122, -164, 244, 158],
 };
 const semilla = (x, y, giro = 0) => en(n(x), y, p('#ffe3a8', 'M0-5C4-1 4 5 0 5S-4-1 0-5Z'), giro);
 const frutillita = {
-  torso: (w) => `${p('#ee5061', tronco(w, -186, -40))}${enSombra('#a92340', w, -186, -40)}
-${[[-52, -128], [50, -126], [-2, -92], [-60, -92], [60, -92], [-26, -66], [26, -64], [-68, -60], [68, -60]].map(([x, y]) => semilla(x * w, y, x / 6)).join('')}
-${p('#5fb35c', [-58, -32, -2, 28, 56].map((x) => `M${n((x - 17) * w)}-140Q${n((x - 13) * w)}-118 ${n(x * w)}-${x === -2 ? 100 : 106}Q${n((x + 13) * w)}-118 ${n((x + 17) * w)}-140Z`).join('') + `M${n(-76 * w)}-141V-186H${n(76 * w)}V-141Z`)}`,
-  manga: { color: '#ee5061', sombra: '#a92340', punio: '#5fb35c', hasta: 0.8, motivo: semilla(0, 0), donde: [0.28, 0.46, 0.64] }, caja: [-138, -198, 276, 184],
+  torso: (w) => `${p('#ee5061', chaleco(w))}${p('#a92340', chalecoSombra(w), 'opacity=".45"')}
+${[[0, -82], [-34, -74], [34, -74], [-18, -52], [18, -52], [-54, -48], [54, -48], [0, -30]].map(([x, y]) => semilla(x * w, y, x / 6)).join('')}
+${p('#5fb35c', `M${n(-62 * w)}-150` + [-48, -24, 0, 24, 48].map((x) => `L${n((x - 13) * w)}-126Q${n((x - 10) * w)}-106 ${n(x * w)}-${x ? 100 : 94}Q${n((x + 10) * w)}-106 ${n((x + 13) * w)}-126`).join('') + `L${n(62 * w)}-150Z`)}`,
+  manga: { color: '#ee5061', sombra: '#a92340', punio: '#5fb35c', hasta: 0.97, motivo: semilla(0, 0), donde: [0.26, 0.44, 0.62] }, caja: [-122, -164, 244, 158],
 };
-const pierna = (x, color, sombra, vuelta) => p(color, `M${x - 41}-54C${x - 40}-94 ${x + 38}-96 ${x + 42}-56C${x + 46}-34 ${x + 40}-18 ${x + 34}-13H${x - 32}C${x - 40}-22 ${x - 43}-38 ${x - 41}-54Z`)
-  + p(sombra, `M${x + 42}-56C${x + 46}-34 ${x + 40}-18 ${x + 34}-13H${x + 4}C${x + 24}-30 ${x + 30}-60 ${x + 18}-84C${x + 32}-80 ${x + 40}-70 ${x + 42}-56Z`, 'opacity=".45"') + l(vuelta, 9, `M${x - 32}-17Q${x}-12 ${x + 33}-17`);
+const pierna = (x) => p('#f0b34a', `M${x - 35}-32C${x - 36}-58 ${x - 18}-66 ${x}-66S${x + 36}-58 ${x + 35}-32Q${x + 35}-18 ${x + 28}-16H${x - 28}Q${x - 35}-18 ${x - 35}-32Z`)
+  + p('#b87413', `M${x + 35}-32C${x + 36}-52 ${x + 26}-62 ${x + 12}-65C${x + 26}-46 ${x + 20}-26 ${x + 2}-16H${x + 28}Q${x + 35}-18 ${x + 35}-32Z`, 'opacity=".45"') + l('#fbdc9c', 8, `M${x - 27}-18Q${x}-13 ${x + 27}-18`);
 const jardinero = {
-  torso: (w) => `${p('#f0b34a', tronco(w, -100, -26))}${enSombra('#b87413', w, -100, -26)}
-${l('#c98521', 14, `M${n(-34 * w)}-184L${n(-27 * w)}-140M${n(34 * w)}-184L${n(27 * w)}-140`)}${l('#f0b34a', 10, `M${n(-34 * w)}-185L${n(-27 * w)}-140M${n(34 * w)}-185L${n(27 * w)}-140`)}
-${p('#f0b34a', `M${n(-39 * w)}-143Q0-150 ${n(39 * w)}-143L${n(50 * w)}-84H${n(-50 * w)}Z`)}${p('#b87413', `M${n(39 * w)}-143L${n(50 * w)}-84H${n(14 * w)}Q${n(30 * w)}-108 ${n(22 * w)}-147Z`, 'opacity=".4"')}
-${l('#fbdc9c', 2.4, `M${n(-34 * w)}-137Q0-143 ${n(34 * w)}-137`, 'stroke-dasharray="5 5"')}${o('#fff3da', n(-27 * w), -136, 5.5)}${o('#fff3da', n(27 * w), -136, 5.5)}`,
-  falda: (w) => pierna(n(-46 * w), '#f0b34a', '#b87413', '#fbdc9c') + pierna(n(46 * w), '#f0b34a', '#b87413', '#fbdc9c'),
-  caja: [-100, -192, 200, 186],
+  torso: (w) => {
+    const tiras = `M${n(-40 * w)}-150L${n(-30 * w)}-106M${n(40 * w)}-150L${n(30 * w)}-106`;
+    return `${p('#f0b34a', `M${n(-90 * w)}-62Q0-54 ${n(90 * w)}-62C${n(98 * w)}-10 ${n(56 * w)} 5 0 5S${n(-98 * w)}-10 ${n(-90 * w)}-62Z`)}${p('#b87413', `M${n(90 * w)}-62C${n(98 * w)}-10 ${n(56 * w)} 5 ${n(20 * w)} 5C${n(52 * w)}-8 ${n(66 * w)}-34 ${n(62 * w)}-61Z`, 'opacity=".45"')}
+${l('#c98521', 14, tiras)}${l('#f0b34a', 10, tiras)}
+${p('#f0b34a', `M${n(-41 * w)}-110Q0-116 ${n(41 * w)}-110L${n(52 * w)}-56H${n(-52 * w)}Z`)}${p('#b87413', `M${n(41 * w)}-110L${n(52 * w)}-56H${n(16 * w)}Q${n(32 * w)}-78 ${n(24 * w)}-113Z`, 'opacity=".4"')}
+${l('#fbdc9c', 2.4, `M${n(-36 * w)}-104Q0-110 ${n(36 * w)}-104`, 'stroke-dasharray="5 5"')}${o('#fff3da', n(-30 * w), -102, 5.5)}${o('#fff3da', n(30 * w), -102, 5.5)}`;
+  },
+  falda: (w) => pierna(n(-53 * w)) + pierna(n(53 * w)),
+  caja: [-96, -160, 192, 170],
 };
 const ala = `<g class="ala">${p('#c3bfdc', 'M44-134C66-186 122-214 150-202C158-190 154-176 147-168C152-158 146-146 137-141C139-130 130-121 120-119C117-108 104-103 94-106C78-104 56-112 44-134Z')}
 ${p('#fffdfb', 'M44-138C66-188 120-214 147-203C153-192 149-180 141-173C146-162 139-151 130-147C131-137 122-129 113-128C109-117 98-113 89-116C74-114 54-120 44-138Z')}
 ${l('#d3cfe6', 3, 'M141-173C126-172 108-164 96-152M130-147C116-148 102-144 90-136M113-128C102-130 92-128 82-124')}</g>`;
-const alitas = { espalda: () => ala + espejo(ala), torso: (w) => l('#e9e4f5', 7, `M${n(-32 * w)}-184Q${n(-44 * w)}-140 ${n(-66 * w)}-118M${n(32 * w)}-184Q${n(44 * w)}-140 ${n(66 * w)}-118`), caja: [-160, -218, 320, 126] };
+// low on the back, where the big head leaves them in sight
+const ALAS = [1, -1].map((s) => `<g transform="translate(${s * 26} 48) scale(${s} 1)">${ala}</g>`).join('');
+const alitas = { espalda: () => ALAS, torso: (w) => l('#e9e4f5', 7, `M${n(-44 * w)}-148Q${n(-50 * w)}-112 ${n(-80 * w)}-90M${n(44 * w)}-148Q${n(50 * w)}-112 ${n(80 * w)}-90`), caja: [-190, -166, 380, 118] };
 
 /* ——— Beside them ——— */
 
@@ -194,8 +194,8 @@ ${p('#ff9cba', 'M-40-11C-33-17-25-19-18-20L-15-14Q-20-12-20-9L-41 0Q-43-6-40-11Z
 ${p('#bd5f80', 'M42-6C42 6 24 10 0 10C-20 10-36 7-41 0C-14 6 24 6 36-13Q42-10 42-6Z', 'opacity=".35"')}${p('#fbf1ea', 'M-27-17C-31-22-25-29-19-26C-13-22-14-12-19-10C-24-9-26-13-27-17ZM27-17C31-22 25-29 19-26C13-22 14-12 19-10C24-9 26-13 27-17Z')}`, caja: [-50, -104, 100, 120],
 };
 const globo = {
-  vuela: (s) => `${l('#8d7480', 2.4, `M${s * 62}-150C${s * 104}-172 ${s * 108}-256 ${s * 134}-328`)}
-<g class="globo">${en(s * 134, -368, `${p('#ff6f91', 'M0 40C-16 27-42 14-42-12C-42-29-30-39-17-39C-8-39-2-34 0-27C2-34 8-39 17-39C30-39 42-29 42-12C42 14 16 27 0 40Z')}${p('#b72a57', 'M42-12C42 14 16 27 0 40Q-7 34-14 29C12 20 30-4 24-38C35-35 42-26 42-12Z', 'opacity=".45"')}${p('#d9446d', 'M-5 45L0 38L5 45Z')}${l('#ffd4de', 6.5, 'M-31-12Q-31-25-21-29')}`, s * 6)}</g>`, caja: [84, -416, 100, 106],
+  vuela: (s) => `${l('#8d7480', 2.4, `M${s * 62}-150C${s * 104}-172 ${s * 100}-256 ${s * 100}-332`)}
+<g class="globo">${en(s * 100, -368, `${p('#ff6f91', 'M0 40C-16 27-42 14-42-12C-42-29-30-39-17-39C-8-39-2-34 0-27C2-34 8-39 17-39C30-39 42-29 42-12C42 14 16 27 0 40Z')}${p('#b72a57', 'M42-12C42 14 16 27 0 40Q-7 34-14 29C12 20 30-4 24-38C35-35 42-26 42-12Z', 'opacity=".45"')}${p('#d9446d', 'M-5 45L0 38L5 45Z')}${l('#ffd4de', 6.5, 'M-31-12Q-31-25-21-29')}`, s * 6, 0.9)}</g>`, caja: [52, -412, 96, 98],
 };
 const nube = {
   vuela: (s) => `<g class="nubecita">${en(s * 134, -366, `
@@ -207,23 +207,17 @@ ${l(TINTA, 2.8, 'M-19 3q4.500 4.500 9 0M6 3q4.500 4.500 9 0M-6 9q2 3 4 0q2 3 4 0
 export const PRENDAS_DIBUJO = { coletas, rodetes, melenita, rulos, frutilla, brote, monio, gato, conejo, pollito, estrellita, corazones, babero, cascabel, pulover, jardinero, frutillita, alitas, patito, globo, peluche, nube };
 
 /** A sleeve along an arm: the same curve, a bit wider than the fur, so it follows it all the way to the hug. */
-export function mangaEn({ color, sombra, punio, hasta, motivo, donde }, { puntos: [p0, p1, p2, p3], grosor: [g0, g1] }) {
-  const at = (t) => [0, 1].map((i) => (1 - t) ** 3 * p0[i] + 3 * (1 - t) ** 2 * t * p1[i] + 3 * (1 - t) * t * t * p2[i] + t ** 3 * p3[i]);
-  const corte = (t) => {
-    const [x1, y1] = at(Math.max(0, t - 0.02));
-    const [x2, y2] = at(Math.min(1, t + 0.02));
-    const d = Math.hypot(x2 - x1, y2 - y1) || 1;
-    return { c: at(t), n: [-(y2 - y1) / d, (x2 - x1) / d], half: (g0 + (g1 - g0) * t) / 2 + 6 };
-  };
-  const cortes = Array.from({ length: 11 }, (_, i) => corte((i / 10) * hasta));
-  const lado = (k) => cortes.map(({ c, n: [nx, ny], half }) => `${n(c[0] + nx * half * k)} ${n(c[1] + ny * half * k)}`);
+export function mangaEn({ color, sombra, punio, hasta, motivo, donde }, brazo) {
+  const tela = cortes(brazo, 9, hasta);
+  const franja = cortes(brazo, 4, hasta, hasta - 0.13);
   // the side away from the light
-  const abajo = cortes[5].n[0] * 0.55 + cortes[5].n[1] * 0.835 > 0 ? 1 : -1;
-  const [hombro] = cortes;
-  const r = n(hombro.half);
-  const fin = cortes.at(-1);
-  const punta = (k) => `${n(fin.c[0] + fin.n[0] * fin.half * k)} ${n(fin.c[1] + fin.n[1] * fin.half * k)}`;
-  const borde = `M${lado(1).join('L')}L${lado(-1).reverse().join('L')}A${r} ${r} 0 0 0 ${lado(1)[0]}Z`;
-  return p(color, borde) + p(sombra, `M${lado(abajo).join('L')}L${lado(abajo * 0.25).reverse().join('L')}Z`, 'opacity=".42"')
-    + donde.map((t) => en(...at(t).map(n), motivo)).join('') + l(punio, 11, `M${punta(0.92)}L${punta(-0.92)}`);
+  const [nx, ny] = tela[4].n;
+  const abajo = nx * 0.55 + ny * 0.835 > 0 ? 1 : -1;
+  const banda = (a, b) => `M${a[0].map(n).join(' ')}${suave(a)}L${b[0].map(n).join(' ')}${suave(b)}Z`;
+  return p(color, manguito(tela, 5), `stroke="${sombra}" stroke-opacity=".45" stroke-width="3" paint-order="stroke" stroke-linejoin="round"`)
+    + p(sombra, banda(orilla(tela, abajo, 5), orilla(tela, abajo * 0.3, 5).reverse()), 'opacity=".42"')
+    + donde.map((t) => en(...cortes(brazo, 2, t)[1].c.map(n), motivo)).join('')
+    // the cuff is a ring of its own that goes round the wrist, not a line across it
+    + p(punio, banda(orilla(franja, 1, 4), orilla(franja, -1, 4).reverse()), `stroke="${punio}" stroke-width="5" stroke-linejoin="round"`)
+    + p(sombra, banda(orilla(franja, abajo, 6), orilla(franja, abajo * 0.35, 6).reverse()), 'opacity=".25"');
 }

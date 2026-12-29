@@ -21,7 +21,7 @@ const html = `<!DOCTYPE html><meta charset="utf-8"><style>${css}
 <defs><linearGradient id="plata" x2="0" y2="1"><stop stop-color="#eceef1"/><stop offset="1" stop-color="#b9bcc2"/></linearGradient></defs>
 <rect width="400" height="400" fill="url(#plata)"/>
 <circle cx="200" cy="172" r="146" fill="#e10600"/>
-${mono('b', 283, 466, 1.04, -7)}${mono('a', 141, 478, 1.04, 5)}
+${mono('b', 288, 432, 0.84, 0)}${mono('a', 114, 438, 0.84, 7)}
 <path d="M0 352Q50 342 100 352T200 352T300 352T400 352V400H0Z" fill="#8fa3b1"/><path d="M0 352Q50 342 100 352T200 352T300 352T400 352" fill="none" stroke="#f6f8fa" stroke-width="5"/>
 </svg>`;
 

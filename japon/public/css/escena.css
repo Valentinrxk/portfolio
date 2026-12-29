@@ -49,8 +49,8 @@
   --f1: #585961;
   --f2: #787982;
   --f3: #9b9ca5;
-  --f4: #bebfc7;
-  --f5: #e0e1e6;
+  --f4: #b7b8c1;
+  --f5: #d4d5dc;
 }
 
 .escena { display: block; overflow: hidden; }
@@ -79,26 +79,27 @@
 .hito-pasajes #tabla-pasajes text, .hito-viaje #tabla-viaje text { fill: var(--rojo-texto); }
 
 /* ——— Fur, skin, what they wear ——— */
-.f0 { fill: var(--f0); }
-.f1 { fill: var(--f1); }
-.f2 { fill: var(--f2); }
-.f3 { fill: var(--f3); }
-.f4 { fill: var(--f4); }
-.f5 { fill: var(--f5); }
-.piel { fill: #d8594a; }
-.piel-sombra { fill: #b03727; opacity: 0.5; }
-.piel-luz { fill: #ee8a7a; opacity: 0.6; }
-.hocico { fill: #e67767; }
+/* the signs go over the long hair, so they can always be read, and step aside for the hug */
+.carteles { transition: opacity 0.3s; }
+:is(.abrazando, .abrazo) .carteles { opacity: 0; }
+
+/* the line of the same colour rounds the tips of the tufts */
+:is(.f1, .f2, .f3, .f4, .f5) { stroke-width: 7; stroke-linejoin: round; }
+.f1 { fill: var(--f1); stroke: var(--f1); }
+.f2 { fill: var(--f2); stroke: var(--f2); }
+.f3 { fill: var(--f3); stroke: var(--f3); }
+.f4 { fill: var(--f4); stroke: var(--f4); }
+.f5 { fill: var(--f5); stroke: var(--f5); }
+.piel { fill: #ec8071; }
+.hocico { fill: #f8ab9a; }
+.oido { fill: #d9685b; }
 .tinta { fill: #26161a; }
 .trazo { fill: none; stroke: #26161a; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .trazo.fino { stroke-width: 2.2; }
-.trazo.tenue { stroke: #8f2d22; stroke-width: 2.2; opacity: 0.6; }
-.mano-piel { fill: #b05c50; }
-.dedo { fill: none; stroke: #b05c50; stroke-width: 7.5; stroke-linecap: round; }
-.dedo-borde { fill: none; stroke: #5c2b27; stroke-width: 10.5; stroke-linecap: round; }
-.palma-borde { fill: #5c2b27; stroke: #5c2b27; stroke-width: 3; }
-.bajo-cabeza { fill: #26161a; opacity: 0.26; }
-.mojado { fill: #1c1d24; opacity: 0.42; transform: translateY(var(--mojado, 0)); }
+.trazo.tenue { stroke: #a94a40; stroke-width: 2.4; opacity: 0.7; }
+.mano-piel { fill: #dd7a6c; }
+.bajo-cabeza { fill: #26161a; opacity: 0.17; }
+.mojado { fill: #1c1d24; opacity: 0.2; transform: translateY(var(--mojado, 0)); }
 .rojo { fill: #e10600; }
 .rojo-sombra { fill: #a30a08; }
 .trazo-rojo { fill: none; stroke: #8a0705; stroke-width: 2; stroke-linecap: round; }
@@ -137,8 +138,8 @@
 .pelo-canela { --f0: #4d3b35; --f1: #6d564b; --f2: #8e7365; --f3: #ae9282; --f4: #cdb6a7; --f5: #ebddd2; }
 .pelo-miel { --f0: #5e5140; --f1: #80705a; --f2: #a39276; --f3: #c2b192; --f4: #dccfb3; --f5: #f3ecd9; }
 .pelo-humo { --f0: #2c2d34; --f1: #41424a; --f2: #595a63; --f3: #747580; --f4: #94959f; --f5: #bdbec6; }
-[data-theme='dark'] .pelo-canela { --f0: #3d2f2a; --f1: #5a463d; --f2: #7b6356; --f3: #9e8373; --f4: #c0a897; --f5: #e2d2c5; }
-[data-theme='dark'] .pelo-miel { --f0: #4a4032; --f1: #6b5d49; --f2: #8f7f65; --f3: #b1a081; --f4: #d1c3a4; --f5: #ece3cd; }
+[data-theme='dark'] .pelo-canela { --f0: #3d2f2a; --f1: #5a463d; --f2: #7b6356; --f3: #9e8373; --f4: #bda594; --f5: #d8c7b9; }
+[data-theme='dark'] .pelo-miel { --f0: #4a4032; --f1: #6b5d49; --f2: #8f7f65; --f3: #b1a081; --f4: #cbbd9e; --f5: #dfd4ba; }
 [data-theme='dark'] .pelo-humo { --f0: #26272d; --f1: #393a41; --f2: #50515a; --f3: #6b6c76; --f4: #8b8c96; --f5: #b3b4bd; }
 
 /* faces: open, blink, happy */
@@ -321,7 +322,7 @@
 .c .tabla text { fill: #232327; }
 .con-viaje .c #tabla-viaje text, .con-pasajes .c #tabla-pasajes text, .hito-viaje .c #tabla-viaje text { fill: #a80500; }
 .tinte :is(.roca, .roca-luz, .roca-sombra, .nieve-roca, .pozo, .borde-atras, .agua, .agua-fondo, .poste, .tabla-cara) { transition: fill 0.6s; }
-.monos :is(.f0, .f1, .f2, .f3, .f4, .f5) { transition: fill 0.5s; }
+.monos :is(.f1, .f2, .f3, .f4, .f5) { transition: fill 0.5s, stroke 0.5s; }
 .monos .brazos *, .monos .brazo-detras * { transition: none; }
 
 .tierra-color, .lienzo { display: none; }

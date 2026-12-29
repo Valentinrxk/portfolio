@@ -1,6 +1,7 @@
 // The two owners and whoever joins them. What a newcomer has lives apart, in `invitados`, in the shape
 // { ref, hash, persona?, plan?, aportes?, movidos? }: nothing of theirs is ever next to what is the owners'.
 // Here is also what each one gets to see: only what these views name leaves the server.
+import { PRENDAS, soloPuesto } from '../../public/js/monedas.js';
 import { desglose } from '../../public/js/partes.js';
 
 /** The places for newcomers. With the owners that makes 4: past that there is no checked price. */
@@ -29,6 +30,12 @@ export function sumaGrupo(datos, gente = DUENOS + adentro(datos).length) {
 
 const enteros = ({ ya, ...suma }) => ({ ...suma, ya: Math.floor(ya) });
 const parteVista = ({ nombre, usd, abrigo }) => ({ nombre, usd, ...(abrigo && { abrigo }) });
+/** What the others see of someone's clothes: what is on, if they changed something. Nothing of what is only owned. */
+const loPuesto = ({ ropero }) => {
+  const puesto = soloPuesto(ropero?.puesto);
+  return Object.keys(puesto).length ? { puesto } : {};
+};
+const suRopero = ({ tiene, puesto }) => ({ tiene: tiene.filter((id) => Object.hasOwn(PRENDAS, id)), puesto: soloPuesto(puesto) });
 const desdeSuMes = ({ viaje, invitados }, q) => {
   const desde = invitados[q].persona?.desde ?? viaje.inicio;
   return desde > viaje.viaje ? viaje.viaje : desde;
@@ -41,7 +48,7 @@ export function vistaDe(datos, yo) {
     const { invitados, ...suyo } = datos;
     const otros = Object.fromEntries(LUGARES.filter((q) => invitados[q]).map((q) => {
       const { ref, persona } = invitados[q];
-      return [q, persona ? { nombre: persona.nombre, mono: persona.mono, ref } : { pendiente: true, ref }];
+      return [q, persona ? { nombre: persona.nombre, mono: persona.mono, ref, ...loPuesto(persona) } : { pendiente: true, ref }];
     }));
     return { ...suyo, grupo: { ...enteros(sumaGrupo(datos)), otros } };
   }
@@ -49,8 +56,8 @@ export function vistaDe(datos, yo) {
   const mio = invitados[yo];
   const suma = sumaGrupo(datos, DUENOS + adentro(datos).length + (mio.persona ? 0 : 1));
   const otros = Object.fromEntries([
-    ...Object.entries(personas).map(([q, { nombre }]) => [q, { nombre }]),
-    ...adentro(datos).filter((q) => q !== yo).map((q) => [q, { nombre: invitados[q].persona.nombre, mono: invitados[q].persona.mono, ref: invitados[q].ref }]),
+    ...Object.entries(personas).map(([q, persona]) => [q, { nombre: persona.nombre, ...loPuesto(persona) }]),
+    ...adentro(datos).filter((q) => q !== yo).map((q) => [q, { nombre: invitados[q].persona.nombre, mono: invitados[q].persona.mono, ref: invitados[q].ref, ...loPuesto(invitados[q].persona) }]),
   ]);
   const vista = {
     yo,
@@ -58,10 +65,10 @@ export function vistaDe(datos, yo) {
     grupo: { ...enteros(suma), otros },
   };
   if (!mio.persona) return { ...vista, pendiente: true };
-  const { nombre, inicial, compras, mono, abrigo } = mio.persona;
+  const { nombre, inicial, compras, mono, abrigo, ropero } = mio.persona;
   return {
     ...vista,
-    personas: { [yo]: { nombre, inicial, compras, mono, ...(abrigo && { abrigo }) } },
+    personas: { [yo]: { nombre, inicial, compras, mono, ...(abrigo && { abrigo }), ...(ropero && { ropero: suRopero(ropero) }) } },
     plan: { [yo]: mio.plan },
     aportes: mio.aportes,
     ...(mio.movidos && { movidos: mio.movidos }),

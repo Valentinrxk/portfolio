@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/css/escena.css" />
     <link rel="stylesheet" href="/css/mapa.css" />
     <link rel="stylesheet" href="/css/grupo.css" />
+    <link rel="stylesheet" href="/css/tiendita.css" />
     <script type="module" src="/js/app.js"></script>
   </head>
   <body data-estado="cargando">
@@ -68,6 +69,7 @@
         <canvas id="color-atras" class="lienzo" width="0" height="0" aria-hidden="true"></canvas>
         <svg id="escena" class="escena" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMax slice" role="img" aria-label="un mono con una vincha roja y una mona con una flor azul, en una pileta termal que se llena con el ahorro"></svg>
         <canvas id="color-delante" class="lienzo" width="0" height="0" aria-hidden="true"></canvas>
+        <div id="gana" class="gana" role="status" hidden></div>
       </section>
 
       <section class="con-datos">
@@ -125,6 +127,28 @@
         <div class="dos" id="gente"></div>
         <p class="veredicto" id="veredicto"></p>
         <div class="sumados" id="sumados" hidden></div>
+      </section>
+
+      <section class="con-datos" id="tiendita" aria-labelledby="tiendita-titulo">
+        <div class="cabecera">
+          <h2 id="tiendita-titulo" tabindex="-1">la tiendita</h2>
+          <div class="segmentos" id="tienda-quien" role="group" aria-label="de quién"></div>
+        </div>
+        <p class="ayuda" id="tienda-ayuda">por cada mes en que ahorran ganan monedas para vestir a su mono. son de juguete: comprar acá no toca la plata del viaje.</p>
+        <div class="tienda">
+          <div class="placa probador">
+            <div class="tienda-bolsa" id="tienda-bolsa"><svg class="moneda" viewBox="0 0 24 24" aria-hidden="true"></svg><strong id="tienda-saldo" aria-hidden="true"></strong><span aria-hidden="true">monedas</span><span class="oculto" id="tienda-tiene"></span></div>
+            <div class="tienda-mono" id="tienda-mono"></div>
+            <div class="tienda-acciones" id="tienda-acciones"></div>
+            <p class="aviso mal" id="tienda-aviso" role="alert"></p>
+          </div>
+          <div class="estantes">
+            <div class="segmentos tienda-lugares" id="tienda-lugares" role="group" aria-label="qué ver"></div>
+            <div class="prendas" id="tienda-lista"></div>
+            <div class="tienda-ganar"><h3>monedas de este mes</h3><ul id="tienda-mes"></ul><p class="tienda-deuda" id="tienda-deuda" hidden></p></div>
+          </div>
+        </div>
+        <p class="oculto" id="tienda-voz" role="status"></p>
       </section>
 
       <section class="con-datos">

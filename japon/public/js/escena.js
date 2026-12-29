@@ -1,6 +1,6 @@
 // The onsen: a pit cut open in the snow. The water level is the savings.
 import { ANILLOS, ORIGEN, ancho as anchoDe, borde, crearColor } from './color.js';
-import { brazoEn, cabezaDe, crearFigura, cuerpo, encimaDelCuerpo, manoAbraza } from './monos.js';
+import { brazoEn, cabezaDe, crearFigura, cuerpo, encimaDelCuerpo, loQueFlota, manoAbraza, pelucaDetras, vestido } from './monos.js';
 import { azar } from './pelaje.js';
 
 const FONDO = 548;            // water at zero
@@ -13,22 +13,23 @@ const CUELLO = -175;
  * goal gets to the shoulders of everybody. `abre`: how much wider the pool is to each side, and `lejos` how much further
  * it is seen from. `poste`: the signs, always with room of their own.
  * Each place: where, and then the hug: how far, how much the body and the head lean, and the room the heads need.
+ * `flota`: where the water is free for what someone has floating beside them, and `aire` the side with free air.
  */
 const PLANOS = {
   2: { k: 1, abre: 0, lejos: 0, poste: 0, puestos: {
-    a: { x: 447, dx: 77, cuerpo: 2, cabeza: 6, corre: -8, baja: 0 },
-    b: { x: 753, dx: -78, cuerpo: -2, cabeza: -7, corre: 17, baja: 7 },
+    a: { x: 447, dx: 77, cuerpo: 2, cabeza: 6, corre: -8, baja: 0, flota: 346, aire: -1 },
+    b: { x: 753, dx: -78, cuerpo: -2, cabeza: -7, corre: 17, baja: 7, flota: 856, aire: 1 },
   } },
   3: { k: 0.84, abre: 44, lejos: 0.05, poste: -95, puestos: {
-    a: { x: 368, dx: 104, cuerpo: 2, cabeza: 6, corre: -12, baja: 0 },
-    b: { x: 646, dx: -42, cuerpo: -1, cabeza: -5, corre: 2, baja: 3 },
-    der: { x: 815, dx: -83, cuerpo: -2, cabeza: -7, corre: 18, baja: 7 },
+    a: { x: 368, dx: 104, cuerpo: 2, cabeza: 6, corre: -12, baja: 0, flota: 294, aire: -1 },
+    b: { x: 646, dx: -42, cuerpo: -1, cabeza: -5, corre: 2, baja: 3, flota: 582, aire: -1 },
+    der: { x: 815, dx: -83, cuerpo: -2, cabeza: -7, corre: 18, baja: 7, flota: 886, aire: 1 },
   } },
   4: { k: 0.74, abre: 78, lejos: 0.13, poste: 0, puestos: {
-    izq: { x: 323, dx: 100, cuerpo: 2, cabeza: 6, corre: -20, baja: 7 },
-    a: { x: 473, dx: 69, cuerpo: 1, cabeza: 4, corre: -7, baja: 0 },
-    b: { x: 727, dx: -68, cuerpo: -1, cabeza: -5, corre: 6, baja: 3 },
-    der: { x: 877, dx: -99, cuerpo: -2, cabeza: -7, corre: 20, baja: 7 },
+    izq: { x: 323, dx: 100, cuerpo: 2, cabeza: 6, corre: -20, baja: 7, flota: 258, aire: -1 },
+    a: { x: 473, dx: 69, cuerpo: 1, cabeza: 4, corre: -7, baja: 0, flota: 540, aire: 1 },
+    b: { x: 727, dx: -68, cuerpo: -1, cabeza: -5, corre: 6, baja: 3, flota: 660, aire: -1 },
+    der: { x: 877, dx: -99, cuerpo: -2, cabeza: -7, corre: 20, baja: 7, flota: 942, aire: 1 },
   } },
 };
 const LADOS = ['der', 'izq'];         // the places of whoever joins, in order
@@ -127,6 +128,8 @@ function svg({ k, abre: w, poste, puestos }, gente) {
   const asiento = LLENO + HOMBROS * k;
   const cada = (fn) => gente.map(fn).join('');
   const de = (capa, clase) => cada(({ q, fig, pelo }) => parte(q, capa(fig, q), clase, pelo));
+  // out of the clip of the water: moving inside it would paint the whole pool again
+  const flotan = cada(({ lado, fig, pelo }) => loQueFlota(fig) && `<g class="${pelo}" transform="translate(${puestos[lado].flota} 9) scale(${k})"><g class="flota">${loQueFlota(fig)}</g></g>`);
   const corrido = (dentro) => (poste ? `<g transform="translate(${poste} 0)">${dentro}</g>` : dentro);
   return `
 ${avion}
@@ -147,7 +150,8 @@ ${[...gente].reverse().map(({ q, pelo }) => parte(q, '<g class="brazo-detras"></
 ${de((fig) => `<g class="cuerpo">${cuerpo(fig)}</g>`)}
 ${de(() => '<g class="cuerpo"><g class="brazos"></g></g>')}
 ${de((fig, q) => `${manoSobre(q, gente) && `<g class="mano-abraza">${manoSobre(q, gente)}</g>`}<g class="cuerpo">${encimaDelCuerpo(fig, k !== 1)}</g>`)}
-${de((fig) => cabezaDe(fig), 'de-cabeza')}
+${gente.some(({ fig }) => pelucaDetras(fig)) ? `
+${de(pelucaDetras, 'de-cabeza')}` : ''}${de((fig) => cabezaDe(fig), 'de-cabeza')}
 </g>`)}
 <clipPath id="pozo-forma"><path d="${abierto('M284 300H918C900 344 900 372 900 412S914 508 896 560S800 598 600 598S320 590 304 560S306 454 300 412S300 344 284 332Z', w)}"/></clipPath>
 ${tinte(...ORIGEN, `<g clip-path="url(#pozo-forma)"><g class="nivel">
@@ -155,7 +159,7 @@ ${tinte(...ORIGEN, `<g clip-path="url(#pozo-forma)"><g class="nivel">
 ${cada(({ q, lado }) => `<g class="va-${q}">${anillos(puestos[lado].x, Math.round((q === 'a' ? 82 : q === 'b' ? 70 : 75) * k))}</g>`)}
 <g class="ondas">${'<path d="M450 12A150 13 0 0 0 750 12"/>'.repeat(3)}</g>
 <g class="agua-brillo"><path d="M560 44h34M604 44h10M690 78h44M350 70h30M470 96h26M820 40h22"/></g>
-</g></g>`)}
+</g></g>`)}${flotan && `<g class="nivel">${flotan}</g>`}
 ${piedra(301, x(322), 564, 62, 32)}${piedra(311, x(884), 564, 60, 32)}${piedra(321, x(296), 498, 40, 46)}${piedra(331, x(908), 500, 40, 44)}
 ${piedra(341, x(908), 430, 44, 40)}${piedra(351, x(290), 430, 40, 40)}${piedra(371, x(920), 362, 56, 38, true)}${piedra(381, x(986), 342, 40, 24, true)}${piedra(391, x(278), 384, 40, 27)}
 ${[[401, 398, 580, 50, 20], [411, 492, 585, 48, 17], [421, 588, 585, 54, 18], [431, 690, 585, 50, 18], [441, 794, 580, 54, 20]].map(([seed, px, y, rx, ry]) => piedra(seed, abajo(px), y, Math.round(rx * (1 + w / 300)), ry)).join('')}
@@ -170,12 +174,17 @@ function manoSobre(q, gente) {
 }
 
 /** Who goes where. The ones who joined sit at the ends, and everybody is drawn from the ends inwards, with `a` in front. */
-function acomodaGente(otros) {
-  const nuevos = otros.map(({ q, mono }, i) => {
-    const fig = crearFigura({ id: `mono-${q}`, mono, lado: LADOS[i] });
+function acomodaGente(otros, ropa) {
+  const nuevos = otros.map(({ q, mono, puesto }, i) => {
+    const fig = crearFigura({ id: `mono-${q}`, mono, lado: LADOS[i], puesto });
     return { q, lado: LADOS[i], fig, pelo: fig.clase };
   });
-  return [...nuevos, { q: 'b', lado: 'b', fig: 'b' }, { q: 'a', lado: 'a', fig: 'a' }];
+  const { puestos } = PLANOS[otros.length + 2];
+  const dueno = (q) => {
+    const fig = vestido(q, ropa[q], { lado: puestos[q].aire });
+    return { q, lado: q, fig, ...(fig.clase && { pelo: fig.clase }) };
+  };
+  return [...nuevos, dueno('b'), dueno('a')];
 }
 
 /** `el` is the scene, `fondo` the grey sky behind it, and `lienzos` where the colour is painted. `alFin`: the show ended. */
@@ -220,8 +229,8 @@ export function crearEscena({ el, fondo, lienzos, portada, alFin }) {
   let llegando = null;                 // someone on their way to the water: see `llega`
 
   /** Draws the pool for whoever is in it. */
-  function monta(otros) {
-    gente = acomodaGente(otros);
+  function monta(otros, ropa = {}) {
+    gente = acomodaGente(otros, ropa);
     plano = PLANOS[gente.length];
     el.innerHTML = svg(plano, gente);
     el.classList.toggle('en-grupo', gente.length > 2);
@@ -477,13 +486,16 @@ export function crearEscena({ el, fondo, lienzos, portada, alFin }) {
     });
   }
 
-  let firma = '[]';
+  let firma = '[[],{}]';
   return {
     abraza,
     llega,
-    /** Who is in the pool besides the owners, in order: [{ q, mono }]. Only a change draws it again. */
-    grupo(otros) {
-      const nueva = JSON.stringify(otros);
+    /**
+     * Who is in the pool besides the owners, in order: [{ q, mono, puesto }], and what the owners changed of their
+     * clothes, by name. Only a change draws it again.
+     */
+    grupo(otros, ropa = {}) {
+      const nueva = JSON.stringify([otros, ropa]);
       if (nueva === firma) return;
       firma = nueva;
       cancelAnimationFrame(cuadro);
@@ -491,7 +503,7 @@ export function crearEscena({ el, fondo, lienzos, portada, alFin }) {
       if (hasta !== Infinity) hasta = 0;
       llegando = null;
       el.classList.remove('abrazo', 'abrazando');
-      monta(otros);
+      monta(otros, ropa);
       if (real) nivel(color.jugando ? { ...real, parte: 1 } : real);
       color.repinta();
       if (hasta) { antes = performance.now(); cuadro = requestAnimationFrame(mueve); }

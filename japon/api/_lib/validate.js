@@ -1,3 +1,4 @@
+import { GRATIS, LUGARES_ROPA, NADA, PRENDAS, deFabrica, monedero, prendaDe } from '../../public/js/monedas.js';
 import { LUGARES } from './grupo.js';
 
 const ID = /^[a-f0-9]{16}$/;
@@ -250,6 +251,35 @@ export function parseRecorrido(raw) {
 // the day it was ticked, where they live
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
 
+/* ——— The shop: what each one owns and wears. The coins are never stored, see public/js/monedas.js ——— */
+
+const unaPrenda = (lista) => (value, at) => (typeof value === 'string' && Object.hasOwn(lista, value) ? value : fail(`${at} is not a thing of the shop`));
+const enVenta = unaPrenda(PRENDAS);
+const lugarRopa = unaDe(LUGARES_ROPA);
+const ropaDe = (lugar, value, at) => (unaPrenda({ ...PRENDAS, ...GRATIS })(value, at) && prendaDe(value).lugar === lugar ? value : fail(`${at} does not go there`));
+
+function parseRopero(raw, at) {
+  const { tiene, puesto } = completo({
+    tiene: lista(enVenta, 0, Object.keys(PRENDAS).length),
+    puesto: (value, en) => (isObject(value) ? Object.fromEntries(Object.entries(value).map(([lugar, x]) => [lugarRopa(lugar, en), x === NADA ? x : ropaDe(lugar, x, `${en}.${lugar}`)])) : fail(`${en} must be an object`)),
+  }, [], raw, at);
+  if (new Set(tiene).size !== tiene.length) fail(`${at}.tiene has a thing twice`);
+  if (Object.values(puesto).some((x) => Object.hasOwn(PRENDAS, x) && !tiene.includes(x))) fail(`${at}.puesto has something that is not theirs`);
+  return { tiene, puesto };
+}
+
+/** Changes the clothes of someone. What they came with is not written down, so whoever changes nothing has nothing stored. */
+function cambiaRopero(persona, q, cambia) {
+  const ropero = { tiene: [...(persona.ropero?.tiene ?? [])], puesto: { ...persona.ropero?.puesto } };
+  cambia(ropero);
+  const suyo = deFabrica(q, persona.mono);
+  for (const [donde, x] of Object.entries(ropero.puesto)) {
+    if (x === suyo || (x === NADA && prendaDe(suyo)?.lugar !== donde)) delete ropero.puesto[donde];
+  }
+  if (ropero.tiene.length || Object.keys(ropero.puesto).length) persona.ropero = ropero;
+  else delete persona.ropero;
+}
+
 /** The whole document, for the first load. */
 export function parseDatos(raw) {
   if (!isObject(raw)) fail('datos must be an object');
@@ -268,7 +298,10 @@ export function parseDatos(raw) {
   const cada = (fn) => Object.fromEntries(PERSONAS.map((q) => [q, fn(q)]));
   return {
     viaje,
-    personas: cada((q) => campos(PERSONA, raw.personas?.[q], `personas.${q}`, true)),
+    personas: cada((q) => ({
+      ...campos(PERSONA, raw.personas?.[q], `personas.${q}`, true),
+      ...(raw.personas[q].ropero !== undefined && { ropero: parseRopero(raw.personas[q].ropero, `personas.${q}.ropero`) }),
+    })),
     plan: cada((q) => plan(raw.plan?.[q], `plan.${q}`)),
     aportes: Object.fromEntries(Object.entries(aportes).map(([key, value]) => [id(key), aporte(value, viaje)])),
     ...(raw.recordatorios !== undefined && { recordatorios: parseRecordatorios(raw.recordatorios) }),
@@ -399,8 +432,52 @@ const OPS = {
     const q = quien(propios)(body.quien, 'quien');
     const nuevos = campos(propios === PERSONAS ? PERSONA : PERSONA_INVITADO, body.campos, 'campos');
     return (datos) => {
-      Object.assign(datos.personas[q], nuevos);
-      if (nuevos.abrigo === false) delete datos.personas[q].abrigo;
+      const persona = datos.personas[q];
+      const llevaba = persona.mono?.lleva;
+      Object.assign(persona, nuevos);
+      if (nuevos.abrigo === false) delete persona.abrigo;
+      // what they just chose for their monkey shows, whatever was in its place
+      if (persona.ropero && nuevos.mono && nuevos.mono.lleva !== llevaba) cambiaRopero(persona, q, ({ puesto }) => { delete puesto[prendaDe(nuevos.mono.lleva).lugar]; });
+    };
+  },
+
+  /** Buys a thing and puts it on. Whoever has it already is not charged again, so a retry is safe. */
+  comprar(body, propios) {
+    const q = quien(propios)(body.quien, 'quien');
+    const prenda = enVenta(body.prenda, 'prenda');
+    return (datos) => {
+      const persona = datos.personas[q];
+      if (persona.ropero?.tiene.includes(prenda)) return;
+      if (monedero(datos, q, hoy().slice(0, 7)).saldo < PRENDAS[prenda].precio) throw new GoneError('Not enough coins');
+      cambiaRopero(persona, q, ({ tiene, puesto }) => {
+        tiene.push(prenda);
+        puesto[PRENDAS[prenda].lugar] = prenda;
+      });
+    };
+  },
+
+  /** Gives a thing back for all it cost, and takes it off. */
+  regresar(body, propios) {
+    const q = quien(propios)(body.quien, 'quien');
+    const prenda = enVenta(body.prenda, 'prenda');
+    return (datos) => {
+      if (!datos.personas[q].ropero?.tiene.includes(prenda)) return;
+      cambiaRopero(datos.personas[q], q, (ropero) => {
+        ropero.tiene = ropero.tiene.filter((x) => x !== prenda);
+        if (ropero.puesto[PRENDAS[prenda].lugar] === prenda) delete ropero.puesto[PRENDAS[prenda].lugar];
+      });
+    };
+  },
+
+  /** Puts something on in its place, or with null leaves that place empty. */
+  vestir(body, propios) {
+    const q = quien(propios)(body.quien, 'quien');
+    const donde = lugarRopa(body.lugar, 'lugar');
+    const prenda = body.prenda === null ? NADA : ropaDe(donde, body.prenda, 'prenda');
+    return (datos) => {
+      const persona = datos.personas[q];
+      if (Object.hasOwn(PRENDAS, prenda) && !persona.ropero?.tiene.includes(prenda)) throw new GoneError('That is not theirs any more');
+      cambiaRopero(persona, q, ({ puesto }) => { puesto[donde] = prenda; });
     };
   },
 
@@ -444,7 +521,7 @@ const OPS = {
   },
 };
 // what a newcomer can do once they are in, always on their own things
-const OPS_INVITADO = ['aporte', 'mover', 'devolver', 'plan', 'persona'];
+const OPS_INVITADO = ['aporte', 'mover', 'devolver', 'plan', 'persona', 'comprar', 'regresar', 'vestir'];
 
 /** An operation of the owners. */
 export function parseOp(body, llave) {

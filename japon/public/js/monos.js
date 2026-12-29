@@ -1,6 +1,8 @@
 // The two of them, and whoever joins. Origin: where they sit, at the centre; y goes up as negative.
 // Each comes in layers (body, arms, wet fur, head) so they can hug with every part in its place.
+import { llevaPuesto } from './monedas.js';
 import { azar, brazo, manto, melena } from './pelaje.js';
+import { PRENDAS_DIBUJO, mangaEn, torso } from './prendas.js';
 
 const TAU = Math.PI * 2;
 const gauss = (a, centro, ancho) => {
@@ -61,6 +63,9 @@ const vincha = `
 <path class="rojo" d="M-88-42Q-78-50-69-42Q-64-31-71-24Q-82-20-89-28Q-93-36-88-42Z"/><path class="trazo-rojo" d="M-86-37q7 2 13-3M-84-28q5-4 11-3"/>
 </g>`;
 
+/** Over a wig the headband goes on until the edge of the hair: there is no fur to go under. */
+const VINCHA_FIN = '<path class="rojo" d="M78-38C88-30 95-21 100-10L92 1C88-9 83-16 75-24Z"/><path class="rojo-sombra" d="M75-28C83-20 90-10 95-4L92 1C88-9 83-16 75-24Z"/>';
+
 const petalo = (r) =>
   `<g transform="rotate(${r})"><path class="azul" d="M0-3C-13-9-15-25-5-29Q-1-30 0-26Q1-30 5-29C15-25 13-9 0-3Z"/><path class="azul-sombra" d="M0-3C13-9 15-25 5-29C8-20 6-10 0-3Z"/><path class="trazo-azul" d="M0-8V-19"/></g>`;
 const flor = `
@@ -85,11 +90,9 @@ ${extra}
 ${encima}`;
 }
 
-const torso = (w) => (t) => (40 + Math.sin(Math.min(1, t * 1.05) * Math.PI * 0.56) * 48) * w;
-
 /** Wet fur: a darker band with points, that follows the water up. `corto`: it ends at the feet, with nothing in front of them. */
-function mojado(id, w, corto) {
-  const medio = torso(w);
+function mojado(id, w, corto, aire = 0) {
+  const medio = (t) => torso(w)(t) + aire;
   const alto = (t) => -188 + t * (corto ? 180 : 216);
   const lado = (s) => Array.from({ length: 13 }, (_, i) => `${s * (medio(i / 12) + 4 + i)} ${alto(i / 12)}`);
   let puntas = 'M-130 200V0';
@@ -113,24 +116,32 @@ const FIGURA = {
 const figura = (q) => FIGURA[q] ?? q;
 
 export function cuerpo(q) {
-  const { seed, w, claro } = figura(q);
-  return `
-${manto({ seed, cx: 0, arriba: -188, abajo: -14, medio: torso(w), filas: 17, claro })}
-${rodilla(seed + 5, -46 * w, claro)}${rodilla(seed + 6, 46 * w, claro - 0.05)}
+  const { seed, w, claro, ropa } = figura(q);
+  return `${ropa?.detras ?? ''}
+${manto({ seed, cx: 0, arriba: -188, abajo: -14, medio: torso(w), filas: 17, claro })}${ropa?.torso ?? ''}
+${rodilla(seed + 5, -46 * w, claro)}${rodilla(seed + 6, 46 * w, claro - 0.05)}${ropa?.falda ?? ''}
 ${pie(-44 * w, 1)}${pie(44 * w, -1)}`;
 }
 
 /** What goes over the arms: the wet fur and the shadow of the head. */
 export function encimaDelCuerpo(q, corto = false) {
-  const { id, w } = figura(q);
-  return `${mojado(id, w, corto)}
+  const { id, w, ropa } = figura(q);
+  return `${mojado(id, w, corto, ropa ? 9 : 0)}
 <path class="bajo-cabeza" d="M${-66 * w}-172Q0-128 ${66 * w}-172Q${40 * w}-206 0-206T${-66 * w}-172Z"/>`;
 }
 
 export function cabezaDe(q) {
-  const { id, seed, altura, giro, clase = '', ...resto } = figura(q);
+  const { id, seed, altura, giro, clase = '', ropa: _, ...resto } = figura(q);
   return `<g class="cabeza${clase && ` ${clase}`}" id="${id}-cabeza" transform="translate(0 ${altura}) rotate(${giro})"><g class="cabeza-mueve">${cabeza({ ...resto, seed: seed + 10 })}</g></g>`;
 }
+
+/** The long hair of a wig, that goes behind every head: '' for whoever has none. */
+export function pelucaDetras(q) {
+  const { id, altura, giro, ropa } = figura(q);
+  return ropa?.pelo ? `<g id="${id}-atras" transform="translate(0 ${altura}) rotate(${giro})"><g class="cabeza-mueve">${ropa.pelo}</g></g>` : '';
+}
+/** What floats beside them, to be put at the water line. */
+export const loQueFlota = (q) => figura(q).ropa?.flota ?? '';
 
 /* ——— Who joins: what they chose, on a figure between the two of them ——— */
 
@@ -170,6 +181,46 @@ ${vuelta(9, '<path class="tela" d="M0-4C-8-10-9-26-4-31Q0-34 4-31C9-26 8-10 0-4Z
 <circle class="yema" r="9"/><path class="yema-sombra" d="M6.400-6.400A9 9 0 0 1-6.400 6.400Q5 5 6.400-6.400Z"/></g>` },
 };
 
+/** Every thing there is, by its name: what they came with and what the shop has. */
+export const PIEZAS = { vincha: { extra: vincha, caja: [-128, -76, 212, 100] }, 'flor-azul': { extra: flor, caja: [30, -82, 72, 82] }, ...ROPA, ...PRENDAS_DIBUJO };
+const CAJAS = { bufanda: [-92, 34, 184, 166], panuelo: [-92, 40, 184, 128], anteojos: [-64, -30, 128, 50], lazo: [-96, -96, 100, 76], aros: [-118, -26, 64, 72], flor: [-110, -94, 90, 88] };
+for (const [id, caja] of Object.entries(CAJAS)) PIEZAS[id].caja = caja;
+
+// arms hanging, for the clothes that have sleeves when nobody is in them
+const COLGADA = [[1, 0], [-1, 0]].map(([s]) => ({ puntos: [[s * 58, -162], [s * 92, -142], [s * 106, -112], [s * 104, -58]], grosor: [54, 40] }));
+/** A thing of the shop, on its own. */
+export function muestraDe(id) {
+  const x = PIEZAS[id];
+  if (x.flota) return x.flota;
+  if (x.vuela) return x.vuela(1);
+  return `<g class="${id === 'vincha' ? 'de-rojo' : 'de-verde'}">${x.espalda?.(0.9) ?? ''}${x.espalda ? '' : (x.torso?.(0.9) ?? '') + (x.falda?.(0.9) ?? '')}${x.manga ? COLGADA.map((brazo) => mangaEn(x.manga, brazo)).join('') : ''}${x.atras ?? ''}${x.detras ?? ''}${x.puesto ?? ''}${x.extra ?? ''}</g>`;
+}
+
+/** The pieces of everything someone has on (by place), put together for a figure. `lado` is the side with room: 1 right, -1 left. */
+function viste(puesto, { w, ancho }, lado) {
+  const de = (lugar) => PIEZAS[puesto[lugar]] ?? {};
+  const [peluca, cabezal, cara, cuello, ropa, cerca] = ['peluca', 'cabeza', 'cara', 'cuello', 'cuerpo', 'lado'].map(de);
+  const oido = 76 * ancho ** 0.5;
+  return {
+    detras: cuello.detras, puesto: cara.puesto,
+    // over a wig the ears are drawn again: they always show
+    extra: `${peluca.extra ?? ''}${peluca.extra && puesto.cabeza === 'vincha' ? vincha + VINCHA_FIN : cabezal.extra ?? ''}${peluca.orejas ? oreja(oido, 1) + oreja(-oido, -1) : ''}${cara.extra ?? ''}`,
+    ropa: {
+      detras: (cerca.vuela?.(lado) ?? '') + (ropa.espalda?.(w) ?? ''), torso: ropa.torso?.(w), falda: ropa.falda?.(w), manga: ropa.manga,
+      pelo: peluca.atras, flota: cerca.flota,
+    },
+  };
+}
+
+/** One of the owners with something else on. Without changes it is only their name: the drawing of always. */
+export function vestido(q, puesto, { id = `mono-${q}`, lado = 1 } = {}) {
+  if (!puesto && id === `mono-${q}`) return q;
+  const lleva = llevaPuesto(q, null, puesto);
+  const suyo = FIGURA[q];
+  const conVincha = lleva.cabeza === 'vincha' && !lleva.peluca;
+  return { ...suyo, ...viste(lleva, suyo, lado), id, clase: q === 'a' ? 'de-rojo' : 'de-azul', encima: q === 'a' && conVincha ? suyo.encima : '', brazos: BRAZOS[q], esA: q === 'a' };
+}
+
 const espejo = (poses) => poses.map((p) => p.map((v, i) => (i % 2 === 0 ? -v : v)));
 
 /** The same arms for the two sides: `der` sits to the right of the owners and hugs to the left, `izq` the other way round. */
@@ -187,12 +238,14 @@ const BRAZOS_DER = {
 };
 
 /** The figure of someone who joined. `mono` is what they chose, `lado` where they sit. */
-export function crearFigura({ id, mono, lado = 'der' }) {
+export function crearFigura({ id, mono, lado = 'der', puesto }) {
   const izq = lado === 'izq';
   const poses = (cual) => (izq ? espejo(BRAZOS_DER[cual]) : BRAZOS_DER[cual]);
+  const talla = { w: 0.9, ancho: 0.92 };
   return {
-    id, seed: izq ? 211 : 127, w: 0.9, claro: 0.05, ancho: 0.92, copete: 6, k: 0.97, giro: izq ? 5 : -4, altura: -238,
-    ojos: mono.ojos, clase: `pelo-${mono.pelo} de-${mono.color}`, extra: '', ...ROPA[mono.lleva],
+    id, seed: izq ? 211 : 127, ...talla, claro: 0.05, copete: 6, k: 0.97, giro: izq ? 5 : -4, altura: -238,
+    ojos: mono.ojos, clase: `pelo-${mono.pelo} de-${mono.color}`, extra: '',
+    ...(puesto ? viste(llevaPuesto(null, mono, puesto), talla, izq ? -1 : 1) : ROPA[mono.lleva]),
     brazos: {
       fuera: { seed: izq ? 161 : 151, grosor: [44, 23], claro: 0.03, mano: 0.82, poses: poses('fuera') },
       dentro: { seed: izq ? 162 : 152, grosor: [44, 23], claro: 0.08, mano: 0.82, poses: poses('dentro') },
@@ -202,7 +255,7 @@ export function crearFigura({ id, mono, lado = 'der' }) {
 
 /** One of them alone and whole, to be looked at up close. */
 export const enteroDe = (fig) =>
-  `<g class="mono ${fig.clase}"><g class="salto"><g class="cuerpo">${cuerpo(fig)}${brazoEn(fig, 'dentro', 0)}${brazoEn(fig, 'fuera', 0)}${encimaDelCuerpo(fig)}</g>${cabezaDe(fig)}</g></g>`;
+  `<g class="mono ${fig.clase}"><g class="salto"><g class="cuerpo">${cuerpo(fig)}${brazoEn(fig, 'dentro', 0)}${brazoEn(fig, 'fuera', 0, false, true)}${encimaDelCuerpo(fig)}</g>${pelucaDetras(fig)}${cabezaDe(fig)}</g></g>`;
 
 /*
  * The arms go from rest to the hug through a point on the way: [rest, way, hug].
@@ -243,10 +296,11 @@ const A_EN_MEDIO = [-58, -162, -98, -128, -88, -90, -46, -96, -36, -98, -92];
 /** One arm at a moment of the hug, `p` from 0 (rest) to 1. `tapado`: its hand is out of sight. `medio`: someone sits on that side too. */
 export function brazoEn(q, cual, p, tapado = false, medio = false) {
   const { seed, grosor, claro, mano: talla, poses: [reposo, m, h] } = (BRAZOS[q] ?? q.brazos)[cual];
-  const r = medio && q === 'a' && cual === 'fuera' ? A_EN_MEDIO : reposo;
+  const r = medio && (q === 'a' || q.esA) && cual === 'fuera' ? A_EN_MEDIO : reposo;
   const v = r.map((x, i) => (1 - p) ** 2 * x + 2 * p * (1 - p) * m[i] + p * p * h[i]);
   const puntos = [0, 2, 4, 6].map((i) => [v[i], v[i + 1]]);
-  return (tapado ? '' : mano(v[8], v[9], v[10], talla)) + brazo({ seed, puntos, grosor, claro });
+  const manga = q.ropa?.manga;
+  return (tapado ? '' : mano(v[8], v[9], v[10], talla)) + brazo({ seed, puntos, grosor, claro }) + (manga ? mangaEn(manga, { puntos, grosor }) : '');
 }
 
 /** The hand that comes from behind and holds on to the other. In the coordinates of the one being hugged. */

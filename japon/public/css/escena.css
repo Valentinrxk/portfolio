@@ -368,3 +368,21 @@
   .lienzo { display: block; opacity: 0; transition: opacity 1.2s; }
   .lienzo.visible { opacity: 1; }
 }
+
+/* ——— What comes from the shop ——— */
+.de-rojo { --tela: #e10600; --tela-sombra: #a30a08; --tela-luz: #ffb3ac; }
+.de-azul { --tela: #3f6fe0; --tela-sombra: #2a4fb4; --tela-luz: #bccdf9; }
+@media (prefers-reduced-motion: no-preference) {
+  .coleta { transform-origin: 78px -80px; animation: coleta 3.8s ease-in-out infinite alternate; }
+  .coleta-2 { transform-origin: -78px -80px; animation-delay: -1.3s; }
+  @keyframes coleta { from { transform: rotate(-1.6deg); } to { transform: rotate(2deg); } }
+  .flota { animation: flota 3.6s ease-in-out infinite alternate; }
+  @keyframes flota { from { transform: translateY(1.5px) rotate(-2.5deg); } to { transform: translateY(-2.5px) rotate(3deg); } }
+  .globo, .nubecita { animation: sube 4.8s ease-in-out infinite alternate; }
+  @keyframes sube { from { transform: translateY(4px); } to { transform: translateY(-5px); } }
+  .ala { transform-origin: 44px -138px; animation: ala 2.6s ease-in-out infinite alternate; }
+  @keyframes ala { from { transform: rotate(-2deg); } to { transform: rotate(4deg); } }
+  .brote { transform-origin: 2px -86px; animation: coleta 2.9s ease-in-out infinite alternate; }
+}
+/* with three or four hugging there is plenty moving already */
+.en-grupo:is(.abrazando, .abrazo) :is(.coleta, .brote, .ala, .globo, .nubecita, .flota) { animation-play-state: paused; }

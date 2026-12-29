@@ -167,7 +167,7 @@ Evidence:
 - RDD: not run; nothing is committed. Engram mirror: still pending.
 
 ## More people on the trip (2026-12-28)
-Asked by the owner: up to two more people can join, each with their own monkey and their own savings. Route: a delegated writer. Uncommitted.
+Asked by the owner: up to two more people can join, each with their own monkey and their own savings. Route: a delegated writer. Published in 6f9e93b.
 - [x] J14 Invitations, the way in for a newcomer, and the pool, the sums and the map for 2, 3 and 4.
 
 How it works:
@@ -188,10 +188,10 @@ Evidence:
 - Frame times at 390 px, 4x CPU, headless: at rest p95 16.7 ms with 2 and with 4; the big show p95 16.8 ms with 2 and 33.3 ms with 4.
 - WebKit at 390 and 1440 px, newcomer and owner, with 4: looks right.
 - Not checked: a physical iPhone and its keyboard, a screen reader, the share sheet, the live store.
-- RDD: not run; nothing is committed. Engram mirror: pending.
+- RDD: not run. Committed and published in 6f9e93b. Engram mirror: pending.
 
 ## J15 What it covers (2026-12-28)
-Asked by the owner: whoever is invited was told they do not make it when they did cover the trip, only not the money for the unexpected. The page now says what the money covers and what it does not. Route: one delegated writer. Uncommitted.
+Asked by the owner: whoever is invited was told they do not make it when they did cover the trip, only not the money for the unexpected. The page now says what the money covers and what it does not. Route: one delegated writer. Published in 3152487.
 - [x] J15 The way in and the newcomer's page tell the ticket, each part, the money for the unexpected and shopping apart, live.
 
 How it works:
@@ -208,4 +208,28 @@ Evidence:
 - Chrome at 360, 390 and 1440 px, day and night: every level in pesos and usd, with and without parts, the clothes on and off, reload halfway, keyboard only, reduced motion. No overflow, console clean.
 - The owners' page has the same texts and figures as before at 360, 390 and 1440 px, with two and with three people, in both modes, but for the note of `resto` that the owner asked to change.
 - Not checked: a physical phone and its keyboard, Safari, a screen reader, the live store, and the function deployed with its import from `public/js`.
+- RDD: not run. Committed and published in 3152487. Engram mirror: pending.
+
+## J16 The little shop (2026-12-29)
+Asked by the owner: saving on the page earns money to buy clothes and accessories for one's monkey, as a reason to keep going. Cute things, not souvenirs of the trip, and wigs. Route: one delegated writer. Uncommitted.
+- [x] J16 "la tiendita": coins for saving, 22 things to buy, and the monkeys wear them everywhere.
+
+How it works:
+- Coins reward constancy, never the amount: 100 to start, 100 for each month with a contribution, 50 more if it reaches its plan, 100 more each time a run of months reaches a multiple of 3. A future month counts when it arrives.
+- No balance is stored. `public/js/monedas.js` has the rules, the prices and the sums, imports nothing, and is used by the page and by `api/_lib`. If a contribution is deleted after its coins were spent, nothing is taken away: the page shows 0 and how many are missing.
+- `persona.ropero` is optional: `tiene`, what they own, and `puesto`, what goes in each of the six slots. Without it, everything is drawn as before. What an owner always wore is not stored; taking it off is stored as `nada`.
+- `comprar`, `regresar` and `vestir` are their own operations. A repeated purchase changes nothing and does not fail. Giving something back returns its full price. A newcomer can only act on their own.
+- Others receive only what a monkey wears, never what it owns nor its coins.
+- `public/js/prendas.js` has the drawings, `public/js/tiendita.js` the section and the coins that rise with the hug. After the big show, the coins wait until it ends.
+- What floats beside a monkey is outside the clip of the water: moving inside it repainted the pool and lost frames in the hug.
+
+Evidence:
+- `japon` tests: 139 pass, five runs (17 new, seen failing first). The privacy sweep covers the new field and operations, errors included.
+- Chrome, as an owner and as a newcomer: earn, try on, buy, wear, take off, give back, not enough coins, a contribution deleted after buying, two devices buying at once, the store failing and the retry, reload, keyboard, reduced motion. Console clean.
+- No overflow at 360, 390, 768, 1440 and 1920 px; every button of the section is at least 44 px.
+- Without `ropero` the markup of the scene equals the published one with 2, 3 and 4, at rest and hugging, and the other sections measure the same at 390 px. The cards of "cada uno" have a new "vestir" button.
+- Every thing looked at on the monkeys, and 36 combinations. The yellow chick is hard to tell on the blond curls.
+- Frame times at 390 px, 4x CPU, headless, everything worn. With 2: p95 16.7 ms at rest and in the hug, 16.8 ms in the big show. With 4: 16.7 ms at rest, 33.3 ms in the hug (16.8 ms undressed) and 33.3 ms in the show.
+- WebKit at 390 px: buying works and it looks right, seen behind the question of who uses the device.
+- Not checked: a physical phone, a screen reader, the live store, and the deployed function with its new import from `public/js`.
 - RDD: not run; nothing is committed. Engram mirror: pending.

@@ -6,10 +6,12 @@ import { siguiente } from './festejo.js';
 import { cuantos, enFila } from './grupo.js';
 import { crearLlegada } from './llegada.js';
 import { crearMapa } from './mapa.js';
-import { cabezaDe, crearFigura } from './monos.js';
+import { ganadas, llevaPuesto, prendaDe } from './monedas.js';
+import { cabezaDe, crearFigura, pelucaDetras } from './monos.js';
 import { alcance } from './partes.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { crearTaller } from './taller.js';
+import { crearGanancia, crearTiendita } from './tiendita.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
@@ -63,8 +65,15 @@ const cada = (fn) => Object.fromEntries(mios().map((q) => [q, fn(q)]));
 /** How many are going, and if someone joined the two of them. */
 const somos = () => datos.grupo?.gente ?? 2;
 const enGrupo = () => somos() > 2;
-/** Whoever joined, in the order they sit: [{ q, mono }]. */
-const sumados = () => ['c', 'd'].map((q) => ({ q, mono: q === yo ? datos.personas[yo].mono : datos.grupo?.otros[q]?.mono })).filter((x) => x.mono);
+/** What someone changed of what they wear, or undefined if nothing. */
+const ropaDe = (q) => {
+  const puesto = datos.personas[q] ? datos.personas[q].ropero?.puesto : datos.grupo?.otros[q]?.puesto;
+  return puesto && Object.keys(puesto).length ? puesto : undefined;
+};
+const ropaDuenos = () => Object.fromEntries(PERSONAS.map((q) => [q, ropaDe(q)]));
+/** Whoever joined, in the order they sit: [{ q, mono, puesto }]. */
+const sumados = () => ['c', 'd'].map((q) => ({ q, mono: q === yo ? datos.personas[yo].mono : datos.grupo?.otros[q]?.mono, puesto: ropaDe(q) })).filter((x) => x.mono);
+const llevaEn = (q) => llevaPuesto(q, sumados().find((x) => x.q === q)?.mono, ropaDe(q));
 const dosNombres = () => enFila(PERSONAS.map(nombre));
 /** How far the plan of whoever joined goes. */
 const suAlcance = (k) => alcance(cuentas.desglose(yo), k.fin, datos.personas[yo].compras);
@@ -92,12 +101,19 @@ function pone(el, html) {
 }
 
 // the same monkeys of the scene, seen up close
-const cara = (q) =>
-  `<svg class="cara" viewBox="${{ a: '-130 -352 236 212', b: '-114 -342 236 212' }[q] ?? '-122 -354 244 226'}" aria-hidden="true">${porLlegar.includes(q) ? sueltaDe(q) : `<use href="#mono-${q}-cabeza"/>`}</svg>`;
+const ALTAS = ['conejo', 'gato', 'brote', 'pollito', 'monio'];
+function cara(q) {
+  const { peluca, cabeza } = llevaEn(q);
+  // with tall ears or a wig, seen from a bit further away
+  const caja = peluca || ALTAS.includes(cabeza) ? { a: '-148 -424 296 270', b: '-134 -412 296 270' }[q] ?? '-142 -418 296 270'
+    : { a: '-130 -352 236 212', b: '-114 -342 236 212' }[q] ?? '-122 -354 244 226';
+  return `<svg class="cara" viewBox="${caja}" aria-hidden="true">${porLlegar.includes(q) ? sueltaDe(q) : `${peluca === 'coletas' ? `<use href="#mono-${q}-atras"/>` : ''}<use href="#mono-${q}-cabeza"/>`}</svg>`;
+}
 // whoever is still on the way has no figure in the scene to copy: theirs is drawn apart
 function sueltaDe(q) {
   const i = sumados().findIndex((x) => x.q === q);
-  return cabezaDe(crearFigura({ id: `suelta-${q}`, lado: i ? 'izq' : 'der', mono: sumados()[i].mono }));
+  const fig = crearFigura({ id: `suelta-${q}`, lado: i ? 'izq' : 'der', mono: sumados()[i].mono, puesto: ropaDe(q) });
+  return pelucaDetras(fig) + cabezaDe(fig);
 }
 
 const recorrido = crearMapa({ pone, cara, quieto });
@@ -187,6 +203,7 @@ const alCaer = (error) => {
   retenido = null;
   if (llegada.abierta || document.body.dataset.estado === 'invitado') terminaLlegada();
   escena.grupo([]);
+  tiendita.cierra();
   lineaDeEntrada();
   for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   festeja({ tipo: 'sale' });
@@ -249,6 +266,7 @@ function arma() {
   for (const id of ['recordatorios', 'para-ahora', 'hoja-recordatorio']) $(id)?.remove();
   $('ruta-ayuda').textContent = 'tocá un lugar o un tren y los monos te llevan.';
   $('gente-titulo').textContent = 'lo tuyo';
+  $('tienda-ayuda').textContent = 'por cada mes en que ahorrás ganás monedas para vestir a tu mono. son de juguete: comprar acá no toca la plata del viaje.';
   $('extra-ayuda').textContent = 'mové la barra para probar qué pasa si ponés más en cada mes que falta. es solo una prueba: nada cambia hasta que lo guardes.';
   $('meses-ayuda').textContent = 'tocá un mes para cambiar lo previsto o corregir un aporte. la barra llena es lo que ya pusiste y la clara, lo previsto.';
   $('metas-titulo').textContent = 'tus datos';
@@ -286,9 +304,9 @@ async function saluda() {
     if (propio || seVe()) {
       await espera(propio ? 500 : 900);
       if (!datos) break;
-      escena.grupo(enLaPileta());
+      escena.grupo(enLaPileta(), ropaDuenos());
       await escena.llega(q);
-    } else escena.grupo(enLaPileta());
+    } else escena.grupo(enLaPileta(), ropaDuenos());
     if (!datos) break;
     retenido = null;
     pinta();
@@ -356,8 +374,8 @@ function abreLlegada() {
 function hola() {
   estado('invitado');
   const { grupo, viaje } = invitado;
-  const otros = ['c', 'd'].filter((q) => grupo.otros[q]).map((q) => ({ q, mono: grupo.otros[q].mono }));
-  escena.grupo(otros);
+  const otros = ['c', 'd'].filter((q) => grupo.otros[q]).map((q) => ({ q, mono: grupo.otros[q].mono, puesto: grupo.otros[q].puesto }));
+  escena.grupo(otros, Object.fromEntries(PERSONAS.map((q) => [q, grupo.otros[q]?.puesto])));
   escena.pinta({ parte: grupo.ya / grupo.costo, pasajes: (grupo.gente * viaje.pasaje) / grupo.costo, conPasajes: false, conViaje: false });
   const invitan = Object.values(grupo.otros).map((x) => x.nombre);
   pone($('hola'), `<p class="hola-titulo">${seguro(enFila(invitan))} te invitan a japón.</p>
@@ -507,7 +525,7 @@ function pinta() {
   $('bajada').textContent = r.conViaje
     ? `llegaron. ya tienen todo el viaje de ${mesLargo(viaje.viaje)}.`
     : `de ${usd(r.meta)} para viajar los ${cuantos(somos())} en ${mesLargo(viaje.viaje)}. cuando la pileta se llene, nos vamos.`;
-  escena.grupo(enLaPileta());
+  escena.grupo(enLaPileta(), ropaDuenos());
   nombraEscena();
   escena.pinta({ parte: r.ya / r.meta, pasajes: r.pasajes / r.meta, conPasajes: r.conPasajes, conViaje: r.conViaje });
   pintaRapido();
@@ -515,16 +533,24 @@ function pinta() {
   recorrido(datos.recorrido, [...PERSONAS, ...enLaPileta().map((x) => x.q)]);
   if (!yo) agenda();
   gente(r);
+  tiendita.pinta();
   masExtra();
   meses(r);
   metas();
   if (mesAbierto) anotados();
 }
 
+/** Someone with what they have on, in words. */
+function conSuRopa(quien, q, deSiempre) {
+  if (!ropaDe(q)) return deSiempre;
+  const ropa = Object.values(llevaEn(q)).map((id) => prendaDe(id).nombre);
+  return ropa.length ? `${quien} con ${enFila(ropa)}` : quien;
+}
 function nombraEscena() {
+  const duenos = [conSuRopa('un mono', 'a', 'un mono con una vincha roja'), conSuRopa('una mona', 'b', 'una mona con una flor azul')];
   $('escena').setAttribute('aria-label', sumados().length
-    ? `${enFila(['un mono con una vincha roja', 'una mona con una flor azul', ...sumados().map(({ q }) => (q === yo ? 'tu mono' : `el mono de ${nombre(q)}`))])}, en una pileta termal que se llena con el ahorro`
-    : 'un mono con una vincha roja y una mona con una flor azul, en una pileta termal que se llena con el ahorro');
+    ? `${enFila([...duenos, ...sumados().map(({ q }) => conSuRopa(q === yo ? 'tu mono' : `el mono de ${nombre(q)}`, q, q === yo ? 'tu mono' : `el mono de ${nombre(q)}`))])}, en una pileta termal que se llena con el ahorro`
+    : `${duenos.join(' y ')}, en una pileta termal que se llena con el ahorro`);
 }
 
 /* ——— What is coming: each prize is on show before it is won ——— */
@@ -882,7 +908,7 @@ function lotuyo(k) {
   }
   $('mio').className = `placa persona ${tono(yo)}`;
   const d = cuentas.desglose(yo);
-  pone($('mi-cabeza'), `${cara(yo)}<h3>${seguro(nombre(yo))}</h3>`);
+  pone($('mi-cabeza'), `${cara(yo)}<h3>${seguro(nombre(yo))}</h3>${vestirlo(yo)}`);
   pone($('mi-cifra'), `${usd(k.ya)} <small>de ${usd(d.cuesta)}</small>`);
   cobertura(d, suAlcance(k), { ya: k.ya });
   pone($('mis-renglones'), renglones(yo, k));
@@ -898,7 +924,7 @@ function gente(r) {
   pone($('gente'), PERSONAS.map((q) => {
     const k = r.c[q];
     return `<article class="placa persona ${tono(q)}">
-<div class="persona-cabeza">${cara(q)}<h3>${seguro(nombre(q))}</h3></div>
+<div class="persona-cabeza">${cara(q)}<h3>${seguro(nombre(q))}</h3>${vestirlo(q)}</div>
 <p class="cifra">${usd(k.ya)} <small>de ${usd(k.meta)}</small></p>
 <div class="avance"><span data-vars="--p:${Math.min(100, (k.ya / k.meta) * 100)}"></span><i data-vars="--p:${Math.min(100, (viaje.pasaje / k.meta) * 100)}"></i><b data-vars="--p:${Math.min(92, (viaje.pasaje / k.meta) * 100)}">pasaje</b></div>
 ${renglones(q, k)}</article>`;
@@ -914,6 +940,36 @@ $('modo').onclick = (event) => {
   const modo = event.target.closest('button')?.dataset.v;
   if (modo && modo !== datos.viaje.modo) guardar({ type: 'viaje', campos: { modo } });
 };
+
+/* ——— The shop ——— */
+
+const vestirlo = (q) => `<button type="button" class="boton vestirlo" id="vestir-${q}" data-vestir="${q}" aria-label="vestir a ${yo ? 'tu mono' : `el mono de ${seguro(nombre(q))}`}">vestir</button>`;
+const tiendita = crearTiendita({
+  $, pone, quieto, este: () => este(), tono, cara, escribe, recibe, alCaer, carga,
+  ve: () => ({ datos, hoy: cuentas.hoy, mios: mios(), yo }),
+});
+$('gente').addEventListener('click', ({ target }) => {
+  const q = target.closest('[data-vestir]')?.dataset.vestir;
+  if (q) tiendita.abre(q);
+});
+// a shortcut for whoever touches the monkey itself; the buttons are the way for everybody
+$('escena').addEventListener('click', ({ target }) => {
+  const q = target.closest('[data-q]')?.dataset.q;
+  if (datos && !escena.jugando && mios().includes(q)) tiendita.abre(q);
+});
+
+const muestraGanancia = crearGanancia({ el: $('gana'), escena: $('escena'), formulario: $('rapido'), quieto });
+/** The coins of what was just saved, with the hug. The big show goes first: they wait for it to end. */
+async function ganancia(q, antes) {
+  const { hoy } = cuentas;
+  const ahora = ganadas(datos, q, hoy);
+  if (ahora <= antes) return;
+  const motivos = { 50: 'por llegar a lo previsto', 100: 'por el mes', 150: 'por el mes y llegar a lo previsto', 200: 'por el mes y 3 seguidos', 250: 'por el mes, lo previsto y 3 seguidos' }[ahora - antes] ?? 'por la constancia';
+  if (resumen().conViaje && recuerdo.lee('hito.viaje') !== 'si') await espera(2600);
+  else await espera(quieto.matches ? 200 : 650);
+  while (escena.jugando) await espera(400);
+  if (datos && !document.querySelector('dialog[open]')) muestraGanancia({ q, antes, ahora, motivos });
+}
 
 /* ——— What if we put in more ——— */
 
@@ -1264,10 +1320,12 @@ async function anota({ id, nuevo, ...aporte }, { boton, avisa, campo, alEntrar }
     // a disabled button loses the focus; and leaving the amount puts the phone's keyboard away
     if (conFoco === boton || conFoco === campo.monto) boton.focus({ preventScroll: true });
   }
+  const monedasAntes = ganadas(datos, quien, cuentas.hoy);
   alEntrar();
   // back to the pool first: the best part is seeing the water go up
   await arriba();
   recibe(nuevos, Boolean(id));
+  ganancia(quien, monedasAntes);
   if (mueve) return avisaMovido(id, nuevos.movidos[id].aporte);
   const avisaListo = antes ? toast : trasElAbrazo;
   if (mes === YA) {
@@ -1275,7 +1333,7 @@ async function anota({ id, nuevo, ...aporte }, { boton, avisa, campo, alEntrar }
       const actual = (await llamar()).datos.personas[quien].inicial;
       return llamar({ type: 'persona', quien, campos: { inicial: sumarInicial(actual, { monto: -sumado, moneda: 'USD' }) } });
     });
-  } else avisaListo(`${yo ? 'anotado' : nombre(quien)}: ${usd(nuevos.aportes[nuevo].usd)} en ${nombreMes(mes)}.`, { type: 'aporte', id: nuevo, aporte: antes ? sinUsd(antes) : null });
+  } else avisaListo(`${yo ? 'anotado' : nombre(quien)}: ${usd(nuevos.aportes[nuevo].usd)} en ${nombreMes(mes)}.${!antes && mes > cuentas.hoy ? ' las monedas llegan con ese mes.' : ''}`, { type: 'aporte', id: nuevo, aporte: antes ? sinUsd(antes) : null });
 }
 
 /* the short form, in the hero */
@@ -1611,8 +1669,15 @@ $('hoja-invitar').addEventListener('close', () => { $('invitar-cuerpo').innerHTM
 /* ——— Changing one's own monkey ——— */
 
 let taller = null;
+/** What they have from the shop, over the monkey they are choosing: what they pick now goes in its place. */
+function ropaCon(mono) {
+  const puesto = ropaDe(yo);
+  if (!puesto || mono.lleva === datos.personas[yo].mono.lleva) return puesto;
+  const { [prendaDe(mono.lleva).lugar]: _, ...resto } = puesto;
+  return Object.keys(resto).length ? resto : undefined;
+}
 $('cambiar-mono').onclick = () => {
-  taller = crearTaller({ el: $('mono-taller'), id: 'mono-cambio', mono: datos.personas[yo].mono, quieto });
+  taller = crearTaller({ el: $('mono-taller'), id: 'mono-cambio', mono: datos.personas[yo].mono, quieto, ropa: ropaCon });
   avisaEn('mono-aviso')('');
   $('hoja-mono').showModal();
   $('mono-titulo').focus();

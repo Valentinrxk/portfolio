@@ -1,0 +1,119 @@
+/* The shop, and the coins that come with the savings. */
+
+.moneda { width: 1.25em; height: 1.25em; flex: none; }
+.moneda-canto { fill: #a8700f; }
+.moneda-cara { fill: #f2bd38; }
+.moneda-surco { fill: #e3a723; }
+.moneda-sello { fill: #fff0bd; }
+.moneda-brillo { fill: none; stroke: #fff6d8; stroke-width: 1.8; stroke-linecap: round; }
+.tienda-tilde { width: 18px; height: 18px; flex: none; }
+.tienda-tilde circle { fill: var(--graphite); }
+.tienda-tilde path { fill: none; stroke: var(--depth-2); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+#tiendita-titulo:focus-visible { outline: none; }
+#tienda-quien .cara { width: 44px; height: 40px; }
+#tienda-quien button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; }
+.vestirlo { margin-left: auto; }
+
+.tienda { display: grid; gap: clamp(8px, 1vw, 14px); margin-top: clamp(1.8rem, 4vw, 3rem); }
+.tienda .probador { position: relative; display: flex; flex-direction: column; padding: 16px 18px 14px; }
+.tienda-bolsa { position: relative; display: flex; align-items: baseline; gap: 7px; color: var(--tenue); }
+.tienda-bolsa .moneda { align-self: center; width: 28px; height: 28px; }
+.tienda-bolsa strong { font-size: 2rem; letter-spacing: -0.035em; line-height: 1; color: var(--graphite); }
+.vuelan { position: absolute; z-index: 2; top: 0; left: 0; pointer-events: none; }
+.vuelan .moneda { position: absolute; }
+.tienda-mono { display: grid; place-items: end center; flex: 1; }
+.tienda-mono svg { display: block; width: 100%; height: clamp(230px, 64vw, 300px); transform-origin: 50% 100%; overflow: visible; }
+.piso { fill: var(--graphite); opacity: 0.13; }
+.tienda-acciones { min-height: 118px; margin-top: 10px; }
+.prueba-nombre { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
+.prueba-dice { margin-top: 3px; line-height: 1.35; color: var(--tenue); text-wrap: pretty; }
+.prueba-botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.prueba-botones .boton { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; }
+.prueba-botones .boton:is(.rojo, .fuerte, .suave) { flex: 1 1 auto; }
+.prueba-botones .callado { padding: 0 12px; }
+.probador .aviso { min-height: 0; margin: 0; }
+.probador .aviso:not(:empty) { margin-top: 8px; }
+
+.estantes { display: grid; align-content: start; gap: 12px; }
+.tienda-lugares { display: grid; grid-template-columns: repeat(3, 1fr); }
+.tienda-lugares button { min-height: 44px; }
+.prendas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; align-content: start; }
+.prenda { display: flex; flex-direction: column; align-items: center; min-height: 158px; padding: 10px 6px 11px; border-radius: 16px; background: var(--depth-2); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px transparent, 0 2px 6px rgba(0, 0, 0, 0.07); text-align: center; transition: background 0.3s, box-shadow 0.3s, transform 0.5s var(--ease); }
+.prenda svg.a-solas { width: 84px; height: 72px; flex: none; transition: transform 0.6s var(--ease); }
+.prenda-nombre { margin: auto 0; padding: 6px 0 4px; font-size: 0.95rem; font-weight: 500; letter-spacing: -0.015em; line-height: 1.12; text-wrap: balance; }
+.prenda-pie { display: grid; justify-items: center; align-content: start; min-height: 2.5em; font-size: 0.9rem; line-height: 1.25; color: var(--tenue); }
+.prenda-estado { display: flex; align-items: center; gap: 4px; }
+.prenda-estado .tienda-tilde { width: 15px; height: 15px; }
+.prenda-estado:is(.precio, .puesta) { font-weight: 700; color: var(--graphite); }
+.prenda-falta { font-size: 0.875rem; }
+.prenda-falta.alcanza { color: var(--graphite); }
+.prenda[aria-pressed='true'] { background: var(--depth-3); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 2px var(--graphite), var(--sombra-chica); }
+.prenda[aria-pressed='true'] svg.a-solas { transform: scale(1.1); }
+.prenda:active { transform: scale(0.965); transition-duration: 0.1s; }
+@media (hover: hover) { .prenda:not([aria-pressed='true']):hover { background: var(--depth-3); } .prenda:hover svg.a-solas { transform: scale(1.07); } }
+
+.tienda-ganar { padding: 16px 18px 8px; border-radius: 18px; background: var(--depth-2); box-shadow: inset 0 1px 0 var(--edge), var(--sombra-chica); }
+.tienda-ganar h3 { font-size: 1.15rem; letter-spacing: -0.02em; }
+.tienda-ganar ul { margin-top: 8px; list-style: none; }
+.tienda-ganar li { display: flex; align-items: center; gap: 10px; min-height: 40px; line-height: 1.25; }
+.tienda-ganar li + li { border-top: 1px solid var(--borde); }
+.tienda-ganar li > span { flex: 1; }
+.tienda-ganar li i { width: 18px; height: 18px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--borde-fuerte); }
+.tienda-ganar .hecho > span, .tienda-ganar .hecho strong { color: var(--tenue); }
+.tienda-deuda { margin: 4px 0 10px; padding-top: 10px; border-top: 1px solid var(--borde); line-height: 1.4; text-wrap: pretty; }
+
+@media (min-width: 860px) {
+  .tienda { grid-template-columns: minmax(300px, 5fr) 7fr; }
+  .tienda .probador { padding: 22px 26px 20px; }
+  .tienda-mono svg { height: clamp(320px, 32vw, 430px); }
+  .tienda-lugares { grid-template-columns: repeat(6, 1fr); }
+  .prendas { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; min-height: 384px; }
+  .prenda { min-height: 187px; padding: 14px 8px 13px; }
+  .prenda svg.a-solas { width: 112px; height: 94px; }
+  .estantes { grid-template-rows: auto 1fr auto; }
+}
+
+/* ——— The coins, over whoever just saved ——— */
+.portada > .gana { position: absolute; z-index: 2; top: var(--y, 0); left: var(--x, 0); display: grid; justify-items: center; width: max-content; max-width: min(17rem, calc(100% - 24px)); margin: 0; translate: -50% 0; pointer-events: none; text-align: center; }
+.gana-suma { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; min-width: 124px; justify-content: center; padding: 7px 18px 7px 11px; border-radius: 28px; background: var(--depth-3); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--borde), var(--sombra-chica); }
+.gana-suma .moneda { width: 34px; height: 34px; }
+.gana-suma strong { font-size: 1.9rem; letter-spacing: -0.035em; line-height: 1.1; }
+.gana p { margin-top: 6px; padding: 3px 12px; border-radius: 13px; background: var(--depth-3); font-size: 0.95rem; font-weight: 500; line-height: 1.3; box-shadow: 0 0 0 1px var(--borde); }
+.gana-lluvia { position: absolute; top: 0; left: calc(50% - 13px); }
+.gana-lluvia .moneda { position: absolute; width: 26px; height: 26px; }
+[data-estado='listo'] .escena .lugar { cursor: pointer; }
+
+/* four things go two by two, so none is left alone in a row */
+.prendas:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* on a phone the monkey stays in sight while the shelves go by under it */
+@media (max-width: 859px) {
+  .tienda .probador { z-index: 2; display: grid; grid-template: auto 1fr auto / minmax(0, 42fr) minmax(0, 58fr); gap: 0 12px; min-height: 246px; padding: 14px 16px 14px 8px; }
+  .tienda-mono { grid-row: 1 / 3; }
+  .tienda-mono svg { height: 100%; max-height: 236px; }
+  .tienda-bolsa { grid-area: 1 / 2; }
+  .tienda-bolsa strong { font-size: 1.6rem; }
+  .tienda-bolsa .moneda { width: 24px; height: 24px; }
+  .tienda-acciones { grid-area: 2 / 2; display: flex; flex-direction: column; min-height: 0; margin-top: 12px; }
+  .prueba-nombre { font-size: 1.2rem; }
+  .prueba-dice { font-size: 0.95rem; }
+  .prueba-botones { flex-direction: column; flex-wrap: nowrap; gap: 2px; margin-top: auto; padding-top: 8px; }
+  .prueba-botones .boton { min-height: 46px; padding: 0 10px; }
+  .prueba-botones .callado { min-height: 44px; }
+  .probador .aviso { grid-column: 1 / -1; padding-left: 8px; }
+}
+@media (max-width: 859px) and (min-height: 600px) {
+  .tienda .probador { position: sticky; top: calc(max(10px, env(safe-area-inset-top)) + 58px); box-shadow: inset 0 1px 0 var(--edge), 0 0 0 1px var(--borde), var(--sombra-chica); }
+}
+@media (min-width: 600px) and (max-width: 859px) { .tienda .probador { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 860px) {
+  .tienda .probador { align-self: start; position: sticky; top: 76px; }
+  .prendas:has(> :nth-child(10):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 639px) {
+  .gana-suma { min-width: 112px; padding: 4px 15px 4px 8px; }
+  .gana-suma .moneda { width: 30px; height: 30px; }
+  .gana-suma strong { font-size: 1.6rem; }
+  .gana p { margin-top: 3px; padding: 1px 11px; font-size: 0.9rem; }
+}

@@ -7,7 +7,7 @@ import { cuantos, enFila } from './grupo.js';
 import { crearLlegada } from './llegada.js';
 import { crearMapa } from './mapa.js';
 import { ganadas, llevaPuesto, prendaDe } from './monedas.js';
-import { cabezaDe, crearFigura, marcoDeCara, pelucaDetras } from './monos.js';
+import { PIEZAS, cabezaDe, crearFigura, marcoDeCara, pelucaDetras } from './monos.js';
 import { alcance } from './partes.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { crearTaller } from './taller.js';
@@ -101,11 +101,11 @@ function pone(el, html) {
 }
 
 // the same monkeys of the scene, seen up close
-const ALTAS = ['conejo', 'gato', 'brote', 'pollito', 'monio'];
 function cara(q) {
   const { peluca, cabeza } = llevaEn(q);
-  const caja = marcoDeCara(q, { peluca, alto: ALTAS.includes(cabeza) });
-  return `<svg class="cara" viewBox="${caja}" aria-hidden="true">${porLlegar.includes(q) ? sueltaDe(q) : `${peluca === 'coletas' ? `<use href="#mono-${q}-atras"/>` : ''}<use href="#mono-${q}-cabeza"/>`}</svg>`;
+  const techo = PIEZAS[cabeza]?.caja[1] ?? 0;            // how far up it goes
+  const caja = marcoDeCara(q, { peluca: peluca || techo < -104, alto: techo < -132 });
+  return `<svg class="cara" viewBox="${caja}" aria-hidden="true">${porLlegar.includes(q) ? sueltaDe(q) : `${PIEZAS[peluca]?.atras ? `<use href="#mono-${q}-atras"/>` : ''}<use href="#mono-${q}-cabeza"/>`}</svg>`;
 }
 // whoever is still on the way has no figure in the scene to copy: theirs is drawn apart
 function sueltaDe(q) {
@@ -944,7 +944,7 @@ $('modo').onclick = (event) => {
 const vestirlo = (q) => `<button type="button" class="boton vestirlo" id="vestir-${q}" data-vestir="${q}" aria-label="vestir a ${yo ? 'tu mono' : `el mono de ${seguro(nombre(q))}`}">vestir</button>`;
 const tiendita = crearTiendita({
   $, pone, quieto, este: () => este(), tono, cara, escribe, recibe, alCaer, carga,
-  ve: () => ({ datos, hoy: cuentas.hoy, mios: mios(), yo }),
+  recuerdo, ve: () => ({ datos, hoy: cuentas.hoy, mios: mios(), yo }),
 });
 $('gente').addEventListener('click', ({ target }) => {
   const q = target.closest('[data-vestir]')?.dataset.vestir;

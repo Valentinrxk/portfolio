@@ -4,7 +4,7 @@ import { createHandlers } from '../api/_lib/handlers.js';
 import { ConflictError, DATOS } from '../api/_lib/storage.js';
 import { sumarMes } from '../public/js/cuentas.js';
 import { GRATIS, LUGARES_ROPA, PRENDAS, cuantosMeses, delMes, ganadas, llevaPuesto, monedero } from '../public/js/monedas.js';
-import { PIEZAS } from '../public/js/monos.js';
+import { PIEZAS, crearFigura, enteroDe, loQueFlota, muestraDe, vestido } from '../public/js/monos.js';
 import { createMemoryStorage } from '../scripts/memoria.mjs';
 
 const KEY = 'una-clave-de-prueba';
@@ -77,25 +77,59 @@ test('what this month still has to give', () => {
   assert.deepEqual([1, 150, 151, 550, 551].map((n) => cuantosMeses(vacio, 'a', '2030-01', n)), [1, 1, 2, 3, 4]);
 });
 
-test('the shop: enough things, all drawn, and prices that last the whole way', () => {
+test('the shop: enough things in every place, all drawn', () => {
   const lista = Object.entries(PRENDAS);
-  assert.ok(lista.length >= 18 && lista.length <= 24);
   for (const [id, x] of [...lista, ...Object.entries(GRATIS)]) {
     assert.match(id, /^[a-z-]{2,20}$/);
     assert.ok(LUGARES_ROPA.includes(x.lugar) && x.nombre, id);
     assert.ok(PIEZAS[id], `${id} is not drawn`);
+    assert.equal(PIEZAS[id].caja?.length, 4, `${id} has no frame to be looked at`);
     assert.doesNotMatch(x.nombre, /gorr|sombrero|capucha/, 'nothing of the kind, ever');
   }
   assert.ok(lista.every(([id]) => !GRATIS[id]));
-  const hay = (lugar) => lista.filter(([, x]) => x.lugar === lugar).length;
-  assert.ok(hay('cuerpo') >= 3 && hay('peluca') >= 3);
-  const precios = lista.map(([, x]) => x.precio).sort((a, b) => a - b);
-  const todo = precios.reduce((sum, n) => sum + n, 0);
+  assert.equal(new Set(lista.map(([, x]) => x.nombre)).size, lista.length, 'no two with the same name');
+  const hay = (lugar, tanda) => lista.filter(([, x]) => x.lugar === lugar && (!tanda || x.tanda === tanda)).length;
+  for (const lugar of LUGARES_ROPA) {
+    assert.ok(hay(lugar) >= 3 && hay(lugar) <= 12, `${hay(lugar)} in ${lugar}`);
+    assert.ok(hay(lugar, 2) >= 1, `nothing new in ${lugar}`);
+  }
+});
+
+test('every thing is drawn whole, alone and on everybody', () => {
+  const sana = (svg, que) => {
+    assert.doesNotMatch(svg, /undefined|NaN|\[object|Infinity/, que);
+    assert.equal(svg.match(/<g[ >]/g)?.length ?? 0, svg.match(/<\/g>/g)?.length ?? 0, `${que}: groups left open`);
+  };
+  for (const [id, { lugar }] of Object.entries({ ...PRENDAS, ...GRATIS })) {
+    sana(muestraDe(id), id);
+    assert.ok(muestraDe(id).length > 100, `${id} is empty`);
+    for (const fig of [vestido('a', { [lugar]: id }), vestido('b', { [lugar]: id }, { lado: -1 }), crearFigura({ id: 'x', mono: MONO, puesto: { [lugar]: id } })]) sana(enteroDe(fig) + loQueFlota(fig), `${id} on ${fig.id}`);
+  }
+});
+
+test('prices: something every month, something to dream of, and never enough for everything', () => {
+  const de = (tanda) => Object.values(PRENDAS).filter((x) => (x.tanda ?? 1) === tanda).map((x) => x.precio);
+  const todos = [...de(1), ...de(2)].sort((x, y) => x - y);
+  const total = todos.reduce((sum, n) => sum + n, 0);
   const perfecto = (n) => gana(caso(seguidos('2030-01', n), { plan: Object.fromEntries(seguidos('2030-01', n).map(([m]) => [m, { v: 1, c: 'USD' }])) }), '2040-01');
-  assert.ok(precios[0] + precios[1] <= 100, 'something to buy on the first day');
-  assert.ok(perfecto(26) >= todo * 0.85 && perfecto(26) < todo * 1.05, `${perfecto(26)} of ${todo}`);
-  assert.ok(perfecto(13) < todo * 0.55);
+  assert.ok(todos[0] + todos[1] <= 100, 'something to buy on the first day');
+  assert.ok(todos.every((x) => x >= 30 && x % 10 === 0));
+  assert.ok(todos.filter((x) => x <= 100).length >= 8, 'a month of saving always buys something');
+  assert.ok(todos.at(-1) <= perfecto(4), 'the dearest one takes four months, not more');
+  assert.ok(perfecto(26) > total * 0.45 && perfecto(26) < total * 0.75, `choosing is part of it: ${perfecto(26)} of ${total}`);
   assert.ok(precio('coletas') > perfecto(1) && precio('coletas') <= perfecto(2), 'the star takes two months');
+  const nuevos = de(2);
+  assert.ok(nuevos.length >= 14 && nuevos.length <= 18);
+  assert.ok(nuevos.filter((x) => x >= 120 && x <= 300).length > nuevos.length / 2);
+  assert.equal(nuevos.filter((x) => x > 450).length, 2);
+});
+
+test('what was already for sale keeps its price: someone may own it', () => {
+  const primera = Object.fromEntries(Object.entries(PRENDAS).filter(([, x]) => !x.tanda).map(([id, x]) => [id, x.precio]));
+  assert.deepEqual(primera, {
+    coletas: 380, rodetes: 240, melenita: 260, rulos: 320, frutilla: 60, brote: 80, monio: 120, gato: 150, conejo: 180, pollito: 240, estrellita: 40,
+    corazones: 190, babero: 90, cascabel: 110, pulover: 260, jardinero: 340, frutillita: 380, alitas: 460, patito: 90, globo: 220, peluche: 320, nube: 560,
+  });
 });
 
 test('what someone has on: what they came with, unless something else is in its place', () => {

@@ -235,7 +235,7 @@ Evidence:
 - RDD: not run. Engram mirror: pending.
 
 ## J17 Cuter monkeys (2026-12-29)
-Asked by the owner: nicer, more kawaii monkeys that suit the clothes better. They approved a prototype first. Route: one delegated writer. Uncommitted.
+Asked by the owner: nicer, more kawaii monkeys that suit the clothes better. They approved a prototype first. Route: one delegated writer. Published (fde5ffb).
 - [x] J17 The two of them and the newcomers drawn again, everywhere they appear, with all 30 things refitted.
 
 How it works:
@@ -256,5 +256,27 @@ Evidence:
 - Frame times at 390 px, headless, everything worn, against d436514 in the same run. 4x CPU, with 4: p95 in the hug from 33.3 to 16.7 ms, in the show from 33.3 to 16.8 ms. With 2, both are at the limit of the screen at 4x; at 8x, in matching positions of the run, the hug draws 300 frames in 5 s against 235. The third page opened in a run is always slower, whichever version it is.
 - The app icon comes from `scripts/icono.mjs`, with positions for the new heads: running it again gives the same files.
 - Not checked: a physical phone, a screen reader, and the live page.
-- Not good enough yet: the bib and straps of the overalls hide under the head and the arms.
+- Not good enough then: the bib and straps of the overalls hid under the head and the arms. Redrawn in J18.
+- RDD: not run. Engram mirror: pending.
+
+## J18 More things for the shop (2026-12-29)
+Asked by the owner: more things, lovelier and more tender. Route: one delegated writer. The owner saw it and approved publishing.
+- [x] J18 A second batch of 18 things drawn for the new monkeys, and four of the first batch drawn again.
+
+How it works:
+- `public/js/prendas-mas.js` has the new ones: mint bob, braids, long pink waves; cherries, daisy crown, frog, cream headphones; plaster with a bear; satin bow, scarf with pompoms; moon pyjamas, dress with a big bow, bee and lamb costumes; mushroom, penguin chick, kitten in a cup, mini monkey.
+- Two pieces more than before: `sobre(ancho)` goes over the ears (the headphones), and `pecho` is the collar of the clothes, under the chin and over the arms. Sleeves can have stripes (`rayas`).
+- Clothes are drawn for what is seen: collar, sleeves, sides, hem and lap.
+- Drawn again, same ids and prices: overalls (striped shirt, pocket), bell collar, curls and little cloud, which is also nearer to its monkey.
+- Drawn and dropped: bear ears (a third pair of ears, too close to the pink buns) and round glasses (the free ones already are). Not drawn: the backpack, whose straps and frog would hide behind the head.
+- Prices from 30 to 520. All of it costs about twice what a perfect saver earns until the trip: choosing is part of it. A test keeps the prices of the first batch as they were.
+- Each tab goes from the cheapest up, with the free things at the end. New ones say "nuevo", and a dot marks the tabs that have some. What was on screen is kept on the device (`japon.vistas`) and is not new on the next visit; trying one on takes the word away at once.
+- The crop of a small face comes from the height of what is on the head, with no list to keep.
+
+Evidence:
+- `japon` tests: 142 pass. The catalogue one is now four: what there is, every drawing whole on everybody, prices, and the first batch unchanged.
+- Looked at: every new thing in both themes, 40 combinations with the new wigs and the curls, both glasses with the seven wigs, the four furs, groups of 2, 3 and 4 at rest and hugging, the big show with 2. Headphones moved in after they reached an eye in the hug.
+- Walkthrough in Chrome as owner and newcomer, no overflow at 360, 390, 768, 1440 and 1920 px, reduced motion, console clean. WebKit at 390 px: hug and shop.
+- Speed at 390 px, everything worn, against fde5ffb. Frame counts depended on the order of the run, so CPU seconds of the whole browser were compared, two rounds each. With 2: 2.11 and 2.12 in the hug against 2.09 and 2.11, 2.52 in the show against 2.47 and 2.55. With 4: 1.85 and 2.17 in the hug against 2.06 and 2.61, 2.24 and 2.78 in the show against 2.59 and 2.50. The new outfits first cost about 12% more in the hug with 4; the braids, the daisies and the pompoms are now a few shapes each.
+- Not checked: a physical phone, a screen reader, and the live page.
 - RDD: not run; nothing is committed. Engram mirror: pending.

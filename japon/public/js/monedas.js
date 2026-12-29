@@ -14,6 +14,7 @@ export const LUGARES_ROPA = ['peluca', 'cabeza', 'cara', 'cuello', 'cuerpo', 'la
 /** Taken off on purpose, also what they came with. */
 export const NADA = 'nada';
 
+/** `tanda`: 2 for what came after the first day, so the page can say it is new. */
 export const PRENDAS = {
   coletas: { lugar: 'peluca', nombre: 'coletas turquesa', precio: 380 },
   rodetes: { lugar: 'peluca', nombre: 'rodetes rosas', precio: 240 },
@@ -37,6 +38,24 @@ export const PRENDAS = {
   globo: { lugar: 'lado', nombre: 'globo de corazón', precio: 220 },
   peluche: { lugar: 'lado', nombre: 'conejito de peluche', precio: 320 },
   nube: { lugar: 'lado', nombre: 'nubecita', precio: 560 },
+  carre: { lugar: 'peluca', nombre: 'carré menta', precio: 280, tanda: 2 },
+  trenzas: { lugar: 'peluca', nombre: 'trenzas con moños', precio: 300, tanda: 2 },
+  ondas: { lugar: 'peluca', nombre: 'ondas rosa pastel', precio: 480, tanda: 2 },
+  cerezas: { lugar: 'cabeza', nombre: 'cerecitas', precio: 50, tanda: 2 },
+  margaritas: { lugar: 'cabeza', nombre: 'corona de margaritas', precio: 130, tanda: 2 },
+  ranita: { lugar: 'cabeza', nombre: 'ranita', precio: 210, tanda: 2 },
+  auriculares: { lugar: 'cabeza', nombre: 'auriculares crema', precio: 300, tanda: 2 },
+  curita: { lugar: 'cara', nombre: 'curita de osito', precio: 30, tanda: 2 },
+  satin: { lugar: 'cuello', nombre: 'moño de satén', precio: 70, tanda: 2 },
+  pompones: { lugar: 'cuello', nombre: 'bufanda con pompones', precio: 160, tanda: 2 },
+  pijama: { lugar: 'cuerpo', nombre: 'pijama de lunas', precio: 240, tanda: 2 },
+  vestidito: { lugar: 'cuerpo', nombre: 'vestido con moño', precio: 290, tanda: 2 },
+  abejita: { lugar: 'cuerpo', nombre: 'traje de abejita', precio: 360, tanda: 2 },
+  ovejita: { lugar: 'cuerpo', nombre: 'traje de ovejita', precio: 420, tanda: 2 },
+  honguito: { lugar: 'lado', nombre: 'honguito', precio: 80, tanda: 2 },
+  pinguino: { lugar: 'lado', nombre: 'pingüinito', precio: 200, tanda: 2 },
+  tacita: { lugar: 'lado', nombre: 'gatito en su taza', precio: 280, tanda: 2 },
+  monito: { lugar: 'lado', nombre: 'mini mono', precio: 520, tanda: 2 },
 };
 /** What there always was: free for everybody. */
 export const GRATIS = {

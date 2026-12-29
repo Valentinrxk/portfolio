@@ -10,13 +10,14 @@ const SECCIONES = { peluca: 'pelucas', cabeza: 'cabeza', cara: 'cara', cuello: '
 
 export const monedas = (n) => `${n} ${n === 1 ? 'moneda' : 'monedas'}`;
 const TODO = { ...PRENDAS, ...GRATIS };
-const porPrecio = (lugar) => Object.keys(TODO).filter((id) => TODO[id].lugar === lugar).sort((x, y) => (TODO[x].precio ?? 0) - (TODO[y].precio ?? 0));
+/** Bought with coins the cheapest first; what is free, that was always there, at the end. */
+const porPrecio = (lugar) => Object.keys(TODO).filter((id) => TODO[id].lugar === lugar).sort((x, y) => (TODO[x].precio ?? Infinity) - (TODO[y].precio ?? Infinity) || 0);
 
 /**
  * `ve`: { datos, hoy, mios, yo } as they are now. `escribe` sends an operation and gives back the new data, `recibe`
- * puts them on the page, and `alCaer` and `carga` deal with a session that ended and with old data.
+ * puts them on the page, `recuerdo` keeps things on this device, and `alCaer` and `carga` deal with a session that ended and with old data.
  */
-export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, recibe, alCaer, carga }) {
+export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, recibe, alCaer, carga, recuerdo }) {
   let quien = null;
   let lugar = 'peluca';
   let prueba = null;                   // what is being tried on
@@ -24,6 +25,18 @@ export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, 
   let dibujado = '';
   let enPantalla = null;               // the balance on screen: { quien, n }
   let cuadro = 0;
+
+  // What is new says so on the first visit where it is looked at, or until it is tried on. Which ones were seen stays
+  // on this device.
+  const vistas = new Set((recuerdo.lee('vistas') ?? '').split(','));
+  const nuevas = new Set(Object.keys(PRENDAS).filter((id) => PRENDAS[id].tanda > 1 && !vistas.has(id)));
+  const mira = new IntersectionObserver((entradas) => {
+    const antes = vistas.size;
+    for (const { target, isIntersecting } of entradas) if (isIntersecting && nuevas.has(target.dataset.id)) vistas.add(target.dataset.id);
+    if (vistas.size === antes) return;
+    recuerdo.guarda('vistas', [...vistas].filter(Boolean).join(','));
+    pintaLugares();
+  }, { threshold: 0.7 });
 
   const persona = () => ve().datos.personas[quien];
   const lleva = () => llevaPuesto(quien, persona().mono, persona().ropero?.puesto);
@@ -77,10 +90,21 @@ export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, 
     pone($('tienda-mes'), filas.map(([hecho, texto, n]) => `<li${hecho ? ' class="hecho"' : ''}>${hecho ? TILDE : '<i></i>'}<span>${texto}${hecho ? '<span class="oculto">, listo</span>' : ''}</span><strong>+${n}</strong></li>`).join(''));
   }
 
+  /** Where to look, with a dot where there are new things that nobody has seen yet. */
+  function pintaLugares() {
+    for (const x of $('tienda-lugares').children) {
+      const { v } = x.dataset;
+      const hay = [...nuevas].some((id) => PRENDAS[id].lugar === v && !vistas.has(id) && !tiene(id));
+      x.setAttribute('aria-pressed', v === lugar);
+      x.classList.toggle('con-nuevo', hay);
+      x.querySelector('.oculto').textContent = hay ? ', hay cosas nuevas' : '';
+    }
+  }
+
   function pintaLista() {
     const { saldo, deuda } = bolsa();
     const puesto = lleva();
-    for (const x of $('tienda-lugares').children) x.setAttribute('aria-pressed', x.dataset.v === lugar);
+    pintaLugares();
     pone($('tienda-lista'), porPrecio(lugar).map((id) => {
       const { nombre, precio } = TODO[id];
       const suyo = tiene(id);
@@ -89,8 +113,10 @@ export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, 
         : suyo ? `<span class="prenda-estado">${precio ? 'es tuyo' : 'gratis'}</span>`
           : `<span class="prenda-estado precio">${MONEDA}${precio}<span class="oculto"> monedas</span></span>${falta > 0 ? `<span class="prenda-falta">faltan ${falta}</span>` : '<span class="prenda-falta alcanza">alcanza</span>'}`;
       return `<button type="button" class="prenda" id="prenda-${id}" data-id="${id}" aria-pressed="${prueba === id}">
-<svg class="a-solas" viewBox="${PIEZAS[id].caja.join(' ')}" aria-hidden="true">${muestraDe(id)}</svg><span class="prenda-nombre">${nombre}</span><span class="prenda-pie">${estado}</span></button>`;
+<svg class="a-solas" viewBox="${PIEZAS[id].caja.join(' ')}" aria-hidden="true">${muestraDe(id)}</svg>${nuevas.has(id) && !suyo ? '<span class="prenda-nueva">nuevo</span>' : ''}<span class="prenda-nombre">${nombre}</span><span class="prenda-pie">${estado}</span></button>`;
     }).join(''));
+    mira.disconnect();
+    for (const x of $('tienda-lista').children) mira.observe(x);
   }
 
   /** What can be done with what is being tried on. */
@@ -182,7 +208,7 @@ export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, 
   }
 
   $('tienda-bolsa').querySelector('.moneda').outerHTML = MONEDA;
-  $('tienda-lugares').innerHTML = Object.entries(SECCIONES).map(([v, texto]) => `<button type="button" data-v="${v}">${texto}</button>`).join('');
+  $('tienda-lugares').innerHTML = Object.entries(SECCIONES).map(([v, texto]) => `<button type="button" data-v="${v}">${texto}<span class="oculto"></span></button>`).join('');
   $('tienda-lugares').onclick = ({ target }) => {
     const v = target.closest('button')?.dataset.v;
     if (!v) return;
@@ -202,6 +228,7 @@ export function crearTiendita({ $, pone, quieto, ve, este, tono, cara, escribe, 
     const id = target.closest('button')?.dataset.id;
     if (!id || ocupado) return;
     prueba = prueba === id ? null : id;
+    nuevas.delete(id);
     avisa('');
     pintaMono(true);
     pintaLista();

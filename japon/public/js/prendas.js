@@ -7,17 +7,17 @@
 
 import { cortes, manguito, orilla, suave } from './pelaje.js';
 
-const p = (fill, d, mas = '') => `<path fill="${fill}" d="${d}"${mas && ` ${mas}`}/>`;
-const l = (stroke, ancho, d, mas = '') => `<path fill="none" stroke="${stroke}" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" d="${d}"${mas && ` ${mas}`}/>`;
-const o = (fill, cx, cy, r, ry = r) => `<ellipse fill="${fill}" cx="${cx}" cy="${cy}" rx="${r}" ry="${ry}"/>`;
-const en = (x, y, dentro, giro = 0, s = 1) => `<g transform="translate(${x} ${y})${giro ? ` rotate(${giro})` : ''}${s === 1 ? '' : ` scale(${s})`}">${dentro}</g>`;
-const espejo = (dentro) => `<g transform="scale(-1 1)">${dentro}</g>`;
-const n = (v) => Math.round(v * 10) / 10;
-const TINTA = '#3a2430';
+export const p = (fill, d, mas = '') => `<path fill="${fill}" d="${d}"${mas && ` ${mas}`}/>`;
+export const l = (stroke, ancho, d, mas = '') => `<path fill="none" stroke="${stroke}" stroke-width="${ancho}" stroke-linecap="round" stroke-linejoin="round" d="${d}"${mas && ` ${mas}`}/>`;
+export const o = (fill, cx, cy, r, ry = r) => `<ellipse fill="${fill}" cx="${cx}" cy="${cy}" rx="${r}" ry="${ry}"/>`;
+export const en = (x, y, dentro, giro = 0, s = 1) => `<g transform="translate(${x} ${y})${giro ? ` rotate(${giro})` : ''}${s === 1 ? '' : ` scale(${s})`}">${dentro}</g>`;
+export const espejo = (dentro) => `<g transform="scale(-1 1)">${dentro}</g>`;
+export const n = (v) => Math.round(v * 10) / 10;
+export const TINTA = '#3a2430';
 
-const CORAZON = 'M0 15C-7 9-17 3-17-6C-17-13-12-17-7-17C-3-17-1-15 0-12C1-15 3-17 7-17C12-17 17-13 17-6C17 3 7 9 0 15Z';
+export const CORAZON = 'M0 15C-7 9-17 3-17-6C-17-13-12-17-7-17C-3-17-1-15 0-12C1-15 3-17 7-17C12-17 17-13 17-6C17 3 7 9 0 15Z';
 /** A star with soft tips: straight sides, and a line of the same colour that rounds them. */
-const estrella = (color, r, borde) => {
+export const estrella = (color, r, borde) => {
   const punta = (i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5; const k = i % 2 ? r * 0.52 : r; return `${n(Math.cos(a) * k)} ${n(Math.sin(a) * k)}`; };
   return `<path fill="${color}" stroke="${color}" stroke-width="${borde}" stroke-linejoin="round" d="M${Array.from({ length: 10 }, (_, i) => punta(i)).join('L')}Z"/>`;
 };
@@ -57,15 +57,15 @@ ${l('#e6daff', 6, 'M-76-58C-68-76-54-87-38-93M-25-97Q-14-99-6-99', 'opacity=".9"
   orejas: true, caja: [-124, -122, 248, 206],
 };
 
-const RIZOS = [[-92, 62, 17], [92, 62, 17], [-98, 34, 20], [98, 34, 20], [-97, 0, 22], [97, 0, 22], [-90, -36, 25], [90, -36, 25], [-68, -70, 27], [68, -70, 27], [-36, -92, 27], [36, -92, 27], [0, -98, 28], [-46, -50, 17], [46, -50, 17], [-24, -54, 17], [24, -54, 17], [0, -58, 18]];
+const RIZOS = [[-94, 58, 19], [94, 58, 19], [-101, 28, 22], [101, 28, 22], [-99, -6, 24], [99, -6, 24], [-88, -42, 28], [88, -42, 28], [-62, -76, 30], [62, -76, 30], [-24, -96, 30], [24, -96, 30], [-56, -38, 18], [56, -38, 18], [-34, -50, 20], [34, -50, 20], [-1, -52, 22]];
 const rulos = {
-  extra: p('#e3ad38', 'M-94-8C-104-66-62-100 0-102S104-66 94-8C84-20 76-34 64-46Q0-74-64-46C-76-34-84-20-94-8Z') + RIZOS.map(([x, y, r]) => en(x, y, `${o('#f7cf62', 0, 0, r)}${p('#cf9422', `M${n(r * 0.8)}${n(-r * 0.6)}A${r} ${r} 0 0 1 ${n(-r * 0.7)} ${n(r * 0.71)}C${n(r * 0.1)} ${n(r * 0.75)} ${n(r * 0.85)} ${n(r * 0.3)} ${n(r * 0.8)} ${n(-r * 0.6)}Z`, 'opacity=".6"')}${l('#cf9422', 2.4, `M${n(r * 0.05)} ${n(r * 0.12)}C${n(r * 0.3)} ${n(-r * 0.1)} ${n(-r * 0.05)} ${n(-r * 0.4)} ${n(-r * 0.32)} ${n(-r * 0.12)}S${n(-r * 0.1)} ${n(r * 0.6)} ${n(r * 0.36)} ${n(r * 0.4)}`, 'opacity=".75"')}${l('#fff0b8', 3.4, `M${n(-r * 0.66)} ${n(-r * 0.3)}Q${n(-r * 0.5)} ${n(-r * 0.66)} ${n(-r * 0.14)} ${n(-r * 0.76)}`)}`)).join(''),
-  orejas: true, caja: [-122, -132, 244, 218],
+  extra: p('#e9b750', 'M-94-8C-104-66-62-100 0-102S104-66 94-8C84-20 76-34 64-46Q0-74-64-46C-76-34-84-20-94-8Z') + RIZOS.map(([x, y, r]) => en(x, y, `${o('#d59a34', 0.8, 1.5, r)}${o('#fbd97c', 0, 0, r - 0.5)}${p('#d59a34', `M${n(r * 0.8)} ${n(-r * 0.55)}A${r} ${r} 0 0 1 ${n(-r * 0.7)} ${n(r * 0.68)}C${n(r * 0.1)} ${n(r * 0.75)} ${n(r * 0.85)} ${n(r * 0.3)} ${n(r * 0.8)} ${n(-r * 0.55)}Z`, 'opacity=".38"')}${l('#d59a34', 2.8, `M${n(-r * 0.3)} ${n(r * 0.1)}C${n(-r * 0.25)} ${n(-r * 0.45)} ${n(r * 0.5)} ${n(-r * 0.3)} ${n(r * 0.32)} ${n(r * 0.2)}`, 'opacity=".6"')}${l('#fff4cb', 4, `M${n(-r * 0.66)} ${n(-r * 0.25)}Q${n(-r * 0.5)} ${n(-r * 0.64)} ${n(-r * 0.12)} ${n(-r * 0.72)}`)}`)).join(''),
+  orejas: true, caja: [-128, -132, 256, 214],
 };
 
 /* ——— On the head ——— */
 
-const diadema = (color, sombra) => l(sombra, 11, 'M-73-50C-58-86-30-97 0-97S58-86 73-50') + l(color, 7.5, 'M-73-51C-58-87-30-98 0-98S58-87 73-51');
+export const diadema = (color, sombra) => l(sombra, 11, 'M-73-50C-58-86-30-97 0-97S58-86 73-50') + l(color, 7.5, 'M-73-51C-58-87-30-98 0-98S58-87 73-51');
 const orejaConejo = p('#fdf6f2', 'M-13 6C-24-26-22-66-4-74C15-78 21-34 14 6Z') + p('#d9c5c6', 'M14 6C21-34 15-78-4-74C6-58 8-22 2 7Z', 'opacity=".6"') + p('#ffb3c8', 'M-7-2C-13-28-12-54-3-60C7-60 10-28 7-1Z');
 const conejo = {
   extra: `${en(-31, -92, orejaConejo, -13)}
@@ -131,16 +131,17 @@ ${en(-1, 121, `${p('#ff7fa9', CORAZON)}${p('#cf4478', 'M17-6C17 3 7 9 0 15Q-3 13
 };
 const cascabel = {
   detras: cuello(`
-${l('#a92f5c', 17, 'M-66 66C-44 116 44 116 66 66')}${l('#ee5f8f', 12, 'M-66 65C-44 115 44 115 66 65')}${l('#ffb7cf', 3, 'M-52 86Q-40 97-26 100')}
-${en(0, 119, `${o('#f3c13c', 0, 0, 18)}${p('#b67c12', 'M14-11A18 18 0 0 1-13 12.500C4 14 15 4 14-11Z', 'opacity=".55"')}${l('#8a5a0c', 3, 'M-17-1H17')}${o('#6b430a', 0, 7, 3.6)}${l('#6b430a', 3, 'M0 9V16')}${l('#fff0b0', 4, 'M-11-7Q-7-12-1-13')}`)}`), caja: [-68, 60, 136, 76],
+${l('#b03a66', 19, 'M-72 62C-46 112 46 112 72 62')}${l('#f5779f', 14, 'M-72 61C-46 111 46 111 72 61')}${l('#ffd0de', 3, 'M-56 82Q-44 95-28 99')}
+${p('#f5779f', 'M0 100C-10 84-36 82-42 90C-46 98-44 112-38 116C-28 121-8 114 0 100ZM0 100C10 84 36 82 42 90C46 98 44 112 38 116C28 121 8 114 0 100Z')}${p('#b03a66', 'M-38 116C-28 121-8 114 0 100C-14 108-30 110-44 104Q-43 112-38 116ZM38 116C28 121 8 114 0 100C14 108 30 110 44 104Q43 112 38 116Z', 'opacity=".5"')}
+${en(0, 124, `${o('#f7c945', 0, 0, 22)}${p('#b67c12', 'M17-14A22 22 0 0 1-16 15C5 17 18 5 17-14Z', 'opacity=".5"')}${l('#8a5a0c', 3.4, 'M-21-2Q0 4 21-2')}${o('#6b430a', 0, 8, 4.2)}${l('#6b430a', 3.4, 'M0 10V19')}${l('#fff3bd', 5, 'M-13-9Q-8-15-1-16')}`)}`), caja: [-68, 60, 136, 82],
 };
 
 /* ——— Clothes ——— */
 
 /** A top as wide as the body and a bit more, open below for the legs. */
-const chaleco = (w) => `M${n(-54 * w)}-152C${n(-82 * w)}-134 ${n(-98 * w)}-84 ${n(-93 * w)}-46Q${n(-92 * w)}-30 ${n(-78 * w)}-27Q0-14 ${n(78 * w)}-27Q${n(92 * w)}-30 ${n(93 * w)}-46C${n(98 * w)}-84 ${n(82 * w)}-134 ${n(54 * w)}-152Z`;
-const chalecoSombra = (w) => `M${n(54 * w)}-152C${n(82 * w)}-134 ${n(98 * w)}-84 ${n(93 * w)}-46Q${n(92 * w)}-30 ${n(78 * w)}-27Q${n(56 * w)}-22 ${n(30 * w)}-20C${n(62 * w)}-60 ${n(66 * w)}-110 ${n(54 * w)}-152Z`;
-const ruedo = (w) => `M${n(-80 * w)}-30Q0-16 ${n(80 * w)}-30`;
+export const chaleco = (w) => `M${n(-54 * w)}-152C${n(-82 * w)}-134 ${n(-98 * w)}-84 ${n(-93 * w)}-46Q${n(-92 * w)}-30 ${n(-78 * w)}-27Q0-14 ${n(78 * w)}-27Q${n(92 * w)}-30 ${n(93 * w)}-46C${n(98 * w)}-84 ${n(82 * w)}-134 ${n(54 * w)}-152Z`;
+export const chalecoSombra = (w) => `M${n(54 * w)}-152C${n(82 * w)}-134 ${n(98 * w)}-84 ${n(93 * w)}-46Q${n(92 * w)}-30 ${n(78 * w)}-27Q${n(56 * w)}-22 ${n(30 * w)}-20C${n(62 * w)}-60 ${n(66 * w)}-110 ${n(54 * w)}-152Z`;
+export const ruedo = (w) => `M${n(-80 * w)}-30Q0-16 ${n(80 * w)}-30`;
 
 const corazon = (x, y, s, giro = 0) => en(x, y, `${p('#fff6ee', CORAZON)}${p('#e4b9b9', 'M17-6C17 3 7 9 0 15Q-3 13-6 10C4 6 11-3 9-17C14-16 17-12 17-6Z', 'opacity=".5"')}`, giro, s);
 const pulover = {
@@ -154,18 +155,21 @@ ${[[0, -82], [-34, -74], [34, -74], [-18, -52], [18, -52], [-54, -48], [54, -48]
 ${p('#5fb35c', `M${n(-62 * w)}-150` + [-48, -24, 0, 24, 48].map((x) => `L${n((x - 13) * w)}-126Q${n((x - 10) * w)}-106 ${n(x * w)}-${x ? 100 : 94}Q${n((x + 10) * w)}-106 ${n((x + 13) * w)}-126`).join('') + `L${n(62 * w)}-150Z`)}`,
   manga: { color: '#ee5061', sombra: '#a92340', punio: '#5fb35c', hasta: 0.97, motivo: semilla(0, 0), donde: [0.26, 0.44, 0.62] }, caja: [-122, -164, 244, 158],
 };
-const pierna = (x) => p('#f0b34a', `M${x - 35}-32C${x - 36}-58 ${x - 18}-66 ${x}-66S${x + 36}-58 ${x + 35}-32Q${x + 35}-18 ${x + 28}-16H${x - 28}Q${x - 35}-18 ${x - 35}-32Z`)
-  + p('#b87413', `M${x + 35}-32C${x + 36}-52 ${x + 26}-62 ${x + 12}-65C${x + 26}-46 ${x + 20}-26 ${x + 2}-16H${x + 28}Q${x + 35}-18 ${x + 35}-32Z`, 'opacity=".45"') + l('#fbdc9c', 8, `M${x - 27}-18Q${x}-13 ${x + 27}-18`);
+export const pierna = (x, color, sombra, punio) => p(color, `M${x - 35}-32C${x - 36}-58 ${x - 18}-66 ${x}-66S${x + 36}-58 ${x + 35}-32Q${x + 35}-18 ${x + 28}-16H${x - 28}Q${x - 35}-18 ${x - 35}-32Z`)
+  + p(sombra, `M${x + 35}-32C${x + 36}-52 ${x + 26}-62 ${x + 12}-65C${x + 26}-46 ${x + 20}-26 ${x + 2}-16H${x + 28}Q${x + 35}-18 ${x + 35}-32Z`, 'opacity=".45"') + l(punio, 8, `M${x - 27}-18Q${x}-13 ${x + 27}-18`);
+// over a striped shirt, that is most of what the arms leave in sight
+const ARENA = ['#ffc06b', '#c47a22', '#ffe6b8'];
 const jardinero = {
   torso: (w) => {
-    const tiras = `M${n(-40 * w)}-150L${n(-30 * w)}-106M${n(40 * w)}-150L${n(30 * w)}-106`;
-    return `${p('#f0b34a', `M${n(-90 * w)}-62Q0-54 ${n(90 * w)}-62C${n(98 * w)}-10 ${n(56 * w)} 5 0 5S${n(-98 * w)}-10 ${n(-90 * w)}-62Z`)}${p('#b87413', `M${n(90 * w)}-62C${n(98 * w)}-10 ${n(56 * w)} 5 ${n(20 * w)} 5C${n(52 * w)}-8 ${n(66 * w)}-34 ${n(62 * w)}-61Z`, 'opacity=".45"')}
-${l('#c98521', 14, tiras)}${l('#f0b34a', 10, tiras)}
-${p('#f0b34a', `M${n(-41 * w)}-110Q0-116 ${n(41 * w)}-110L${n(52 * w)}-56H${n(-52 * w)}Z`)}${p('#b87413', `M${n(41 * w)}-110L${n(52 * w)}-56H${n(16 * w)}Q${n(32 * w)}-78 ${n(24 * w)}-113Z`, 'opacity=".4"')}
-${l('#fbdc9c', 2.4, `M${n(-36 * w)}-104Q0-110 ${n(36 * w)}-104`, 'stroke-dasharray="5 5"')}${o('#fff3da', n(-30 * w), -102, 5.5)}${o('#fff3da', n(30 * w), -102, 5.5)}`;
+    const tiras = `M${n(-46 * w)}-150L${n(-34 * w)}-98M${n(46 * w)}-150L${n(34 * w)}-98`;
+    return `${p('#fffaf0', chaleco(w))}${l('#8ccfc0', 8, [-128, -108, -88].map((y) => `M${n(-88 * w)}${y}Q0${y + 8} ${n(88 * w)}${y}`).join(''))}
+${p(ARENA[0], `M${n(-90 * w)}-66Q0-58 ${n(90 * w)}-66C${n(98 * w)}-10 ${n(56 * w)} 5 0 5S${n(-98 * w)}-10 ${n(-90 * w)}-66Z`)}${p(ARENA[1], `M${n(90 * w)}-66C${n(98 * w)}-10 ${n(56 * w)} 5 ${n(20 * w)} 5C${n(52 * w)}-8 ${n(66 * w)}-34 ${n(62 * w)}-64Z`, 'opacity=".4"')}
+${l(ARENA[1], 16, tiras)}${l(ARENA[0], 12, tiras)}${p(ARENA[0], `M${n(-46 * w)}-104Q0-110 ${n(46 * w)}-104L${n(58 * w)}-56H${n(-58 * w)}Z`)}${o('#fff8ea', n(-34 * w), -95, 6)}${o('#fff8ea', n(34 * w), -95, 6)}`;
   },
-  falda: (w) => pierna(n(-53 * w)) + pierna(n(53 * w)),
-  caja: [-96, -160, 192, 170],
+  falda: (w) => `${pierna(n(-53 * w), ...ARENA)}${pierna(n(53 * w), ...ARENA)}
+${p(ARENA[2], 'M-21-55Q0-51 21-55L19-28Q0-16-19-28Z')}${l(ARENA[1], 2.2, 'M-16-49Q0-46 16-49L15-31Q0-22-15-31Z', 'stroke-dasharray="4 4" opacity=".7"')}${en(0, -38, p('#f2788f', CORAZON), 0, 0.5)}`,
+  manga: { color: '#fffaf0', sombra: '#b9a79a', punio: '#8ccfc0', hasta: 0.97, rayas: ['#8ccfc0', [0.24, 0.42, 0.6, 0.78]] },
+  caja: [-122, -164, 244, 172],
 };
 const ala = `<g class="ala">${p('#c3bfdc', 'M44-134C66-186 122-214 150-202C158-190 154-176 147-168C152-158 146-146 137-141C139-130 130-121 120-119C117-108 104-103 94-106C78-104 56-112 44-134Z')}
 ${p('#fffdfb', 'M44-138C66-188 120-214 147-203C153-192 149-180 141-173C146-162 139-151 130-147C131-137 122-129 113-128C109-117 98-113 89-116C74-114 54-120 44-138Z')}
@@ -198,16 +202,16 @@ const globo = {
 <g class="globo">${en(s * 100, -368, `${p('#ff6f91', 'M0 40C-16 27-42 14-42-12C-42-29-30-39-17-39C-8-39-2-34 0-27C2-34 8-39 17-39C30-39 42-29 42-12C42 14 16 27 0 40Z')}${p('#b72a57', 'M42-12C42 14 16 27 0 40Q-7 34-14 29C12 20 30-4 24-38C35-35 42-26 42-12Z', 'opacity=".45"')}${p('#d9446d', 'M-5 45L0 38L5 45Z')}${l('#ffd4de', 6.5, 'M-31-12Q-31-25-21-29')}`, s * 6, 0.9)}</g>`, caja: [52, -412, 96, 98],
 };
 const nube = {
-  vuela: (s) => `<g class="nubecita">${en(s * 134, -366, `
-${l('#8fc7ea', 5, 'M-22 32v7M0 36v8M22 32v7', 'class="llovizna"')}
-${p('#fff', 'M-34 24C-52 24-54 0-37-4C-38-24-14-32-5-19C4-34 32-28 31-8C49-8 50 24 32 24Z')}${p('#b5bfd8', 'M32 24H-34C-42 24-47 19-48 13C-20 20 20 18 27-20Q32-15 31-8C49-8 50 24 32 24Z', 'opacity=".5"')}
-${l(TINTA, 2.8, 'M-19 3q4.500 4.500 9 0M6 3q4.500 4.500 9 0M-6 9q2 3 4 0q2 3 4 0')}`, 0, 0.98)}</g>`, caja: [76, -406, 116, 92],
+  vuela: (s) => `<g class="nubecita">${en(s * 104, -376, `
+${l('#8ccbf0', 6, 'M-24 36v6M0 41v8M24 36v6', 'class="llovizna"')}
+${p('#a9b7d8', 'M-36 30C-60 30-62-2-41-6C-43-32-14-42-2-26C10-42 38-32 36-6C60-4 60 30 36 30Z')}${p('#fff', 'M-37 26C-58 26-60-2-40-6C-42-31-14-40-2-25C10-40 37-31 35-7C56-5 56 26 34 26Z')}${p('#b9c6e6', 'M34 26H-37C-46 26-51 21-53 14C-22 20 24 16 30-22Q36-16 35-7C56-5 56 26 34 26Z', 'opacity=".5"')}
+${o(TINTA, -15, 1, 4.2, 4.8)}${o(TINTA, 13, 1, 4.2, 4.8)}${l(TINTA, 2.6, 'M-6 8q2.500 3.500 5 0q2.500 3.500 5 0')}`)}</g>`, caja: [42, -422, 124, 100],
 };
 
 export const PRENDAS_DIBUJO = { coletas, rodetes, melenita, rulos, frutilla, brote, monio, gato, conejo, pollito, estrellita, corazones, babero, cascabel, pulover, jardinero, frutillita, alitas, patito, globo, peluche, nube };
 
 /** A sleeve along an arm: the same curve, a bit wider than the fur, so it follows it all the way to the hug. */
-export function mangaEn({ color, sombra, punio, hasta, motivo, donde }, brazo) {
+export function mangaEn({ color, sombra, punio, hasta, motivo, donde = [], rayas: [raya, lugares] = ['', []] }, brazo) {
   const tela = cortes(brazo, 9, hasta);
   const franja = cortes(brazo, 4, hasta, hasta - 0.13);
   // the side away from the light
@@ -215,6 +219,7 @@ export function mangaEn({ color, sombra, punio, hasta, motivo, donde }, brazo) {
   const abajo = nx * 0.55 + ny * 0.835 > 0 ? 1 : -1;
   const banda = (a, b) => `M${a[0].map(n).join(' ')}${suave(a)}L${b[0].map(n).join(' ')}${suave(b)}Z`;
   return p(color, manguito(tela, 5), `stroke="${sombra}" stroke-opacity=".45" stroke-width="3" paint-order="stroke" stroke-linejoin="round"`)
+    + (raya && p(raya, lugares.map((t) => { const x = cortes(brazo, 3, t + 0.045, t - 0.045); return banda(orilla(x, 1, 4.5), orilla(x, -1, 4.5).reverse()); }).join('')))
     + p(sombra, banda(orilla(tela, abajo, 5), orilla(tela, abajo * 0.3, 5).reverse()), 'opacity=".42"')
     + donde.map((t) => en(...cortes(brazo, 2, t)[1].c.map(n), motivo)).join('')
     // the cuff is a ring of its own that goes round the wrist, not a line across it

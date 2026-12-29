@@ -3,6 +3,7 @@
 import { llevaPuesto } from './monedas.js';
 import { azar, cortes, enBorde, manguito, mecha, redondo, silueta, tono } from './pelaje.js';
 import { PRENDAS_DIBUJO, cuello, mangaEn } from './prendas.js';
+import { PRENDAS_MAS } from './prendas-mas.js';
 
 const TAU = Math.PI * 2;
 const n = (v) => Math.round(v * 10) / 10;
@@ -197,7 +198,7 @@ ${vuelta(9, '<path class="tela" d="M0-4C-8-10-9-26-4-31Q0-34 4-31C9-26 8-10 0-4Z
 };
 
 /** Every thing there is, by its name: what they came with and what the shop has. */
-export const PIEZAS = { vincha: { extra: vincha, caja: [-128, -76, 212, 100] }, 'flor-azul': { extra: flor, caja: [30, -82, 72, 82] }, ...ROPA, ...PRENDAS_DIBUJO };
+export const PIEZAS = { vincha: { extra: vincha, caja: [-128, -76, 212, 100] }, 'flor-azul': { extra: flor, caja: [30, -82, 72, 82] }, ...ROPA, ...PRENDAS_DIBUJO, ...PRENDAS_MAS };
 const CAJAS = { bufanda: [-92, 60, 184, 118], panuelo: [-84, 56, 168, 100], anteojos: [-74, -22, 148, 66], lazo: [-96, -96, 100, 76], aros: [-24, -10, 48, 54], flor: [-110, -94, 90, 88] };
 for (const [id, caja] of Object.entries(CAJAS)) PIEZAS[id].caja = caja;
 
@@ -208,7 +209,7 @@ export function muestraDe(id) {
   const x = PIEZAS[id];
   if (x.flota) return x.flota;
   if (x.vuela) return x.vuela(1);
-  return `<g class="${id === 'vincha' ? 'de-rojo' : 'de-verde'}">${x.espalda?.(0.9) ?? ''}${x.espalda ? '' : (x.torso?.(0.9) ?? '') + (x.falda?.(0.9) ?? '')}${x.manga ? COLGADA.map((brazo) => mangaEn(x.manga, brazo)).join('') : ''}${x.atras ?? ''}${x.detras ?? ''}${x.puesto ?? ''}${x.extra ?? ''}${typeof x.orejas === 'string' ? x.orejas : ''}</g>`;
+  return `<g class="${id === 'vincha' ? 'de-rojo' : 'de-verde'}">${x.espalda?.(0.9) ?? ''}${x.espalda && !x.manga ? '' : (x.torso?.(0.9) ?? '') + (x.falda?.(0.9) ?? '')}${x.manga ? COLGADA.map((brazo) => mangaEn(x.manga, brazo)).join('') : ''}${x.pecho ? `<g transform="translate(0 -222) scale(1.05)">${x.pecho}</g>` : ''}${x.atras ?? ''}${x.detras ?? ''}${x.puesto ?? ''}${x.extra ?? ''}${x.sobre?.(1) ?? ''}${typeof x.orejas === 'string' ? x.orejas : ''}</g>`;
 }
 
 /** The pieces of everything someone has on (by place), put together for a figure. `lado` is the side with room: 1 right, -1 left. */
@@ -217,10 +218,10 @@ function viste(puesto, { w, ancho }, lado) {
   const [peluca, cabezal, cara, abrigo, ropa, cerca] = ['peluca', 'cabeza', 'cara', 'cuello', 'cuerpo', 'lado'].map(de);
   const conPeluca = Boolean(peluca.extra);
   return {
-    detras: abrigo.detras, puesto: cara.puesto, cuelga: cara.orejas,
+    detras: (ropa.pecho ?? '') + (abrigo.detras ?? ''), puesto: cara.puesto, cuelga: cara.orejas,
     conPeluca, conTapa: puesto.cabeza === 'vincha' && !conPeluca,
     // over a wig the ears are drawn again: they always show
-    extra: `${peluca.extra ?? ''}${cabezal.extra ?? ''}${conPeluca && puesto.cabeza === 'vincha' ? VINCHA_FIN : ''}${conPeluca ? orejas(ancho, cara.orejas) : ''}${cara.extra ?? ''}`,
+    extra: `${peluca.extra ?? ''}${cabezal.extra ?? ''}${conPeluca && puesto.cabeza === 'vincha' ? VINCHA_FIN : ''}${conPeluca ? orejas(ancho, cara.orejas) : ''}${cabezal.sobre?.(ancho) ?? ''}${cara.extra ?? ''}`,
     ropa: {
       detras: (cerca.vuela?.(lado) ?? '') + (ropa.espalda?.(w) ?? ''), torso: ropa.torso?.(w), falda: ropa.falda?.(w), manga: ropa.manga,
       pelo: peluca.atras, flota: cerca.flota,

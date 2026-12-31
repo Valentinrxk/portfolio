@@ -18,13 +18,15 @@
     <link rel="stylesheet" href="/css/mapa.css" />
     <link rel="stylesheet" href="/css/grupo.css" />
     <link rel="stylesheet" href="/css/tiendita.css" />
+    <link rel="stylesheet" href="/css/lugares.css" />
     <script type="module" src="/js/app.js"></script>
   </head>
   <body data-estado="cargando">
     <noscript>Esta página necesita JavaScript.</noscript>
 
     <header class="barra">
-      <a class="marca" href="#arriba"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="17" class="rojo" /><path d="M2 56C16 53 22 42 26 33Q27 31 29 32L32 30L35 32Q37 31 38 33C42 42 48 53 62 56Z" /></svg>japón</a>
+      <a class="marca" href="#arriba"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="17" class="rojo" /><path d="M2 56C16 53 22 42 26 33Q27 31 29 32L32 30L35 32Q37 31 38 33C42 42 48 53 62 56Z" /></svg><span>japón</span></a>
+      <nav id="vistas" class="vistas" aria-label="partes de la página" hidden><a href="#ahorro" data-vista="ahorro" aria-current="page">ahorro</a><a href="#lugares" data-vista="lugares">lugares</a></nav>
       <button id="anotar" class="pildora con-datos fuera" type="button">anotar</button>
       <button id="tema" class="redondo" type="button" aria-label="cambiar entre día y noche"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M10 3a7 7 0 0 0 0 14Z" fill="currentColor" /></svg></button>
     </header>
@@ -183,6 +185,34 @@
       </section>
     </main>
 
+    <main id="vista-lugares" hidden>
+      <section class="listado">
+        <div class="cabecera">
+          <h1>lugares</h1>
+          <div class="buscador" role="search">
+            <label class="oculto" for="buscar">buscar un lugar</label>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.500" /><path d="M10.400 10.400L14 14" /></svg>
+            <input id="buscar" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="buscar un lugar" />
+            <button type="button" id="buscar-borrar" aria-label="borrar la búsqueda" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4L12 12M12 4L4 12" /></svg></button>
+          </div>
+        </div>
+        <p class="listado-ayuda">horarios de 2024 a 2026, a revisar antes de viajar. <span id="listado-pisos" hidden>en japón, el piso 1 es la planta baja.</span></p>
+        <p class="listado-nota" id="listado-nota" role="status" hidden>sin conexión. estos son los últimos que quedaron guardados en este dispositivo.</p>
+        <div id="filtros-marca"></div>
+        <div class="filtros" id="filtros">
+          <div class="filtros-donde">
+            <label class="oculto" for="filtro-donde">dónde</label>
+            <span class="elige"><select id="filtro-donde"></select></span>
+            <button type="button" class="ficha-hoy" id="filtro-hoy" aria-pressed="false" hidden>hoy</button>
+          </div>
+          <div class="fichas" id="filtro-categoria" role="group" aria-label="qué"></div>
+        </div>
+        <div class="zonas" id="zonas"></div>
+        <div class="sin-resultados" id="sin-resultados" hidden></div>
+        <p class="oculto" id="listado-voz" role="status"></p>
+      </section>
+    </main>
+
     <section id="llegada" class="llegada" aria-label="sumarte al viaje" hidden></section>
 
     <dialog id="hoja" class="hoja" aria-labelledby="hoja-titulo">
@@ -262,6 +292,16 @@
           <button class="boton suave" type="button" data-cerrar>cancelar</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="mostrar" class="cartel" aria-labelledby="cartel-nombre">
+      <div class="cartel-pide"><p lang="ja">すみません、この場所はどこですか？</p><p>dice: disculpe, ¿dónde queda este lugar?</p></div>
+      <div class="cartel-texto" id="cartel-texto"></div>
+      <div class="cartel-pie">
+        <p id="cartel-cual"></p>
+        <p id="cartel-aviso" role="status"></p>
+        <div class="acciones"><button type="button" class="boton" id="cartel-copiar"></button><button type="button" class="boton fuerte" data-cerrar>cerrar</button></div>
+      </div>
     </dialog>
 
     <div id="toast" class="toast"><p role="status" aria-live="polite"></p><button class="boton suave" type="button" hidden>deshacer</button></div>

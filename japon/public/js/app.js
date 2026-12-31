@@ -5,6 +5,7 @@ import { crearEscena } from './escena.js';
 import { siguiente } from './festejo.js';
 import { cuantos, enFila } from './grupo.js';
 import { crearLlegada } from './llegada.js';
+import { crearLugares } from './lugares.js';
 import { crearMapa } from './mapa.js';
 import { ganadas, llevaPuesto, prendaDe } from './monedas.js';
 import { PIEZAS, cabezaDe, crearFigura, marcoDeCara, pelucaDetras } from './monos.js';
@@ -12,6 +13,7 @@ import { alcance } from './partes.js';
 import { cuandoEs, diaDe, esDia, ordena, primero, ultimo } from './recordatorios.js';
 import { crearTaller } from './taller.js';
 import { crearGanancia, crearTiendita } from './tiendita.js';
+import { crearVistas } from './vistas.js';
 import { cuando, mesLargo, nombreMes, numero, pesos, seguro, usd } from './formato.js';
 
 const $ = (id) => document.getElementById(id);
@@ -116,6 +118,39 @@ function sueltaDe(q) {
 
 const recorrido = crearMapa({ pone, cara, quieto });
 
+/* ——— The places, in their own part of the page ——— */
+
+const listado = crearLugares({ pone, quieto, cara: () => (datos ? cara(este()) : '') });
+let abrazoPendiente = false;           // there were new savings while the pool was out of the page
+let porFestejar;                       // the milestone about to be celebrated
+const vistas = crearVistas({
+  quieto,
+  alCambiar(vista) {
+    listado.seVe(vista === 'lugares');
+    clearTimeout(porFestejar);
+    if (vista !== 'ahorro' || !datos) return;
+    if (abrazoPendiente) escena.abraza();
+    abrazoPendiente = false;
+    revisaHitos();
+  },
+});
+/** The last ones stay on the device, so they open without waiting for the answer. Signing out takes them away. */
+function ponLugares(lugares) {
+  if (lugares) recuerdo.guarda('lugares', JSON.stringify(lugares));
+  else recuerdo.borra('lugares');
+  listado.sinConexion(false);
+  listado.pinta(lugares);
+  vistas.hay(Boolean(lugares));
+}
+function lugaresGuardados() {
+  try {
+    const guardados = JSON.parse(recuerdo.lee('lugares'));
+    if (guardados) ponLugares(guardados);
+  } catch {
+    ponLugares(null);                  // written by another version of the page
+  }
+}
+
 const botones = (elegido) =>
   mios().map((q) => `<button type="button" id="${elegido === undefined ? 'soy' : 'es'}-${q}" class="${tono(q)}" data-v="${q}"${elegido === undefined ? '' : ` aria-pressed="${q === elegido}"`}>${cara(q)}<span>${seguro(nombre(q))}</span></button>`).join('');
 
@@ -165,6 +200,7 @@ function recibe(nuevos, callado = false) {
   datos = nuevos;
   dia = diaDe(new Date());
   if (!datos) {
+    ponLugares(null);
     estado('vacio');
     $('grande').textContent = 'usd –';
     $('bajada').textContent = 'todavía no hay un plan cargado.';
@@ -177,6 +213,7 @@ function recibe(nuevos, callado = false) {
   cuentas = { ...crearCuentas(datos, hoy), hoy };
   estado('listo');
   pinta();
+  ponLugares(datos.lugares);
   const suman = Object.keys(datos.aportes).filter((id) => !vistos.has(id));
   const movidos = Object.entries(datos.movidos ?? {});
   for (const id of [...suman, ...movidos.map(([id]) => id)]) vistos.add(id);
@@ -184,7 +221,10 @@ function recibe(nuevos, callado = false) {
   const sube = (q) => datos.personas[q].inicial - antes.personas[q].inicial
     - movidos.reduce((sum, [id, x]) => sum + (x.quien === q && !antes.movidos?.[id] ? x.usd : 0), 0) > 0.005;
   const subeElGrupo = enGrupo() && antes?.grupo?.gente === somos() && datos.grupo.ya > antes.grupo.ya;
-  if (antes && !callado && (suman.length || mios().some(sube) || subeElGrupo)) escena.abraza();
+  if (antes && !callado && (suman.length || mios().some(sube) || subeElGrupo)) {
+    if (vistas.vista === 'ahorro') escena.abraza();
+    else abrazoPendiente = true;
+  }
   if (porLlegar.length) saluda();
   else revisaHitos();
   if (!yo && !recuerdo.lee('quien') && !$('presentacion').open) {
@@ -196,6 +236,8 @@ function recibe(nuevos, callado = false) {
 const alCaer = (error) => {
   if (error.status !== 401) return false;
   datos = null;
+  abrazoPendiente = false;
+  ponLugares(null);
   invitado = null;
   porLlegar = [];
   retenido = null;
@@ -218,6 +260,7 @@ async function carga() {
     if (!enCola) recibe(nuevos);
   } catch (error) {
     if (alCaer(error) || datos) return;
+    listado.sinConexion(true);
     estado('error');
     $('grande').textContent = 'usd –';
     $('bajada').textContent = 'no se pudieron cargar los datos. fijate si tenés conexión.';
@@ -359,6 +402,7 @@ function terminaLlegada() {
 function recibeInvitado(nuevos) {
   invitado = nuevos;
   datos = null;
+  ponLugares(null);
   recuerdo.guarda('invitado', 'si');
   if (llegada.abierta) return;
   hola();
@@ -629,8 +673,9 @@ $('hitos').onclick = async (event) => {
 };
 
 /** Each milestone is celebrated once per device, the first time it shows up done. */
-let porFestejar;
 function revisaHitos() {
+  // nobody would see it: it waits until they come back to the savings
+  if (vistas.vista !== 'ahorro') return;
   const r = resumen();
   const visto = (cual) => recuerdo.lee(`hito.${cual}`) === 'si';
   clearTimeout(porFestejar);
@@ -639,7 +684,7 @@ function revisaHitos() {
   if (r.conViaje && !visto('viaje')) {
     porFestejar = setTimeout(async () => {
       await portadaEntera();
-      if (!datos || !resumen().conViaje) return;
+      if (!datos || !resumen().conViaje || vistas.vista !== 'ahorro') return;
       recuerdo.guarda('hito.pasajes', 'si');
       recuerdo.guarda('hito.viaje', 'si');
       festeja({ tipo: 'datos', listo: true, visto: false });
@@ -1751,4 +1796,5 @@ $('salir').onclick = async () => {
 
 escena.pinta({ parte: 0.03, pasajes: 0.44, conPasajes: false, conViaje: false });
 lineaDeEntrada();
+if (!location.hash.startsWith('#invitacion')) lugaresGuardados();
 porLink();

@@ -241,7 +241,7 @@ test('everything else is not theirs to do', async () => {
   const { ref } = (await duenos.leer()).datos.grupo.otros.d;
   for (const body of [
     { type: 'viaje', campos: { pasaje: 1 } }, { type: 'recordatorio', id: hex(1), recordatorio: { texto: 'x', desde: '2030-01' } }, { type: 'recordatorios', recordatorios: {} },
-    { type: 'hecho', id: hex(1), hecho: true }, { type: 'recorrido', recorrido: null }, { type: 'importar', datos: datos() },
+    { type: 'hecho', id: hex(1), hecho: true }, { type: 'recorrido', recorrido: null }, { type: 'lugares', lugares: null }, { type: 'importar', datos: datos() },
     { type: 'invitar' }, { type: 'invitar', lugar: 'd', ref }, { type: 'sacar', lugar: 'd', ref, dentro: true }, { type: 'nada' }, { type: '__proto__' }, {},
     ...['a', 'b', 'd'].flatMap((quien) => [
       { type: 'aporte', id: hex(1), aporte: { ...aporte, quien } }, { type: 'plan', meses: { [quien]: {} } }, { type: 'plan', meses: { c: {}, [quien]: {} } },

@@ -52,7 +52,7 @@ export function vistaDe(datos, yo) {
     }));
     return { ...suyo, grupo: { ...enteros(sumaGrupo(datos)), otros } };
   }
-  const { viaje, personas, invitados, recorrido } = datos;
+  const { viaje, personas, invitados, recorrido, lugares } = datos;
   const mio = invitados[yo];
   const suma = sumaGrupo(datos, DUENOS + adentro(datos).length + (mio.persona ? 0 : 1));
   const otros = Object.fromEntries([
@@ -73,6 +73,7 @@ export function vistaDe(datos, yo) {
     aportes: mio.aportes,
     ...(mio.movidos && { movidos: mio.movidos }),
     ...(recorrido && { recorrido }),
+    ...(lugares && { lugares }),
   };
 }
 

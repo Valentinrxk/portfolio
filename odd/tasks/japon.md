@@ -280,3 +280,22 @@ Evidence:
 - Speed at 390 px, everything worn, against fde5ffb. Frame counts depended on the order of the run, so CPU seconds of the whole browser were compared, two rounds each. With 2: 2.11 and 2.12 in the hug against 2.09 and 2.11, 2.52 in the show against 2.47 and 2.55. With 4: 1.85 and 2.17 in the hug against 2.06 and 2.61, 2.24 and 2.78 in the show against 2.59 and 2.50. The new outfits first cost about 12% more in the hug with 4; the braids, the daisies and the pompoms are now a few shapes each.
 - Not checked: a physical phone, a screen reader, and the live page.
 - RDD: not run; nothing is committed. Engram mirror: pending.
+
+## J19 The places tab (2026-12-31)
+Asked by the owner: a new tab with every saved place, divided by area and category, made for finding them. Route: one delegated writer.
+- [ ] J19 "lugares": a second tab with the saved places, to find them from a phone in the street. Built and verified locally; waiting for the owner.
+
+How it works:
+- The document has an optional `lugares` (zones in trip order, categories in display order, places). `parseLugares` in `api/_lib/validate.js` is strict; the op `lugares` takes the whole list or null, owners only. Joined guests read it, pending ones do not.
+- `scripts/viaje.mjs <address> <file.json>` loads the route, the places or both, and checks all of it before sending any. `scripts/recorrido.mjs` stays. The body limit of the API went from 200 to 500 KB.
+- `public/js/vistas.js` is the switch: `#lugares` is its address, the back button works and each tab keeps its scroll. Hugs and milestones that arrive while the savings are hidden wait for them to be seen.
+- `public/js/listado.js` has the filters with no page in them; `public/js/lugares.js` draws; `public/css/lugares.css` is the look.
+- Areas are a native list grouped by city, because there can be more than twenty; categories are buttons, only those the chosen area has. "hoy" uses the date in Japan and shows only on days that have places.
+- "mostrar" is a full screen card with the name and the address in Japanese, as big as they fit, and it copies the address. Missing data is just absent; doubtful data says "sin confirmar".
+- The last list stays on the device (`japon.lugares`) and is shown when the API fails; signing out or a 401 clears it. Opening the page with no signal at all still fails: that needs a service worker, which was not added.
+
+Evidence:
+- `japon` tests: 153 pass, 11 of them new.
+- Headless Chrome with 73 invented places, 12 zones and 9 categories, at 360, 390, 768, 1440 and 1920 in both themes: no horizontal overflow. Also back and forward, two quick taps, direct address, filters, search with accents and in Japanese, copy, API down, sign out, keyboard only, reduced motion, guest, pending guest, no places, and leaving in the middle of the big show. The only console entry is the 401 a signed-out page already got.
+- WebKit at 390: list, open place, card and back. Not tried on a real phone.
+- Uncommitted. RDD: not run. Engram mirror: pending.

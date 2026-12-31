@@ -248,6 +248,40 @@ export function parseRecorrido(raw) {
   return out;
 }
 
+/* ——— The places of the trip, to find them once there ——— */
+
+const MAX_LUGARES = 250;
+const ZONA = { id: conForma(PARADA_ID), nombre: conTexto(60), ciudad: conTexto(60) };
+// what may be missing, and what may be there without being sure of it
+const DATOS_LUGAR = {
+  japones: conTexto(80), direccion: conTexto(200), estacion: conTexto(120), salida: conTexto(120), llegar: conTexto(700),
+  piso: conTexto(80), horario: conTexto(300), cierra: conTexto(160), nota: conTexto(700),
+};
+const LUGAR = {
+  id: conForma(PARADA_ID), nombre: conTexto(80), zona: conForma(PARADA_ID), categoria: conTexto(40), que: conTexto(400), mapa: direccion, dias: lista(dia, 0, 40),
+  ...DATOS_LUGAR, opcional: (value, at) => value === true || fail(`${at} can only be true`), sinConfirmar: lista(unaDe(Object.keys(DATOS_LUGAR)), 0, Object.keys(DATOS_LUGAR).length), fuente: direccion,
+};
+const sinRepetir = (values, at) => (new Set(values).size === values.length ? values : fail(`${at} has something twice`));
+const unLugar = (raw, at) => {
+  const out = completo(LUGAR, [...Object.keys(DATOS_LUGAR), 'opcional', 'sinConfirmar', 'fuente'], raw, at);
+  sinRepetir(out.dias, `${at}.dias`);
+  for (const name of sinRepetir(out.sinConfirmar ?? [], `${at}.sinConfirmar`)) if (out[name] === undefined) fail(`${at}.sinConfirmar: there is no ${name}`);
+  return out;
+};
+const LISTADO = { zonas: lista((raw, at) => completo(ZONA, [], raw, at), 1, 40), categorias: lista(conTexto(40), 1, 12), lugares: lista(unLugar, 1, MAX_LUGARES) };
+
+export function parseLugares(raw) {
+  const out = completo(LISTADO, [], raw, 'lugares');
+  const zonas = sinRepetir(out.zonas.map((z) => z.id), 'lugares.zonas');
+  sinRepetir(out.categorias, 'lugares.categorias');
+  sinRepetir(out.lugares.map((l) => l.id), 'lugares.lugares');
+  for (const { id: suyo, zona, categoria } of out.lugares) {
+    if (!zonas.includes(zona)) fail(`lugares: ${suyo} is in a zone that is not there`);
+    if (!out.categorias.includes(categoria)) fail(`lugares: ${suyo} is in a category that is not there`);
+  }
+  return out;
+}
+
 // the day it was ticked, where they live
 const hoy = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
 
@@ -306,6 +340,7 @@ export function parseDatos(raw) {
     aportes: Object.fromEntries(Object.entries(aportes).map(([key, value]) => [id(key), aporte(value, viaje)])),
     ...(raw.recordatorios !== undefined && { recordatorios: parseRecordatorios(raw.recordatorios) }),
     ...(raw.recorrido !== undefined && { recorrido: parseRecorrido(raw.recorrido) }),
+    ...(raw.lugares !== undefined && { lugares: parseLugares(raw.lugares) }),
   };
 }
 
@@ -417,6 +452,15 @@ const OPS = {
     return (datos) => {
       if (nuevo) datos.recorrido = nuevo;
       else delete datos.recorrido;
+    };
+  },
+
+  /** The whole list of places at once, from the loading script. */
+  lugares(body) {
+    const nuevos = body.lugares === null ? null : parseLugares(body.lugares);
+    return (datos) => {
+      if (nuevos) datos.lugares = nuevos;
+      else delete datos.lugares;
     };
   },
 

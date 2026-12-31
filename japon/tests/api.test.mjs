@@ -93,7 +93,7 @@ test('the body has to be JSON of a sane size', async () => {
   assert.equal((await api.POST(post('{}', { ...sesion, 'content-type': 'text/plain' }))).status, 415);
   assert.equal((await op('{')).status, 400);
   assert.equal((await op('null')).status, 400);
-  assert.equal((await op({ type: 'x', x: 'x'.repeat(300_000) })).status, 413);
+  assert.equal((await op({ type: 'x', x: 'x'.repeat(600_000) })).status, 413);
 });
 
 test('importing only works on an empty store', async () => {

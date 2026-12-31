@@ -5,7 +5,7 @@ import { ForbiddenError, GoneError, InvalidError, isObject, parseDatos, parseOp,
 
 const COOKIE = 'japon_session';
 const YEAR = 60 * 60 * 24 * 365;
-const MAX_BODY = 200_000;
+const MAX_BODY = 500_000;           // the list of places, full, takes most of it
 const MIN_KEY = 8;
 const TRIES = 8;
 // what a wrong key costs. Each request waits on its own: it slows guessing one

@@ -586,6 +586,8 @@ ${d.nota ? `<p class="ruta-aparte">${conEnlaces(d.nota, d.enlaces)}</p>` : ''}
     donde = ruta.lugar(estado.parada ?? ruta.tramos[estado.tramo]?.a ?? ruta.estadias[0].id);
     construye();
     pintaDetalle();
+    // out of the page nothing has a size: it is measured when it comes back
+    if (!mapa.clientWidth) marco = { ancho: 0, alto: 0 };
     if (!marco.ancho) return;
     mide();
     dibuja();
